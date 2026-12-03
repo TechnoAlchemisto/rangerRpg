@@ -1,0 +1,13 @@
+{
+  "TYPES.Actor.ranger": "Ranger",
+  "TYPES.Item.weapon": "Weapon",
+  "TYPES.Item.ammo": "Ammo",
+  "TYPES.Item.attachment": "Attachment",
+  "TYPES.Item.armor": "Armor",
+  "TYPES.Item.shield": "Shield",
+  "TYPES.Item.gear": "Gear",
+  "TYPES.Item.mt": "MT",
+  "TYPES.Item.certification": "Certification",
+  "RANGER.SheetRanger": "RANGER Character Sheet",
+  "RANGER.SheetItem": "RANGER Item Sheet"
+}

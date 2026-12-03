@@ -1,0 +1,63 @@
+/** Pure rules functions (no Foundry globals) so they can be shared with the web app. */
+import { RANGER } from "./config.mjs";
+
+const roundAway = n => (n >= 0 ? Math.ceil(n) : Math.floor(n));
+
+export const mainWeaponSkill = level => level + 1;
+export const secondaryWeaponSkill = level => Math.floor((level + 1) / 2);
+export const certPointsForLevel = level => (level % 2 === 1 ? 2 : 1);
+export const attributeBudget = level => 7 + (level - 1);
+export const skillBudget = (level, wits) =>
+  4 + 2 * Math.floor(Math.max(0, wits) / 2) + 2 * Math.floor(level / 2) + (level >= RANGER.maxLevel ? 4 : 0);
+
+/** Derived stats from attributes, level and manual bonuses. */
+export function deriveStats({ attrs, level, bonus }) {
+  const { agi, body, ego, wits } = attrs;
+  const max = level >= RANGER.maxLevel;
+  const speed = roundAway(6 + agi / 2) + bonus.speed;
+  return {
+    maxWounds: 2 + Math.trunc(body / 3) + bonus.maxWounds + (max ? 1 : 0),
+    maxHP: 10 + body + bonus.maxHP,
+    evasion: 8 + bonus.evasion,
+    initiative: roundAway(agi + wits) + bonus.initiative + (max ? 2 : 0),
+    speed,
+    advance: Math.trunc(speed / 2) + bonus.advance,
+    maxLoad: 26 + 3 * body + bonus.maxLoad,
+    pres: roundAway(ego / 2),
+    meleePen: roundAway(body / 2)
+  };
+}
+
+/** Effective weapon skill value, honouring main/secondary roles unless manual. */
+export function weaponSkillValue(system, key) {
+  if (!system.weapons.manual) {
+    if (key === system.weapons.main) return mainWeaponSkill(system.level);
+    if (key === system.weapons.secondary) return secondaryWeaponSkill(system.level);
+  }
+  return system.skills[key] ?? 0;
+}
+
+/** Returns an update object and messages for a level up, or null at max level. */
+export function levelUp(system) {
+  if (system.level >= RANGER.maxLevel) return null;
+  const level = system.level + 1;
+  const gain = certPointsForLevel(level);
+  const update = { "system.level": level, "system.certPoints": system.certPoints + gain };
+  const messages = [`Level ${level}: +1 attribute point`];
+  if (level % 2 === 0) messages.push("+2 to a general skill");
+  messages.push(`+${gain} certification point${gain === 1 ? "" : "s"}`);
+  if (level >= RANGER.maxLevel) {
+    update["system.luck"] = system.luck + 1;
+    messages.push("Max level: +1 Luck, +2 to two skills, +1 Wound, +2 Initiative");
+  }
+  return { update, messages };
+}
+
+export function levelDown(system) {
+  if (system.level <= 1) return null;
+  return {
+    "system.level": system.level - 1,
+    "system.certPoints": Math.max(0, system.certPoints - certPointsForLevel(system.level)),
+    "system.luck": system.level >= RANGER.maxLevel ? Math.max(0, system.luck - 1) : system.luck
+  };
+}

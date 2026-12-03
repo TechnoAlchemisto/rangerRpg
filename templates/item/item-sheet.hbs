@@ -1,0 +1,59 @@
+<div class="ranger-sheet ranger-item">
+  <header class="sheet-header">
+    <img class="portrait small" src="{{item.img}}" data-edit="img" data-action="editImage" alt="{{item.name}}">
+    <div class="ident"><input class="name" type="text" name="name" value="{{item.name}}"></div>
+  </header>
+  <section class="sheet-body">
+    {{#if hasGear}}
+    <fieldset><legend>Basics</legend>
+      <div class="fields four">
+        <label>Load<input type="number" name="system.load" value="{{system.load}}"></label>
+        <label>Cost ($)<input type="number" name="system.cost" value="{{system.cost}}"></label>
+        <label>Rarity<input type="number" name="system.rarity" value="{{system.rarity}}"></label>
+        <label>Qty<input type="number" name="system.qty" value="{{system.qty}}"></label>
+      </div>
+      <label>Tags<input type="text" name="system.tags" value="{{system.tags}}"></label>
+    </fieldset>
+    {{/if}}
+    {{#if isWeapon}}
+    <fieldset><legend>Weapon</legend>
+      <div class="fields four">
+        <label>Standard ammo<input type="text" name="system.ammo" value="{{system.ammo}}"></label>
+        <label>Auto<input type="number" name="system.auto" value="{{system.auto}}"></label>
+        <label>Capacity<input type="text" name="system.capacity" value="{{system.capacity}}"></label>
+        <label>Range<input type="text" name="system.range" value="{{system.range}}"></label>
+        <label>Accuracy<input type="number" name="system.accuracy" value="{{system.accuracy}}"></label>
+        <label>Recoil<input type="number" name="system.recoil" value="{{system.recoil}}"></label>
+        <label>Damage<input type="text" name="system.damage" value="{{system.damage}}"></label>
+        <label>Penetration<input type="number" name="system.penetration" value="{{system.penetration}}"></label>
+        <label>Condition<input type="number" name="system.condition" value="{{system.condition}}"></label>
+        <label>Skill<input type="text" name="system.skill" value="{{system.skill}}"></label>
+      </div>
+    </fieldset>
+    {{/if}}
+    {{#if isArmor}}
+    <fieldset><legend>Armor</legend>
+      <div class="fields two">
+        <label>Armor rating<input type="number" name="system.armorRating" value="{{system.armorRating}}"></label>
+        <label>Armor health<input type="number" name="system.armorHealth" value="{{system.armorHealth}}"></label>
+      </div>
+    </fieldset>
+    {{/if}}
+    {{#if isShield}}
+    <fieldset><legend>Shield</legend>
+      <label>Shield health<input type="number" name="system.shieldHealth" value="{{system.shieldHealth}}"></label>
+    </fieldset>
+    {{/if}}
+    {{#if isCert}}
+    <fieldset><legend>Certification</legend>
+      <div class="fields two">
+        <label>Cost (points)<input type="number" name="system.cost" value="{{system.cost}}"></label>
+        <label>Limit<input type="number" name="system.limit" value="{{system.limit}}"></label>
+      </div>
+    </fieldset>
+    {{/if}}
+    <fieldset><legend>Description</legend>
+      <textarea name="system.description" rows="6">{{system.description}}</textarea>
+    </fieldset>
+  </section>
+</div>

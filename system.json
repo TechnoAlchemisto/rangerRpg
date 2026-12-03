@@ -1,0 +1,51 @@
+{
+  "id": "ranger",
+  "title": "RANGER",
+  "description": "Unofficial Foundry VTT system for the RANGER tabletop RPG. Phase 1: Ranger character sheet.",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.370"
+  },
+  "authors": [
+    {
+      "name": "RANGER"
+    }
+  ],
+  "esmodules": [
+    "ranger.mjs"
+  ],
+  "styles": [
+    "styles/ranger.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "documentTypes": {
+    "Actor": {
+      "ranger": {}
+    },
+    "Item": {
+      "weapon": {},
+      "ammo": {},
+      "attachment": {},
+      "armor": {},
+      "shield": {},
+      "gear": {},
+      "mt": {},
+      "certification": {}
+    }
+  },
+  "primaryTokenAttribute": "health.hp",
+  "grid": {
+    "distance": 1,
+    "units": "sp"
+  },
+  "url": "https://github.com/YOUR_USER/YOUR_REPO",
+  "manifest": "https://github.com/YOUR_USER/YOUR_REPO/releases/latest/download/system.json",
+  "download": "https://github.com/YOUR_USER/YOUR_REPO/releases/download/v0.1.0/system.zip"
+}

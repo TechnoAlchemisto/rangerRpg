@@ -1,0 +1,170 @@
+<div class="ranger-sheet">
+  <header class="sheet-header">
+    <img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" alt="{{actor.name}}">
+    <div class="ident">
+      <input class="name" type="text" name="name" value="{{actor.name}}" placeholder="Name or alias">
+      <div class="levelbar">
+        <span class="lvl">Level {{system.level}}</span>
+        <button type="button" data-action="levelUp" {{#if atMaxLevel}}disabled{{/if}}>Level up</button>
+        <button type="button" data-action="levelDown" {{#unless canLevelDown}}disabled{{/unless}}>Undo level</button>
+      </div>
+    </div>
+    <div class="luck">
+      <b>{{system.luck}}</b><span>Luck</span>
+      <button type="button" data-action="spendLuck">Spend</button>
+    </div>
+  </header>
+
+  <section class="vitals" aria-label="Key stats">
+    <div><b>{{system.health.hp.value}}<small> / {{derived.maxHP}}</small></b><span>HP</span></div>
+    <div><b>{{system.health.wounds}}<small> / {{derived.maxWounds}}</small></b><span>Wounds</span></div>
+    <div><b>{{derived.evasion}}</b><span>Evasion</span></div>
+    <div><b>{{derived.initiative}}</b><span>Initiative</span></div>
+    <div><b>{{derived.speed}}<small> / {{derived.advance}}</small></b><span>Move / advance</span></div>
+    <div class="{{#if derived.overloaded}}bad{{/if}}"><b>{{derived.load}}<small> / {{derived.maxLoad}}</small></b><span>Load</span></div>
+  </section>
+
+  <nav class="tabs">
+    {{#each tabs}}<a class="{{#if active}}active{{/if}}" data-action="tab" data-tab="{{id}}">{{label}}</a>{{/each}}
+  </nav>
+
+  <section class="sheet-body">
+    {{#if show.overview}}
+    <div class="grid two">
+      <fieldset>
+        <legend>Attributes <small>{{budgets.attrSpent}} of {{budgets.attrBudget}} points</small></legend>
+        <div class="fields four">
+          {{#each attributes}}
+          <label>
+            <a data-action="rollAttr" data-attr="{{key}}" title="Roll {{label}} (Shift: advantage, Ctrl: disadvantage)">{{label}}</a>
+            <input type="number" name="system.attrs.{{key}}" value="{{value}}">
+          </label>
+          {{/each}}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Health</legend>
+        <div class="fields four">
+          <label>HP<input type="number" name="system.health.hp.value" value="{{system.health.hp.value}}"></label>
+          <label>Wounds<input type="number" name="system.health.wounds" value="{{system.health.wounds}}"></label>
+          <label>Armor HP<input type="number" name="system.health.armorHp" value="{{system.health.armorHp}}"></label>
+          <label>Shield HP<input type="number" name="system.health.shieldHp" value="{{system.health.shieldHp}}"></label>
+          <label>Armor rating<input type="number" name="system.health.armorRating" value="{{system.health.armorRating}}"></label>
+          <label>Resist<input type="number" name="system.health.resist" value="{{system.health.resist}}"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Calculated stats</legend>
+        <table>
+          <thead><tr><th>Stat</th><th>Bonus</th><th>Total</th></tr></thead>
+          <tbody>
+            {{#each bonusStats}}
+            <tr>
+              <td>{{label}}</td>
+              <td><input class="mod" type="number" name="system.bonus.{{key}}" value="{{value}}"></td>
+              <td class="total">{{lookup ../derived key}}</td>
+            </tr>
+            {{/each}}
+            <tr><td>Presence</td><td></td><td class="total">{{derived.pres}}</td></tr>
+            <tr><td>Melee penetration bonus</td><td></td><td class="total">{{derived.meleePen}}</td></tr>
+          </tbody>
+        </table>
+        {{#if atMaxLevel}}<p class="hint">Max level reward included: +1 wound and +2 initiative.</p>{{/if}}
+      </fieldset>
+
+      <fieldset>
+        <legend>Resources</legend>
+        <div class="fields two">
+          <label>Luck remaining<input type="number" name="system.luck" value="{{system.luck}}"></label>
+          <label>Cash ($)<input type="number" name="system.cash" value="{{system.cash}}"></label>
+          <label>Extra load<input type="number" name="system.extraLoad" value="{{system.extraLoad}}"></label>
+          <label>Level<input type="number" name="system.level" value="{{system.level}}" min="1" max="10"></label>
+        </div>
+        <p class="hint">Spend one Luck to:</p>
+        <ul class="plain">{{#each luckUses}}<li>{{this}}</li>{{/each}}</ul>
+      </fieldset>
+    </div>
+    {{/if}}
+
+    {{#if show.skills}}
+    <fieldset>
+      <legend>General skills <small>{{budgets.skillSpent}} of {{budgets.skillBudget}} points</small></legend>
+      <table>
+        <thead><tr><th>Skill</th><th>Mod</th><th></th></tr></thead>
+        <tbody>
+          {{#each skillRows}}
+          <tr>
+            <td><a data-action="rollSkill" data-skill="{{key}}" title="Roll (Shift: advantage, Ctrl: disadvantage)">{{label}}</a></td>
+            <td><input class="mod" type="number" name="system.skills.{{key}}" value="{{value}}"></td>
+            <td class="hint">{{note}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </fieldset>
+
+    <fieldset>
+      <legend>Weapon skills</legend>
+      <label class="inline"><input type="checkbox" name="system.weapons.manual" {{checked manualWeapons}}> Manual weapon leveling</label>
+      {{#unless manualWeapons}}
+      <p class="hint">Pick a main and a secondary skill. Main = level + 1 (now {{mainSkill}}). Secondary is half the main, rounded down.</p>
+      {{/unless}}
+      <table>
+        <thead><tr>{{#unless manualWeapons}}<th>Role</th>{{/unless}}<th>Skill</th><th>Mod</th></tr></thead>
+        <tbody>
+          {{#each weaponRows}}
+          <tr>
+            {{#unless ../manualWeapons}}
+            <td class="roles">
+              <button type="button" class="toggle {{#if isMain}}on{{/if}}" data-action="setRole" data-role="main" data-key="{{key}}">Main</button>
+              <button type="button" class="toggle {{#if isSecondary}}on{{/if}}" data-action="setRole" data-role="secondary" data-key="{{key}}">Secondary</button>
+            </td>
+            {{/unless}}
+            <td><a data-action="rollWeapon" data-skill="{{key}}" title="Attack roll (Shift: advantage, Ctrl: disadvantage)">{{label}}</a></td>
+            <td>
+              {{#if hasRole}}<span class="auto">{{value}}</span>
+              {{else}}<input class="mod" type="number" name="system.skills.{{key}}" value="{{raw}}">{{/if}}
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </fieldset>
+    {{/if}}
+
+    {{#if show.certs}}
+    <fieldset>
+      <legend>Certifications <small>{{derived.certUnspent}} of {{system.certPoints}} points unspent</small></legend>
+      <label class="inline">Total points <input class="mod" type="number" name="system.certPoints" value="{{system.certPoints}}"></label>
+      {{#if certs.length}}
+      <table>
+        <thead><tr><th>Name</th><th>Cost</th><th>Limit</th><th></th></tr></thead>
+        <tbody>
+          {{#each certs}}
+          <tr data-item-id="{{id}}">
+            <td><a data-action="openItem">{{name}}</a></td>
+            <td>{{system.cost}}</td><td>{{system.limit}}</td>
+            <td><button type="button" class="icon" data-action="deleteItem" aria-label="Remove certification">✕</button></td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{else}}<p class="hint">No certifications yet. Add one, then open it to set its cost and description.</p>{{/if}}
+      <button type="button" data-action="createCert">Add certification</button>
+    </fieldset>
+    {{/if}}
+
+    {{#if show.notes}}
+    <fieldset>
+      <legend>Background</legend>
+      <div class="fields two">
+        <label>Cultural origin<input type="text" name="system.bio.origin" value="{{system.bio.origin}}"></label>
+        <label>Languages<input type="text" name="system.bio.languages" value="{{system.bio.languages}}"></label>
+      </div>
+      <label>Notes<textarea name="system.bio.notes" rows="10">{{system.bio.notes}}</textarea></label>
+    </fieldset>
+    {{/if}}
+  </section>
+</div>
