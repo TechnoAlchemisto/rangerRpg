@@ -22,7 +22,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
-      tab: RangerSheet.#onTab,
+      switchTab: RangerSheet.#onSwitchTab,
       rollSkill: RangerSheet.#onRollSkill,
       rollAttr: RangerSheet.#onRollAttr,
       rollWeapon: RangerSheet.#onRollWeapon,
@@ -40,7 +40,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     sheet: { template: "systems/ranger/templates/actor/ranger-sheet.hbs", scrollable: [".sheet-body"] }
   };
 
-  #tab = "overview";
+  _tab = "overview";
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -66,8 +66,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       system,
       derived: d,
       editable: this.isEditable,
-      tabs: TABS.map(t => ({ ...t, active: t.id === this.#tab })),
-      show: Object.fromEntries(TABS.map(t => [t.id, t.id === this.#tab])),
+      tabs: TABS.map(t => ({ ...t, active: t.id === this._tab })),
+      show: Object.fromEntries(TABS.map(t => [t.id, t.id === this._tab])),
       attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, value: system.attrs[key] })),
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key] })),
       skillRows, weaponRows, manualWeapons: manual,
@@ -85,8 +85,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /* ------------------------------ actions ------------------------------ */
 
-  static #onTab(event, target) {
-    this.#tab = target.dataset.tab;
+  static #onSwitchTab(event, target) {
+    this._tab = target.dataset.tab;
     this.render();
   }
 
