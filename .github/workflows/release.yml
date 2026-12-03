@@ -1,0 +1,29 @@
+name: Release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp version and URLs into system.json
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          REPO="${{ github.repository }}"
+          jq --arg v "$VERSION" \
+             --arg u "https://github.com/$REPO" \
+             --arg m "https://github.com/$REPO/releases/latest/download/system.json" \
+             --arg d "https://github.com/$REPO/releases/download/$GITHUB_REF_NAME/system.zip" \
+             '.version=$v | .url=$u | .manifest=$m | .download=$d' system.json > tmp.json
+          mv tmp.json system.json
+      - name: Build zip (system.json at the zip root)
+        run: zip -r system.zip system.json ranger.mjs module templates styles lang README.md
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            system.json
+            system.zip
