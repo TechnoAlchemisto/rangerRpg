@@ -45,7 +45,7 @@
     "distance": 1,
     "units": "sp"
   },
-  "url": "https://github.com/YOUR_USER/YOUR_REPO",
-  "manifest": "https://github.com/YOUR_USER/YOUR_REPO/releases/latest/download/system.json",
-  "download": "https://github.com/YOUR_USER/YOUR_REPO/releases/download/v0.1.0/system.zip"
+  "url": "https://github.com/TechnoAlchemisto/rangerRpg",
+  "manifest": "https://github.com/TechnoAlchemisto/rangerRpg/releases/latest/download/system.json",
+  "download": "https://github.com/TechnoAlchemisto/rangerRpg/releases/download/v0.1.0/system.zip"
 }
