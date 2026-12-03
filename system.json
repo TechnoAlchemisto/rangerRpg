@@ -41,6 +41,7 @@
     }
   },
   "primaryTokenAttribute": "health.hp",
+  "secondaryTokenAttribute": "health.shieldHp",
   "grid": {
     "distance": 1,
     "units": "sp"

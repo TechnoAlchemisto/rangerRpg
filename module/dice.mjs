@@ -8,31 +8,30 @@ export function resolveAdvantage(adv = 0, dis = 0) {
 }
 
 const speaker = actor => ChatMessage.getSpeaker({ actor });
+const fmt = n => (n >= 0 ? `+${n}` : `${n}`);
+const tagFor = mode => (mode === "adv" ? " (advantage)" : mode === "dis" ? " (disadvantage)" : "");
+const breakdown = (mod, bonus, what) => ` [${fmt(mod)} ${what}${bonus ? `, ${fmt(bonus)} modifier` : ""}]`;
 
-/** Skill/attribute check: 3d6 + mod. Advantage adds a d6, disadvantage removes one. */
-export async function check(actor, { label, mod = 0, adv = 0, dis = 0 }) {
-  const mode = resolveAdvantage(adv, dis);
-  if (mode === "autofail") {
-    return ChatMessage.create({ speaker: speaker(actor), content: `<p><strong>${label}</strong>: two disadvantages, automatic failure.</p>` });
-  }
+/** Skill/attribute check: 3d6 + mod + bonus. Advantage adds a d6, disadvantage removes one. */
+export async function check(actor, { label, mod = 0, bonus = 0, mode = "normal" }) {
   const dice = mode === "adv" ? 4 : mode === "dis" ? 2 : 3;
-  const roll = await new Roll(`${dice}d6 + @mod`, { mod }).evaluate();
-  const tag = mode === "adv" ? " (advantage)" : mode === "dis" ? " (disadvantage)" : "";
-  return roll.toMessage({ speaker: speaker(actor), flavor: `${label} check${tag}` });
+  const roll = await new Roll(`${dice}d6 + @total`, { total: mod + bonus }).evaluate();
+  return roll.toMessage({
+    speaker: speaker(actor),
+    flavor: `${label} check${tagFor(mode)}${breakdown(mod, bonus, "score")}`
+  });
 }
 
-/** Attack roll: 1d20 + skill + extra. Advantage/disadvantage means 2d20 keep high/low. */
-export async function attack(actor, { label, skill = 0, acc = 0, adv = 0, dis = 0 }) {
-  const mode = resolveAdvantage(adv, dis);
-  if (mode === "autofail") {
-    return ChatMessage.create({ speaker: speaker(actor), content: `<p><strong>${label}</strong>: two disadvantages, automatic miss.</p>` });
-  }
+/** Attack roll: 1d20 + skill + bonus. Advantage/disadvantage means 2d20 keep high/low. */
+export async function attack(actor, { label, skill = 0, bonus = 0, mode = "normal" }) {
   const term = mode === "adv" ? "2d20kh" : mode === "dis" ? "2d20kl" : "1d20";
-  const roll = await new Roll(`${term} + @skill + @acc`, { skill, acc }).evaluate();
+  const roll = await new Roll(`${term} + @total`, { total: skill + bonus }).evaluate();
   const nat = roll.dice[0].total;
-  const tag = mode === "adv" ? " (advantage)" : mode === "dis" ? " (disadvantage)" : "";
   let note = "";
   if (nat === 20) note = " <strong>Critical!</strong>";
   else if (nat === 1) note = " <strong>Natural 1: roll the malfunction table if this is a firearm.</strong>";
-  return roll.toMessage({ speaker: speaker(actor), flavor: `${label} attack${tag}, natural ${nat}.${note}` });
+  return roll.toMessage({
+    speaker: speaker(actor),
+    flavor: `${label} attack${tagFor(mode)}${breakdown(skill, bonus, "skill")}, natural ${nat}.${note}`
+  });
 }

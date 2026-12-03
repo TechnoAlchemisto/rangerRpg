@@ -1,5 +1,6 @@
 import { RANGER } from "../config.mjs";
 import * as dice from "../dice.mjs";
+import { promptRoll } from "../roll-prompt.mjs";
 import { levelUp, levelDown, attributeBudget, skillBudget } from "../rules.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -12,8 +13,10 @@ const TABS = [
   { id: "notes", label: "Notes" }
 ];
 
-/** Shift = advantage, Ctrl/Cmd = disadvantage. */
-const advFlags = ev => ({ adv: ev?.shiftKey ? 1 : 0, dis: ev?.ctrlKey || ev?.metaKey ? 1 : 0 });
+/** Shift preselects advantage and Ctrl/Cmd preselects disadvantage in the roll prompt. */
+const modeFromEvent = ev => (ev?.shiftKey ? "adv" : ev?.ctrlKey || ev?.metaKey ? "dis" : "normal");
+const pct = (v, m) => (m > 0 ? Math.min(100, Math.max(0, Math.round((100 * v) / m))) : 0);
+const shortWeapon = label => label.replace(/^Weapons \((.*)\)$/, "$1");
 
 export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static DEFAULT_OPTIONS = {
@@ -48,16 +51,23 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const d = system.derived;
 
     const skillRows = Object.entries(RANGER.skills).map(([key, s]) => ({
-      key, label: s.label, note: s.note, value: system.skills[key]
+      key, label: s.label, note: s.note, desc: s.desc, value: system.skills[key]
     }));
     const manual = system.weapons.manual;
     const weaponRows = Object.entries(RANGER.weaponSkills).map(([key, s]) => ({
-      key, label: s.label,
+      key, label: s.label, short: shortWeapon(s.label), desc: s.desc,
       value: d.weaponSkills[key],
       raw: system.skills[key],
       isMain: !manual && system.weapons.main === key,
       isSecondary: !manual && system.weapons.secondary === key
     })).map(r => ({ ...r, hasRole: r.isMain || r.isSecondary }));
+    const h = system.health;
+    const bars = [
+      { cls: "hp", label: "HP", value: h.hp.value, max: d.maxHP, valueName: "system.health.hp.value" },
+      { cls: "armor", label: "Armor HP", value: h.armorHp.value, max: h.armorHp.max, valueName: "system.health.armorHp.value", maxName: "system.health.armorHp.max", maxEditable: true },
+      { cls: "shield", label: "Shield HP", value: h.shieldHp.value, max: h.shieldHp.max, valueName: "system.health.shieldHp.value", maxName: "system.health.shieldHp.max", maxEditable: true },
+      { cls: "wounds", label: "Wounds", value: h.wounds, max: d.maxWounds, valueName: "system.health.wounds" }
+    ].map(b => ({ ...b, pct: pct(b.value, b.max) }));
     const skillSpent = Object.keys(RANGER.skills).reduce((n, k) => n + system.skills[k], 0);
     const attrSpent = Object.keys(RANGER.attributes).reduce((n, k) => n + system.attrs[k], 0);
 
@@ -70,7 +80,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       show: Object.fromEntries(TABS.map(t => [t.id, t.id === this._tab])),
       attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, value: system.attrs[key] })),
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key] })),
-      skillRows, weaponRows, manualWeapons: manual,
+      skillRows, weaponRows, bars, manualWeapons: manual,
       certs: this.document.items.filter(i => i.type === "certification"),
       luckUses: RANGER.luckUses,
       atMaxLevel: system.level >= RANGER.maxLevel,
@@ -92,17 +102,26 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static async #onRollSkill(event, target) {
     const key = target.dataset.skill;
-    await dice.check(this.document, { label: RANGER.skills[key].label, mod: this.document.system.skills[key], ...advFlags(event) });
+    const def = RANGER.skills[key];
+    const base = this.document.system.skills[key];
+    const r = await promptRoll({ title: `${def.label} check`, base, hint: def.desc, mode: modeFromEvent(event) });
+    if (r) await dice.check(this.document, { label: def.label, mod: base, bonus: r.bonus, mode: r.mode });
   }
 
   static async #onRollAttr(event, target) {
     const key = target.dataset.attr;
-    await dice.check(this.document, { label: RANGER.attributes[key], mod: this.document.system.attrs[key], ...advFlags(event) });
+    const label = RANGER.attributes[key];
+    const base = this.document.system.attrs[key];
+    const r = await promptRoll({ title: `${label} check`, base, mode: modeFromEvent(event) });
+    if (r) await dice.check(this.document, { label, mod: base, bonus: r.bonus, mode: r.mode });
   }
 
   static async #onRollWeapon(event, target) {
     const key = target.dataset.skill;
-    await dice.attack(this.document, { label: RANGER.weaponSkills[key].label, skill: this.document.system.derived.weaponSkills[key], ...advFlags(event) });
+    const def = RANGER.weaponSkills[key];
+    const base = this.document.system.derived.weaponSkills[key];
+    const r = await promptRoll({ title: `${def.label} attack`, base, hint: def.desc, mode: modeFromEvent(event) });
+    if (r) await dice.attack(this.document, { label: def.label, skill: base, bonus: r.bonus, mode: r.mode });
   }
 
   /** Toggle a weapon skill as main or secondary (a skill can hold only one role). */

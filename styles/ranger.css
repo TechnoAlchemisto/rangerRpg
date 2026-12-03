@@ -64,3 +64,44 @@
 .ranger-sheet ul.plain { margin: 0; padding-left: 18px; font-size: 13px; }
 
 @media (max-width: 560px) { .ranger-sheet .vitals { grid-template-columns: repeat(3, 1fr); } }
+
+/* ---- header: cash + level row ---- */
+.ranger-sheet .metabar { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.ranger-sheet .metabar .cash { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: #f1f3ea; }
+.ranger-sheet .metabar .cash input { width: 110px; background: #ffffff1f; color: #fff; border: 1px solid #ffffff55; font-weight: 600; }
+.ranger-sheet .metabar .lvl { font-weight: 600; margin-left: 4px; }
+
+/* ---- health bars ---- */
+.ranger-sheet .fields.three { grid-template-columns: repeat(3, 1fr); }
+.ranger-sheet .bar { margin-bottom: 10px; }
+.ranger-sheet .bar-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; font-weight: 600; }
+.ranger-sheet .bar-nums { display: flex; align-items: center; gap: 4px; }
+.ranger-sheet .bar-nums input { width: 56px; text-align: center; }
+.ranger-sheet .bar-nums .sep { color: var(--ink-soft); }
+.ranger-sheet .bar-nums .max { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+.ranger-sheet .bar-track { height: 8px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.ranger-sheet .bar-fill { height: 100%; background: var(--pine); }
+.ranger-sheet .bar.armor .bar-fill { background: #6b7a4a; }
+.ranger-sheet .bar.shield .bar-fill { background: var(--flag); }
+.ranger-sheet .bar.wounds .bar-fill { background: var(--alert); }
+
+/* ---- quick rolls ---- */
+.ranger-sheet fieldset > h4 { margin: 12px 0 6px; font-size: 13px; color: var(--pine); }
+.ranger-sheet fieldset > h4 small { font-weight: 400; color: var(--ink-soft); }
+.ranger-sheet .rollgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.ranger-sheet .rollchip { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 5px 10px; }
+.ranger-sheet .rollchip b { min-width: 26px; text-align: center; padding: 0 6px; background: var(--pine); color: #f1f3ea; border-radius: 2px; font-variant-numeric: tabular-nums; }
+.ranger-sheet .rollchip.zero { color: var(--ink-soft); }
+.ranger-sheet .rollchip.zero b { background: var(--line); color: var(--ink); }
+
+/* ---- roll prompt dialog ---- */
+.ranger-roll .roll-prompt { display: grid; gap: 12px; }
+.ranger-roll .roll-prompt p { margin: 0; }
+.ranger-roll .roll-prompt .hint { font-size: 12px; opacity: .8; max-height: 6.5em; overflow-y: auto; }
+.ranger-roll .roll-prompt label { display: grid; gap: 4px; font-weight: 600; }
+.ranger-roll .stepper { display: flex; gap: 6px; }
+.ranger-roll .stepper input { flex: 1; text-align: center; font-size: 20px; height: 40px; }
+.ranger-roll .stepper button { width: 44px; height: 40px; font-size: 20px; line-height: 1; }
+.ranger-roll .adv-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ranger-roll .adv-toggle button { height: 36px; }
+.ranger-roll .adv-toggle button[aria-pressed="true"] { background: #246a8a; color: #fff; border-color: #246a8a; font-weight: 700; }
