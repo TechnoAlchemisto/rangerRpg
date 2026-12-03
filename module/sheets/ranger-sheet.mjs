@@ -13,8 +13,7 @@ const TABS = [
   { id: "notes", label: "Notes" }
 ];
 
-/** Shift preselects advantage and Ctrl/Cmd preselects disadvantage in the roll prompt. */
-const modeFromEvent = ev => (ev?.shiftKey ? "adv" : ev?.ctrlKey || ev?.metaKey ? "dis" : "normal");
+const signed = n => (n >= 0 ? `+${n}` : `${n}`);
 const pct = (v, m) => (m > 0 ? Math.min(100, Math.max(0, Math.round((100 * v) / m))) : 0);
 const shortWeapon = label => label.replace(/^Weapons \((.*)\)$/, "$1");
 
@@ -50,9 +49,14 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const system = this.document.system;
     const d = system.derived;
 
-    const skillRows = Object.entries(RANGER.skills).map(([key, s]) => ({
-      key, label: s.label, note: s.note, desc: s.desc, value: system.skills[key]
-    }));
+    const skillRows = Object.entries(RANGER.skills).map(([key, s]) => {
+      const presBonus = s.pres ? d.pres : 0;
+      const note = [s.pres ? `${signed(d.pres)} Pres` : "", s.rep ? "+Rep" : ""].filter(Boolean).join(", ");
+      return {
+        key, label: s.label, note, value: system.skills[key], total: system.skills[key] + presBonus,
+        desc: s.pres ? `${s.desc} (Presence ${signed(d.pres)} is added to this roll.)` : s.desc
+      };
+    });
     const manual = system.weapons.manual;
     const weaponRows = Object.entries(RANGER.weaponSkills).map(([key, s]) => ({
       key, label: s.label, short: shortWeapon(s.label), desc: s.desc,
@@ -104,15 +108,17 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const key = target.dataset.skill;
     const def = RANGER.skills[key];
     const base = this.document.system.skills[key];
-    const r = await promptRoll({ title: `${def.label} check`, base, hint: def.desc, mode: modeFromEvent(event) });
-    if (r) await dice.check(this.document, { label: def.label, mod: base, bonus: r.bonus, mode: r.mode });
+    const extras = def.pres ? [{ label: "Pres", value: this.document.system.derived.pres }] : [];
+    const parts = [{ label: "Score", value: base }, ...extras];
+    const r = await promptRoll({ title: `${def.label} check`, base: base + extras.reduce((n, e) => n + e.value, 0), parts, hint: def.desc });
+    if (r) await dice.check(this.document, { label: def.label, mod: base, extras, bonus: r.bonus, mode: r.mode });
   }
 
   static async #onRollAttr(event, target) {
     const key = target.dataset.attr;
     const label = RANGER.attributes[key];
     const base = this.document.system.attrs[key];
-    const r = await promptRoll({ title: `${label} check`, base, mode: modeFromEvent(event) });
+    const r = await promptRoll({ title: `${label} check`, base });
     if (r) await dice.check(this.document, { label, mod: base, bonus: r.bonus, mode: r.mode });
   }
 
@@ -120,7 +126,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const key = target.dataset.skill;
     const def = RANGER.weaponSkills[key];
     const base = this.document.system.derived.weaponSkills[key];
-    const r = await promptRoll({ title: `${def.label} attack`, base, hint: def.desc, mode: modeFromEvent(event) });
+    const r = await promptRoll({ title: `${def.label} attack`, base, hint: def.desc });
     if (r) await dice.attack(this.document, { label: def.label, skill: base, bonus: r.bonus, mode: r.mode });
   }
 

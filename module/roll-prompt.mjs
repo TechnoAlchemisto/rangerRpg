@@ -7,10 +7,11 @@ const fmt = n => (n >= 0 ? `+${n}` : `${n}`);
  * Ask for a roll modifier and advantage/disadvantage in a single dialog.
  * Resolves to { bonus, mode } where mode is "normal" | "adv" | "dis", or null if cancelled.
  */
-export async function promptRoll({ title, base = 0, hint = "", mode = "normal" }) {
+export async function promptRoll({ title, base = 0, parts = [], hint = "", mode = "normal" }) {
+  const detail = parts.length > 1 ? ` <span class="parts">(${parts.map(p => `${esc(p.label)} ${fmt(p.value)}`).join(", ")})</span>` : "";
   const content = `
     <div class="roll-prompt">
-      <p class="base">Base score <strong>${fmt(base)}</strong></p>
+      <p class="base">Base score <strong>${fmt(base)}</strong>${detail}</p>
       ${hint ? `<p class="hint">${esc(hint)}</p>` : ""}
       <label>Modifier
         <span class="stepper">

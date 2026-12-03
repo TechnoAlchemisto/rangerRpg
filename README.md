@@ -8,7 +8,7 @@ Phase 1: Ranger character sheet. Targets Foundry V14 (verified 14.370).
 
 ## Using the sheet
 - Click an attribute or skill name to roll 3d6 + mod. Click a weapon skill to roll 1d20 + skill.
-- Hold Shift for advantage, Ctrl/Cmd for disadvantage. Two disadvantages is an automatic fail.
+- Every roll opens a prompt for a modifier and an advantage / disadvantage toggle. Commerce, Charm, Empathy and Intimidate add your Presence automatically.
 - Initiative is a score (Agility + Wits + bonuses, Agility breaks ties), not a roll.
 - Add certifications on the Certifications tab. Item load counts toward the Load readout.
 

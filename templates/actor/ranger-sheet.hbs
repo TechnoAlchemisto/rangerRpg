@@ -37,7 +37,7 @@
         <div class="fields four">
           {{#each attributes}}
           <label>
-            <a data-action="rollAttr" data-attr="{{key}}" title="Roll {{label}} (Shift: advantage, Ctrl: disadvantage)">{{label}}</a>
+            <a data-action="rollAttr" data-attr="{{key}}" title="Roll {{label}}">{{label}}</a>
             <input type="number" name="system.attrs.{{key}}" value="{{value}}">
           </label>
           {{/each}}
@@ -67,11 +67,11 @@
     </div>
 
     <fieldset>
-      <legend>Quick rolls <small>Click to roll. Shift preselects advantage, Ctrl disadvantage.</small></legend>
+      <legend>Quick rolls <small>Click a skill to roll it.</small></legend>
       <div class="rollgrid">
         {{#each skillRows}}
-        <button type="button" class="rollchip {{#unless value}}zero{{/unless}}" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{desc}}">
-          <span>{{label}}</span><b>{{value}}</b>
+        <button type="button" class="rollchip {{#unless total}}zero{{/unless}}" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{desc}}">
+          <span>{{label}}</span><b>{{total}}</b>
         </button>
         {{/each}}
       </div>
