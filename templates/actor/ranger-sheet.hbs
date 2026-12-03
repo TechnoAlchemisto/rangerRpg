@@ -3,7 +3,8 @@
     <img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" alt="{{actor.name}}">
     <div class="ident">
       <input class="name" type="text" name="name" value="{{actor.name}}" placeholder="Name or alias">
-      <div class="levelbar">
+      <div class="metabar">
+        <label class="cash">Cash $<input type="number" name="system.cash" value="{{system.cash}}"></label>
         <span class="lvl">Level {{system.level}}</span>
         <button type="button" data-action="levelUp" {{#if atMaxLevel}}disabled{{/if}}>Level up</button>
         <button type="button" data-action="levelDown" {{#unless canLevelDown}}disabled{{/unless}}>Undo level</button>
@@ -45,16 +46,46 @@
 
       <fieldset>
         <legend>Health</legend>
-        <div class="fields four">
-          <label>HP<input type="number" name="system.health.hp.value" value="{{system.health.hp.value}}"></label>
-          <label>Wounds<input type="number" name="system.health.wounds" value="{{system.health.wounds}}"></label>
-          <label>Armor HP<input type="number" name="system.health.armorHp" value="{{system.health.armorHp}}"></label>
-          <label>Shield HP<input type="number" name="system.health.shieldHp" value="{{system.health.shieldHp}}"></label>
+        {{#each bars}}
+        <div class="bar {{cls}}">
+          <div class="bar-head">
+            <span>{{label}}</span>
+            <span class="bar-nums">
+              <input type="number" name="{{valueName}}" value="{{value}}" aria-label="{{label}} current">
+              <span class="sep">/</span>
+              {{#if maxEditable}}<input type="number" name="{{maxName}}" value="{{max}}" aria-label="{{label}} maximum">{{else}}<b class="max">{{max}}</b>{{/if}}
+            </span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width: {{pct}}%"></div></div>
+        </div>
+        {{/each}}
+        <div class="fields two">
           <label>Armor rating<input type="number" name="system.health.armorRating" value="{{system.health.armorRating}}"></label>
           <label>Resist<input type="number" name="system.health.resist" value="{{system.health.resist}}"></label>
         </div>
       </fieldset>
+    </div>
 
+    <fieldset>
+      <legend>Quick rolls <small>Click to roll. Shift preselects advantage, Ctrl disadvantage.</small></legend>
+      <div class="rollgrid">
+        {{#each skillRows}}
+        <button type="button" class="rollchip {{#unless value}}zero{{/unless}}" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{desc}}">
+          <span>{{label}}</span><b>{{value}}</b>
+        </button>
+        {{/each}}
+      </div>
+      <h4>Weapon skills <small>(attack rolls)</small></h4>
+      <div class="rollgrid">
+        {{#each weaponRows}}
+        <button type="button" class="rollchip {{#unless value}}zero{{/unless}}" data-action="rollWeapon" data-skill="{{key}}" data-tooltip="{{desc}}">
+          <span>{{short}}</span><b>{{value}}</b>
+        </button>
+        {{/each}}
+      </div>
+    </fieldset>
+
+    <div class="grid two">
       <fieldset>
         <legend>Calculated stats</legend>
         <table>
@@ -76,9 +107,8 @@
 
       <fieldset>
         <legend>Resources</legend>
-        <div class="fields two">
+        <div class="fields three">
           <label>Luck remaining<input type="number" name="system.luck" value="{{system.luck}}"></label>
-          <label>Cash ($)<input type="number" name="system.cash" value="{{system.cash}}"></label>
           <label>Extra load<input type="number" name="system.extraLoad" value="{{system.extraLoad}}"></label>
           <label>Level<input type="number" name="system.level" value="{{system.level}}" min="1" max="10"></label>
         </div>
@@ -96,7 +126,7 @@
         <tbody>
           {{#each skillRows}}
           <tr>
-            <td><a data-action="rollSkill" data-skill="{{key}}" title="Roll (Shift: advantage, Ctrl: disadvantage)">{{label}}</a></td>
+            <td><a data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{desc}}">{{label}}</a></td>
             <td><input class="mod" type="number" name="system.skills.{{key}}" value="{{value}}"></td>
             <td class="hint">{{note}}</td>
           </tr>
@@ -122,7 +152,7 @@
               <button type="button" class="toggle {{#if isSecondary}}on{{/if}}" data-action="setRole" data-role="secondary" data-key="{{key}}">Secondary</button>
             </td>
             {{/unless}}
-            <td><a data-action="rollWeapon" data-skill="{{key}}" title="Attack roll (Shift: advantage, Ctrl: disadvantage)">{{label}}</a></td>
+            <td><a data-action="rollWeapon" data-skill="{{key}}" data-tooltip="{{desc}}">{{label}}</a></td>
             <td>
               {{#if hasRole}}<span class="auto">{{value}}</span>
               {{else}}<input class="mod" type="number" name="system.skills.{{key}}" value="{{raw}}">{{/if}}

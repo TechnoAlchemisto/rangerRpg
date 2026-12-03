@@ -22,8 +22,8 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
       health: new SchemaField({
         wounds: int(0, { min: 0 }),
         hp: new SchemaField({ value: int(10) }),
-        armorHp: int(0),
-        shieldHp: int(0),
+        armorHp: new SchemaField({ value: int(0), max: int(0, { min: 0 }) }),
+        shieldHp: new SchemaField({ value: int(0), max: int(0, { min: 0 }) }),
         armorRating: int(0),
         resist: int(0)
       }),
@@ -38,6 +38,15 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
         notes: new StringField({ initial: "" })
       })
     };
+  }
+
+  /** Armor HP and Shield HP used to be plain numbers; convert them to value/max. */
+  static migrateData(source) {
+    const h = source.health;
+    if (h) for (const k of ["armorHp", "shieldHp"]) {
+      if (typeof h[k] === "number") h[k] = { value: h[k], max: h[k] };
+    }
+    return super.migrateData(source);
   }
 
   prepareDerivedData() {
