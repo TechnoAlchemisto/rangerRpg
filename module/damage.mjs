@@ -1,0 +1,117 @@
+/**
+ * Damage resolution from the Combat Actions doc ("Taking and Dealing Damage"), as pure functions.
+ * A creature is { name, shield:{value,max,mitigation}, armor:{value,max,rating,resist}, hp:{value,max,resist}, defeated }.
+ *
+ * Order for each hit: Shield -> Armor -> HP.
+ *  - Melee ignores shields. Shield Mitigation reduces damage to the shield.
+ *  - A hit that damaged a shield cannot penetrate.
+ *  - Penetration beyond Armor Rating goes to HP, capped at the rolled damage. Armor with 0 HP does nothing.
+ *  - Armor Resist reduces damage to armor when the hit did not penetrate.
+ *  - Anti-Personnel doubles damage to health, Anti-Armor doubles damage to armor, Flame and crit "ignore armor" skip armor.
+ *  - Rupture adds direct HP damage when the hit penetrated or the target is unarmored (capped at the rolled damage).
+ *  - HP Resist (an assumption, see README): flat reduction to the HP damage of each hit.
+ */
+
+/** Blank, negative or non-numeric entries count as 0. */
+export const num = v => {
+  const x = Math.trunc(Number(v));
+  return Number.isFinite(x) && x > 0 ? x : 0;
+};
+
+/** Fill in any missing numbers with 0 so partially filled creatures work. */
+export function normalizeCreature(c = {}) {
+  const pool = (p = {}, extra = []) => ({ value: num(p.value), max: Math.max(num(p.max), num(p.value)), ...Object.fromEntries(extra.map(k => [k, num(p[k])])) });
+  return {
+    id: c.id, name: c.name ?? "", defeated: !!c.defeated,
+    shield: pool(c.shield, ["mitigation"]),
+    armor: pool(c.armor, ["rating", "resist"]),
+    hp: { value: Math.trunc(Number(c.hp?.value)) || 0, max: Math.max(num(c.hp?.max), num(c.hp?.value)), resist: num(c.hp?.resist) }
+  };
+}
+
+/** Apply one hit. `shot` = { n, damage, pen, ignoreArmor }, `w` = weapon flags. Mutates and returns the creature plus a report. */
+export function resolveHit(t, shot, w = {}) {
+  const D = num(shot.damage);
+  const r = { n: shot.n, damage: D, pen: num(shot.pen), shield: 0, armor: 0, hp: 0, penDamage: 0, rupture: 0, penetrated: false, steps: [] };
+  const log = s => r.steps.push(s);
+  if (!D) { log("No damage rolled."); return r; }
+
+  const shieldUp = !w.melee && t.shield.value > 0;
+  const armorUp = t.armor.value > 0;
+
+  if (w.shallow && (shieldUp || armorUp)) {
+    log("Shallow: it can't damage shields or armor, so nothing happens.");
+    return r;
+  }
+
+  // 1. Shield
+  let remaining = D, shieldHit = false;
+  if (shieldUp) {
+    shieldHit = true;
+    const reduced = Math.max(0, D - t.shield.mitigation);
+    const taken = Math.min(reduced, t.shield.value);
+    t.shield.value -= taken; r.shield = taken; remaining = reduced - taken;
+    log(`Shield takes ${taken}${t.shield.mitigation ? ` (${D} − ${t.shield.mitigation} mitigation)` : ""}${t.shield.value === 0 ? ", and is down" : ""}.`);
+    if (remaining > 0) log(`${remaining} overflows past the shield. It can't penetrate.`);
+  } else if (w.melee && t.shield.value > 0) log("Melee ignores shields.");
+
+  if (remaining <= 0) return r;
+
+  // 2. Armor
+  const ignoresArmor = !!(w.flame || shot.ignoreArmor);
+  let hpBase = remaining;
+  if (armorUp && !ignoresArmor) {
+    if (!shieldHit && r.pen > t.armor.rating) {
+      r.penDamage = Math.min(r.pen - t.armor.rating, D);
+      r.penetrated = true;
+      log(`Pen ${r.pen} beats Armor Rating ${t.armor.rating}: ${r.penDamage} damage goes straight to HP.`);
+    } else if (!shieldHit) log(`Pen ${r.pen} does not beat Armor Rating ${t.armor.rating}.`);
+
+    let toArmor = remaining;
+    if (!r.penetrated && t.armor.resist) {
+      toArmor = Math.max(0, remaining - t.armor.resist);
+      log(`Armor Resist ${t.armor.resist}: ${remaining} becomes ${toArmor}.`);
+    }
+    const mult = w.antiArmor ? 2 : 1;
+    const dealt = toArmor * mult;
+    const taken = Math.min(dealt, t.armor.value);
+    t.armor.value -= taken; r.armor = taken;
+    hpBase = mult === 1 ? dealt - taken : Math.ceil((dealt - taken) / mult);
+    log(`Armor takes ${taken}${mult > 1 ? ` (Anti-Armor doubles ${toArmor})` : ""}${t.armor.value === 0 ? ", and breaks" : ""}.`);
+    if (hpBase > 0) log(`${hpBase} overflows to HP.`);
+  } else if (armorUp && ignoresArmor) {
+    log(w.flame ? "Flame ignores armor." : "Critical hit ignores armor.");
+  }
+
+  // 3. HP
+  let hpDamage = hpBase * (w.antiPersonnel ? 2 : 1);
+  if (hpBase > 0 && w.antiPersonnel) log(`Anti-Personnel doubles ${hpBase} to ${hpDamage}.`);
+  if (num(w.rupture) && !shieldHit && !ignoresArmor && (r.penetrated || !armorUp)) {
+    r.rupture = Math.min(num(w.rupture), D);
+    log(`Rupture ${w.rupture}: +${r.rupture} direct to HP.`);
+  }
+  let total = hpDamage + r.penDamage + r.rupture;
+  if (total > 0 && t.hp.resist) {
+    const before = total;
+    total = Math.max(0, total - t.hp.resist);
+    log(`HP Resist ${t.hp.resist}: ${before} becomes ${total}.`);
+  }
+  t.hp.value -= total; r.hp = total;
+  if (total > 0) log(`HP takes ${total}.`);
+  return r;
+}
+
+/** Apply a list of hit shots in order. Returns the updated creature and a combined report. */
+export function resolveShots(creature, shots, weapon = {}) {
+  const t = normalizeCreature(creature);
+  t.id = creature.id; t.name = creature.name;
+  const hits = shots.map(s => resolveHit(t, s, weapon));
+  const sum = k => hits.reduce((n, h) => n + h[k], 0);
+  return {
+    creature: t, hits,
+    totals: { shield: sum("shield"), armor: sum("armor"), hp: sum("hp") },
+    staggered: sum("hp") > 0,
+    lostHalfAction: hits.some(h => h.penetrated),
+    down: t.hp.value <= 0
+  };
+}

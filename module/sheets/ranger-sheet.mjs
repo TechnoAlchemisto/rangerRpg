@@ -7,6 +7,7 @@ import { gearRow, ammoRow } from "../gear/display.mjs";
 import { GearLibrary } from "../apps/library.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
 import { rollWeaponAttack } from "../attack-roll.mjs";
+import { reloadWeapon, cancelReload } from "../reload.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -55,7 +56,9 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       toggleStats: RangerSheet.#onToggleStats,
       openLibrary: RangerSheet.#onOpenLibrary,
       addCustom: RangerSheet.#onAddCustom,
-      rollAttack: RangerSheet.#onRollAttack
+      rollAttack: RangerSheet.#onRollAttack,
+      reloadWeapon: RangerSheet.#onReload,
+      cancelReload: RangerSheet.#onCancelReload
     }
   };
 
@@ -123,6 +126,9 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key] })),
       skillRows, weaponRows, bars, manualWeapons: manual,
       invTab, showStats: this._showStats,
+      reloading: this.document.items
+        .filter(i => i.type === "weapon" && i.system.reloadProgress > 0)
+        .map(i => ({ name: i.name, progress: i.system.reloadProgress, need: weaponInfo(i).longReload })),
       ammoRows: ammoItems.map(i => ammoRow(i, catalog)),
       ammoLoad: d.ammoLoad,
       ammoSpent: money(ammoItems.reduce((n, i) => n + (i.system.bought ? i.system.cost * i.system.current : 0), 0)),
@@ -261,6 +267,16 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onRollAttack(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (item) await rollWeaponAttack(this.document, item);
+  }
+
+  static async #onReload(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await reloadWeapon(this.document, item);
+  }
+
+  static async #onCancelReload(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await cancelReload(item);
   }
 
   static #onToggleStats() {

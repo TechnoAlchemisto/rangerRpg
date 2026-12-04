@@ -3,6 +3,7 @@ import { RangerActorData } from "./module/data/actor-ranger.mjs";
 import { GearItemData, CertificationData } from "./module/data/item-models.mjs";
 import { RangerSheet } from "./module/sheets/ranger-sheet.mjs";
 import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
+import { resolveFromMessage, defeatFromCard } from "./module/resolve.mjs";
 
 Hooks.once("init", () => {
   console.log("RANGER | Initializing system");
@@ -14,6 +15,11 @@ Hooks.once("init", () => {
     gear: GearItemData, mt: GearItemData, certification: CertificationData
   };
 
+  // GM-only creature tracker used by "Resolve" on attack cards (kept until each creature is marked defeated).
+  game.settings.register("ranger", "creatures", {
+    scope: "world", config: false, type: Object, default: { list: [] }
+  });
+
   // Remembers the library's rarity filter on this browser (-1 = any).
   game.settings.register("ranger", "maxRarity", { scope: "client", config: false, type: Number, default: -1 });
 
@@ -23,4 +29,13 @@ Hooks.once("init", () => {
   const { Actors, Items } = foundry.documents.collections;
   Actors.registerSheet("ranger", RangerSheet, { types: ["ranger"], makeDefault: true, label: "RANGER.SheetRanger" });
   Items.registerSheet("ranger", RangerItemSheet, { makeDefault: true, label: "RANGER.SheetItem" });
+});
+
+/** Attack cards carry GM-only controls. Players never see them; the GM gets working buttons. */
+Hooks.on("renderChatMessageHTML", (message, html) => {
+  const root = html instanceof HTMLElement ? html : html?.[0];
+  if (!root) return;
+  if (!game.user.isGM) { root.querySelectorAll(".gm-only").forEach(el => el.remove()); return; }
+  root.querySelector("[data-ranger-resolve]")?.addEventListener("click", ev => { ev.preventDefault(); resolveFromMessage(message); });
+  root.querySelectorAll("[data-ranger-defeat]").forEach(b => b.addEventListener("click", ev => { ev.preventDefault(); defeatFromCard(b.dataset.rangerDefeat, b); }));
 });
