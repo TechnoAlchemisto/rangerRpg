@@ -1,0 +1,33 @@
+/** Loads the bundled gear catalog (data/catalog.json, exported from the web app). */
+
+const tagKey = n =>
+  String(n).toLowerCase()
+    .replace(/^\(\s*[+-]\s*\)\s*/, "")
+    .replace(/\s*\(.*\)\s*$/, "")
+    .replace(/\s+x$/, "")
+    .replace(/[\s\d.+-]+$/, "")
+    .trim();
+
+export class Catalog {
+  constructor(data) {
+    this.tables = data.tables ?? [];
+    this._tags = new Map((data.tags ?? []).map(t => [tagKey(t.name), t.effect]));
+  }
+  table(key) { return this.tables.find(t => t.key === key); }
+  findItem(id) { return this.table(String(id).split(":")[0])?.items.find(i => i.id === id); }
+  /** Rules text for a tag such as "Crit 18" or "Unreliable 2". Empty string if unknown. */
+  tagEffect(name) { return this._tags.get(tagKey(name)) ?? ""; }
+}
+
+let promise;
+export function getCatalog() {
+  promise ??= fetch(foundry.utils.getRoute("systems/ranger/data/catalog.json"))
+    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    .then(data => new Catalog(data))
+    .catch(err => {
+      console.error("RANGER | could not load the gear catalog", err);
+      promise = undefined;
+      return new Catalog({});
+    });
+  return promise;
+}

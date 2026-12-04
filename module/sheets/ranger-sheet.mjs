@@ -2,6 +2,9 @@ import { RANGER } from "../config.mjs";
 import * as dice from "../dice.mjs";
 import { promptRoll } from "../roll-prompt.mjs";
 import { levelUp, levelDown, attributeBudget, skillBudget } from "../rules.mjs";
+import { getCatalog } from "../gear/catalog.mjs";
+import { gearRow, ammoRow } from "../gear/display.mjs";
+import { GearLibrary } from "../apps/library.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -9,11 +12,22 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "skills", label: "Skills" },
+  { id: "weapons", label: "Weapons & ammo" },
+  { id: "armor", label: "Armor & shields" },
+  { id: "backpack", label: "Backpack & gear" },
   { id: "certs", label: "Certifications" },
   { id: "notes", label: "Notes" }
 ];
 
 const signed = n => (n >= 0 ? `+${n}` : `${n}`);
+const money = n => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+
+/** The three inventory tabs: which item types they list and which library / custom item they offer. */
+const GEAR_TABS = {
+  weapons: { title: "Weapons", types: ["weapon"], library: "weapons", custom: "weapon", customLabel: "Add custom weapon" },
+  armor: { title: "Armor and shields", types: ["armor", "shield"], library: "armor", custom: "armor", customLabel: "Add custom armor" },
+  backpack: { title: "Backpack and misc. gear", types: ["gear", "mt"], library: "backpack", custom: "gear", customLabel: "Add custom item" }
+};
 const pct = (v, m) => (m > 0 ? Math.min(100, Math.max(0, Math.round((100 * v) / m))) : 0);
 const shortWeapon = label => label.replace(/^Weapons \((.*)\)$/, "$1");
 
@@ -34,7 +48,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       spendLuck: RangerSheet.#onSpendLuck,
       createCert: RangerSheet.#onCreateCert,
       openItem: RangerSheet.#onOpenItem,
-      deleteItem: RangerSheet.#onDeleteItem
+      deleteItem: RangerSheet.#onDeleteItem,
+      deleteGear: RangerSheet.#onDeleteGear,
+      toggleStats: RangerSheet.#onToggleStats,
+      openLibrary: RangerSheet.#onOpenLibrary,
+      addCustom: RangerSheet.#onAddCustom
     }
   };
 
@@ -43,6 +61,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   };
 
   _tab = "overview";
+  _showStats = true;
+  _libraries = {};
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -65,6 +85,20 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       isMain: !manual && system.weapons.main === key,
       isSecondary: !manual && system.weapons.secondary === key
     })).map(r => ({ ...r, hasRole: r.isMain || r.isSecondary }));
+    const catalog = await getCatalog();
+    const gearTab = GEAR_TABS[this._tab];
+    let invTab = null;
+    if (gearTab) {
+      const items = this.document.items.filter(i => gearTab.types.includes(i.type));
+      invTab = {
+        ...gearTab,
+        rows: items.map(i => gearRow(i, catalog)),
+        load: items.reduce((n, i) => n + i.system.qty * i.system.load, 0),
+        spent: money(items.reduce((n, i) => n + (i.system.bought ? i.system.qty * i.system.cost : 0), 0))
+      };
+    }
+    const ammoItems = this._tab === "weapons" ? this.document.items.filter(i => i.type === "ammo") : [];
+
     const h = system.health;
     const bars = [
       { cls: "hp", label: "HP", value: h.hp.value, max: d.maxHP, valueName: "system.health.hp.value" },
@@ -85,6 +119,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, value: system.attrs[key] })),
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key] })),
       skillRows, weaponRows, bars, manualWeapons: manual,
+      invTab, showStats: this._showStats,
+      ammoRows: ammoItems.map(i => ammoRow(i, catalog)),
+      ammoLoad: d.ammoLoad,
+      ammoSpent: money(ammoItems.reduce((n, i) => n + (i.system.bought ? i.system.cost * i.system.current : 0), 0)),
+      cashLeft: money(d.cashLeft), overBudget: d.cashLeft < 0,
       certs: this.document.items.filter(i => i.type === "certification"),
       luckUses: RANGER.luckUses,
       atMaxLevel: system.level >= RANGER.maxLevel,
@@ -95,6 +134,39 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits)
       }
     });
+  }
+
+  /** Inline edits on inventory rows update the embedded Item directly (those inputs have no form name). */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    this.element.querySelectorAll("[data-item-field]").forEach(el => el.addEventListener("change", ev => this.#onItemField(ev)));
+  }
+
+  async #onItemField(event) {
+    event.stopPropagation();
+    const el = event.currentTarget;
+    const item = this.document.items.get(el.closest("[data-item-id]")?.dataset.itemId);
+    if (!item) return;
+    const field = el.dataset.itemField;
+    let value;
+    if (el.tagName === "SELECT") {
+      if (el.value === "") return;
+      value = Number(el.value);
+      el.value = "";
+    } else if (el.type === "checkbox") value = el.checked;
+    else if (el.type === "number") {
+      value = el.value === "" ? null : Number(el.value);
+      if (Number.isNaN(value) || (value === null && field !== "system.max")) value = 0;
+      if (field === "system.qty" || field === "system.current") value = Math.trunc(value);
+    } else value = el.value;
+
+    // Several fire modes of one weapon share a quantity.
+    const group = item.system.profile?.group;
+    if (field === "system.qty" && group) {
+      const updates = this.document.items.filter(i => i.system.profile?.group === group).map(i => ({ _id: i.id, "system.qty": value }));
+      return this.document.updateEmbeddedDocuments("Item", updates);
+    }
+    return item.update({ [field]: value });
   }
 
   /* ------------------------------ actions ------------------------------ */
@@ -177,6 +249,31 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static #onOpenItem(event, target) {
     this.document.items.get(target.closest("[data-item-id]").dataset.itemId)?.sheet.render(true);
+  }
+
+  static #onToggleStats() {
+    this._showStats = !this._showStats;
+    this.render();
+  }
+
+  static #onOpenLibrary(event, target) {
+    const kind = target.dataset.kind;
+    (this._libraries[kind] ??= new GearLibrary(this.document, kind)).render({ force: true });
+  }
+
+  static async #onAddCustom(event, target) {
+    const type = target.dataset.type;
+    const name = type === "ammo" ? "New ammo" : "New item";
+    await this.document.createEmbeddedDocuments("Item", [{ name, type, system: { bought: false, qty: 1 } }]);
+  }
+
+  /** Removes an item; for a weapon with several profiles, removes all of them. */
+  static async #onDeleteGear(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (!item) return;
+    const group = item.system.profile?.group;
+    const ids = group ? this.document.items.filter(i => i.system.profile?.group === group).map(i => i.id) : [item.id];
+    await this.document.deleteEmbeddedDocuments("Item", ids);
   }
 
   static async #onDeleteItem(event, target) {

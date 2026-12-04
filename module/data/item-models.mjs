@@ -1,39 +1,32 @@
-const { NumberField, StringField } = foundry.data.fields;
+const { NumberField, StringField, BooleanField, ObjectField, ArrayField } = foundry.data.fields;
 const num = (initial = 0, extra = {}) => new NumberField({ required: true, nullable: false, initial, ...extra });
 const str = (initial = "") => new StringField({ initial });
 
-/** Shared base for carried gear (ammo, attachments, MTs, misc gear). */
-export class GearData extends foundry.abstract.TypeDataModel {
+/**
+ * One model for weapons, ammo, armor, shields, gear and MTs. Catalog stats are kept as-is in `stats`
+ * (the same field names the web app uses), so the rules code can be shared later.
+ */
+export class GearItemData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
-      description: str(),
-      load: num(0), cost: num(0), rarity: num(0), qty: num(1, { integer: true, min: 0 }),
-      tags: str()
+      description: str(), note: str(),
+      ref: str(), table: str(), tableKey: str(),
+      load: num(0), cost: num(0),
+      rarity: new NumberField({ required: false, nullable: true, initial: null }),
+      qty: num(1, { integer: true, min: 0 }),
+      bought: new BooleanField({ initial: true }),
+      stats: new ObjectField({ initial: {} }),
+      /** Set when a weapon has several fire modes: { group, index, count }. */
+      profile: new ObjectField({ required: false, nullable: true, initial: null }),
+      /** Reserved for weapon attachments (next slice). */
+      attachments: new ArrayField(new ObjectField(), { initial: [] }),
+      // ammo stacks
+      container: str("Loose"),
+      perRound: num(0.05, { min: 0 }),
+      current: num(0, { integer: true, min: 0 }),
+      max: new NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
+      loaded: new BooleanField({ initial: false })
     };
-  }
-}
-
-export class WeaponData extends GearData {
-  static defineSchema() {
-    return {
-      ...super.defineSchema(),
-      ammo: str(), auto: num(1, { integer: true }), capacity: str(),
-      accuracy: num(0, { integer: true }), recoil: num(0, { integer: true }), range: str(),
-      damage: str("1d6"), penetration: num(0, { integer: true }), condition: num(0, { integer: true }),
-      skill: str("pistols")
-    };
-  }
-}
-
-export class ArmorData extends GearData {
-  static defineSchema() {
-    return { ...super.defineSchema(), armorRating: num(0, { integer: true }), armorHealth: num(0, { integer: true }) };
-  }
-}
-
-export class ShieldData extends GearData {
-  static defineSchema() {
-    return { ...super.defineSchema(), shieldHealth: num(0, { integer: true }) };
   }
 }
 

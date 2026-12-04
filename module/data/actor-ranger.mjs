@@ -53,13 +53,24 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     const d = deriveStats(this);
     this.health.hp.max = d.maxHP; // lets token bars read value/max
 
-    let itemLoad = 0, certSpent = 0;
+    let gearLoad = 0, ammoLoad = 0, spent = 0, certSpent = 0;
     for (const item of this.parent?.items ?? []) {
-      if (item.type === "certification") certSpent += item.system.cost ?? 0;
-      else itemLoad += (item.system.qty ?? 1) * (item.system.load ?? 0);
+      const s = item.system;
+      if (item.type === "certification") certSpent += s.cost ?? 0;
+      else if (item.type === "ammo") {
+        ammoLoad += (s.perRound ?? 0) * (s.current ?? 0);
+        if (s.bought) spent += (s.cost ?? 0) * (s.current ?? 0);
+      } else {
+        gearLoad += (s.qty ?? 1) * (s.load ?? 0);
+        if (s.bought) spent += (s.qty ?? 1) * (s.cost ?? 0);
+      }
     }
-    d.load = this.extraLoad + itemLoad;
+    d.gearLoad = gearLoad;
+    d.ammoLoad = Math.trunc(Math.round(ammoLoad * 1e6) / 1e6); // rounded down, like the web app
+    d.load = this.extraLoad + gearLoad + d.ammoLoad;
     d.overloaded = d.load > d.maxLoad;
+    d.cashSpent = Math.round(spent * 100) / 100;
+    d.cashLeft = Math.round((this.cash - spent) * 100) / 100;
     d.certSpent = certSpent;
     d.certUnspent = this.certPoints - certSpent;
 
