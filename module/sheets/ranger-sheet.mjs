@@ -7,7 +7,8 @@ import { gearRow, ammoRow } from "../gear/display.mjs";
 import { GearLibrary } from "../apps/library.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
 import { rollWeaponAttack } from "../attack-roll.mjs";
-import { reloadWeapon, cancelReload } from "../reload.mjs";
+import { reloadWeapon, cancelReload, unloadWeapon } from "../reload.mjs";
+import { ammoClassesIn } from "../ammo.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -58,7 +59,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       addCustom: RangerSheet.#onAddCustom,
       rollAttack: RangerSheet.#onRollAttack,
       reloadWeapon: RangerSheet.#onReload,
-      cancelReload: RangerSheet.#onCancelReload
+      cancelReload: RangerSheet.#onCancelReload,
+      unloadWeapon: RangerSheet.#onUnload
     }
   };
 
@@ -98,7 +100,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const items = this.document.items.filter(i => gearTab.types.includes(i.type));
       invTab = {
         ...gearTab,
-        rows: items.map(i => gearRow(i, catalog)),
+        rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] })),
         load: items.reduce((n, i) => n + (gearTab.showQty ? i.system.qty : 1) * i.system.load, 0),
         spent: money(items.reduce((n, i) => n + (i.system.bought ? (gearTab.showQty ? i.system.qty : 1) * i.system.cost : 0), 0))
       };
@@ -272,6 +274,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onReload(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (item) await reloadWeapon(this.document, item);
+  }
+
+  static async #onUnload(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await unloadWeapon(this.document, item);
   }
 
   static async #onCancelReload(event, target) {

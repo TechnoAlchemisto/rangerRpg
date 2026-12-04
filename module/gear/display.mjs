@@ -1,5 +1,6 @@
 import { weaponInfo } from "./weapon.mjs";
 import { reloadHint } from "../reload.mjs";
+import { compatibleStacks, standardAmmoName } from "../ammo.mjs";
 
 /** Turns Items into plain rows for the sheet templates. */
 
@@ -27,7 +28,8 @@ export function descOf(stats, fallback = "") {
   return key ? String(stats[key]) : fallback;
 }
 
-export function gearRow(item, catalog) {
+/** ctx: { ammoClasses: Set of ammo classes the catalog has, items: the actor's Items } so weapons can see their ammo stacks. */
+export function gearRow(item, catalog, ctx = {}) {
   const s = item.system;
   const stats = statRows(s.stats), tags = tagList(s.stats, catalog), desc = descOf(s.stats, s.description);
   const p = s.profile;
@@ -36,13 +38,18 @@ export function gearRow(item, catalog) {
     const info = weaponInfo(item);
     const meleeOnly = info.melee && !info.thrown;
     const capEditable = !s.ref && !meleeOnly;
+    const tracked = !!(info.ammoClass && ctx.ammoClasses?.has(info.ammoClass));
+    const available = tracked ? compatibleStacks(ctx.items ?? [], info.ammoClass).reduce((n, i) => n + (i.system.current ?? 0), 0) : null;
+    const loadedName = s.loadedAmmo?.name ?? (tracked ? standardAmmoName(s.stats) : "");
     weapon = {
       isWeapon: true, broken: s.broken,
       hasRounds: capEditable || (!meleeOnly && info.capMax != null),
       capEditable, rounds: s.rounds, capMax: info.capMax, capType: info.capType,
       canReload: !meleeOnly && info.capMax != null && !s.broken,
-      reloadDisabled: info.capMax != null && s.rounds >= info.capMax,
-      reloadHint: reloadHint(info),
+      reloadDisabled: info.capMax != null && (s.rounds >= info.capMax || (tracked && !available)),
+      reloadHint: tracked && !available ? `No ${info.ammoClass} ammo in your Ammo section` : reloadHint(info) + (tracked ? `. Uses ${info.ammoClass} ammo (${available} in stacks)` : ""),
+      ammoTracked: tracked, canUnload: tracked && s.rounds > 0,
+      loadedAmmo: tracked && loadedName ? { name: loadedName, changes: info.ammo?.changes ?? false, effects: (info.ammo?.effects ?? []).join(", ") } : null,
       reloading: info.longReload > 1 && info.reloadProgress > 0,
       reloadProgress: info.reloadProgress, reloadNeed: info.longReload,
       reloadPct: info.longReload > 1 ? Math.min(100, Math.round((100 * info.reloadProgress) / info.longReload)) : 0

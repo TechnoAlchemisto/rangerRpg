@@ -202,6 +202,7 @@
                 <span class="sep">/</span>
                 {{#if capEditable}}<input class="mod" type="number" min="0" data-item-field="system.capacityMax" value="{{capMax}}" placeholder="max" aria-label="Capacity">{{else}}<b class="max">{{capMax}}</b>{{/if}}
                 {{#if capType}}<span class="hint">{{capType}}</span>{{/if}}
+                {{#if loadedAmmo}}<div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div>{{/if}}
                 {{#if reloading}}
                 <div class="reloadbar" data-tooltip="Long Reload: {{reloadProgress}} of {{reloadNeed}} Reload actions done. This weapon can't fire until it's loaded.">
                   <span class="fill" style="width: {{reloadPct}}%"></span><em>Reloading {{reloadProgress}} / {{reloadNeed}}</em>
@@ -220,6 +221,7 @@
               <td class="nowrap">
                 {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{else}}{{#if reloading}}disabled data-tooltip="Mid-reload"{{/if}}{{/if}}>Attack</button>{{/if}}
                 {{#if canReload}}<button type="button" class="reload" data-action="reloadWeapon" {{#if reloadDisabled}}disabled{{/if}} data-tooltip="{{reloadHint}}">Reload</button>{{/if}}
+                {{#if canUnload}}<button type="button" data-action="unloadWeapon" data-tooltip="Take the rounds out and put them back in their stack">Unload</button>{{/if}}
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
                 <button type="button" class="icon" data-action="deleteGear" aria-label="Remove item" data-tooltip="{{#if profile}}Removes the weapon and all of its profiles{{else}}Remove{{/if}}">✕</button>
               </td>

@@ -17,7 +17,7 @@ export async function resolveFromMessage(message) {
   const r = await promptResolve({
     title: `Resolve attack: ${data.weapon.name}`, weaponName: data.weapon.name,
     hits: hits.map(h => ({ n: h.n, damage: h.damage, pen: h.pen, appliedTo: applied[h.n] ?? null })),
-    creatures, defaultName: nextName(), onDefeat: id => markDefeated(id)
+    creatures, defaultName: nextName(), onDefeat: defeat
   });
   if (!r) return;
   const chosen = hits.filter(h => r.shots.includes(h.n));
@@ -43,7 +43,7 @@ function reportHtml({ data, saved, result, chosen }) {
   const c = result.creature;
   const rows = result.hits.map(h => `
     <tr><td>${h.n}</td><td>${h.damage}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>
-    <tr class="why"><td></td><td colspan="4">${h.steps.map(esc).join(" ")}</td></tr>`).join("");
+    <tr class="why"><td></td><td colspan="4">${(chosen.find(c => c.n === h.n)?.source ?? []).map(l => `<em>${esc(l)}</em>`).join("<br>")}${(chosen.find(c => c.n === h.n)?.source ?? []).length ? "<br>" : ""}${h.steps.map(esc).join(" ")}</td></tr>`).join("");
   const flags = [];
   if (result.staggered) flags.push("Staggered: took HP damage, so it can't Advance on its next turn.");
   if (result.lostHalfAction) flags.push("Lost a half action to penetration (doesn't stack).");
@@ -60,9 +60,33 @@ function reportHtml({ data, saved, result, chosen }) {
   </div>`;
 }
 
+/** Mark a creature defeated and post the GM-only "Announce defeat" box for it. */
+export async function defeat(id) {
+  const c = await markDefeated(id);
+  if (c) await postDefeatBox(c);
+  return c;
+}
+
 /** The "Mark defeated" button on a report card. */
 export async function defeatFromCard(id, button) {
   if (!game.user.isGM) return;
-  const c = await markDefeated(id);
+  const c = await defeat(id);
   if (button) { button.disabled = true; button.textContent = c ? `${c.name} defeated` : "Not found"; }
+}
+
+/** A box, whispered to GMs only, with a button that tells the players the creature died. */
+async function postDefeatBox(c) {
+  await ChatMessage.create({
+    whisper: game.users.filter(u => u.isGM).map(u => u.id),
+    speaker: { alias: "RANGER" },
+    content: `<div class="ranger-resolve-card defeat-box"><span><strong>${esc(c.name)}</strong> marked defeated.</span><button type="button" data-ranger-announce data-name="${esc(c.name)}">Announce defeat</button></div>`
+  });
+}
+
+/** Tell everyone the creature is dead. Pass the box's message so the button stays used after a refresh. */
+export async function announceDefeat(name, message, button) {
+  if (!game.user.isGM) return;
+  if (button) { button.disabled = true; button.textContent = "Announced"; }
+  await ChatMessage.create({ speaker: { alias: "RANGER" }, content: `<div class="ranger-defeat-announce"><strong>${esc(name)}</strong> is defeated.</div>` });
+  await message?.setFlag?.("ranger", "announced", true);
 }

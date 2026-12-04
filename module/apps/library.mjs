@@ -8,6 +8,9 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const money = n => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 /** Browse the gear catalog and add items to a character. */
+/** Columns sized to their longest entry instead of sharing the spare width. */
+const SHRINK = /^(name|vehicle name|standard ammo|ammo class|ammo type)$/i;
+
 export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     classes: ["ranger", "ranger-library-window"],
@@ -56,7 +59,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
           const v = item.fields[col];
           const isTags = /tags/i.test(col);
           const text = typeof v === "number" && /cost|value/i.test(col) ? money(v) : (v ?? "");
-          return { isTags, tags: isTags ? tagList({ [col]: v }, catalog) : [], text, wrap: String(text).length > 40 };
+          return { isTags, tags: isTags ? tagList({ [col]: v }, catalog) : [], text, wrap: String(text).length > 40, shrink: SHRINK.test(col) };
         })
       };
     });
@@ -65,7 +68,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     return Object.assign(context, {
       tables: tables.map(t => ({ key: t.key, label: t.label, active: t.key === table.key })),
       multipleTables: tables.length > 1,
-      columns: table.columns, rows,
+      columns: table.columns.map(c => ({ name: c, shrink: SHRINK.test(c) })), rows,
       sections: [...sections].sort((a, b) => a.localeCompare(b)),
       showSections: sections.size > 1,
       rarities: rarities.map(r => ({ value: r, selected: r === maxRarity })),

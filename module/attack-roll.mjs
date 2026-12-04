@@ -3,6 +3,7 @@ import { tagList } from "./gear/display.mjs";
 import { weaponInfo } from "./gear/weapon.mjs";
 import { computeModifiers, resolveAttack } from "./attack.mjs";
 import { promptAttack } from "./apps/attack-dialog.mjs";
+import { breakdownHtml, damageBreakdown } from "./breakdown.mjs";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = n => (n >= 0 ? `+${n}` : `${n}`);
@@ -39,10 +40,15 @@ export async function rollWeaponAttack(actor, item) {
     rollNat: async mode => (await evaluate(mode === "adv" ? "2d20kh" : mode === "dis" ? "2d20kl" : "1d20")).dice[0].total,
     rollDamage: async (formula, { rending, advantage }) => {
       const f = rending ? formula.replace(/(\d+)d(\d+)/g, "$1d$2x") : formula; // Rending: max dice explode
-      const a = await evaluate(f);
-      if (!advantage) return { total: a.total, detail: a.result };
-      const b = await evaluate(f);
-      return { total: Math.max(a.total, b.total), detail: `${a.total} / ${b.total}, kept the higher` };
+      const one = async () => {
+        const r = await evaluate(f);
+        const dice = r.dice.flatMap(d => (d.results ?? [d.total]).map(x => (typeof x === "number" ? x : x.result)));
+        return { formula, dice, flat: r.total - dice.reduce((n, x) => n + x, 0), total: r.total };
+      };
+      const rolls = [await one()];
+      if (advantage) rolls.push(await one());
+      const best = Math.max(...rolls.map(r => r.total));
+      return { total: Math.max(0, best), clamped: best < 0, rolls, detail: rolls.map(r => r.total).join(" / ") };
     },
     rollMalfunction: async inf => (await evaluate(`1d8 + ${inf.condition + inf.reliable}`)).total,
     rollDrift: async () => {
@@ -59,7 +65,7 @@ export async function rollWeaponAttack(actor, item) {
   if (mo === "broken") update["system.broken"] = true;
   if (Object.keys(update).length) await item.update(update);
 
-  const tags = tagList(item.system.stats, catalog).filter(t => CARD_TAGS.has(t.name.toLowerCase().replace(/[^a-z]/g, "")));
+  const tags = tagList(info.stats, catalog).filter(t => CARD_TAGS.has(t.name.toLowerCase().replace(/[^a-z]/g, "")));
   const left = update["system.rounds"] ?? info.rounds;
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
@@ -78,7 +84,10 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
     res.slots.forEach(slot => {
       const s = slot.shots[k];
       n++;
-      shots.push({ n, hit: !!s.hit, damage: s.hit && s.damage ? s.damage.final : null, pen: s.pen ?? 0, ignoreArmor: s.critBonus === "armor" });
+      shots.push({
+        n, hit: !!s.hit, damage: s.hit && s.damage ? s.damage.final : null, pen: s.pen ?? 0, ignoreArmor: s.critBonus === "armor",
+        source: s.hit && s.damage ? damageBreakdown(s.damage, { critBonus: s.critBonus, rending: info.rending, sources: info.damageSources }) : []
+      });
     });
   }
   return {
@@ -99,6 +108,7 @@ function buildCard({ item, info, mods, o, res, tags, left, target }) {
   let html = `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>${type}${o.aim === "acc" ? ", aimed" : o.aim === "dmg" ? ", aimed (damage)" : ""}</span></header>`;
   html += `<p class="tohit">1d20 ${fmt(mods.flat)} vs evasion ${mods.evasion}${modeTag}${target ? ` <em>(${esc(target.name)})</em>` : ""}<br><small>${parts}</small></p>`;
   for (const n of mods.notes) html += `<p class="note">${esc(n)}</p>`;
+  if (info.ammo?.changes) html += `<p class="ammo-line">Ammo: <strong>${esc(info.ammo.name)}</strong> (${info.ammo.effects.map(esc).join(", ")})</p>`;
 
   if (res.autoMiss) html += `<p class="banner miss">Automatic miss: ${esc(res.autoMiss)}.</p>`;
   if (res.dud) html += `<p class="banner miss">Dud: it malfunctioned and does not explode.</p>`;
@@ -119,7 +129,7 @@ function buildCard({ item, info, mods, o, res, tags, left, target }) {
         let dmg = "–";
         if (s.hit && s.damage) {
           total += s.damage.final;
-          dmg = `<strong>${s.damage.final}</strong>${s.critBonus === "double" ? ` <small>(${s.damage.total} ×2)</small>` : s.critBonus === "armor" ? ` <small>(ignores armor)</small>` : ""}${s.damage.detail && /\//.test(s.damage.detail) ? ` <small>(${esc(s.damage.detail)})</small>` : ""}`;
+          dmg = `<strong>${s.damage.final}</strong>${breakdownHtml(damageBreakdown(s.damage, { critBonus: s.critBonus, rending: info.rending, sources: info.damageSources }))}`;
         }
         html += `<tr><td>${n}</td><td>${roll}</td><td>${badge}</td><td>${dmg}</td><td>${s.hit ? s.pen : "–"}</td></tr>`;
       });
