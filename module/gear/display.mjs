@@ -1,4 +1,5 @@
 import { weaponInfo } from "./weapon.mjs";
+import { reloadHint } from "../reload.mjs";
 
 /** Turns Items into plain rows for the sheet templates. */
 
@@ -38,7 +39,13 @@ export function gearRow(item, catalog) {
     weapon = {
       isWeapon: true, broken: s.broken,
       hasRounds: capEditable || (!meleeOnly && info.capMax != null),
-      capEditable, rounds: s.rounds, capMax: info.capMax, capType: info.capType
+      capEditable, rounds: s.rounds, capMax: info.capMax, capType: info.capType,
+      canReload: !meleeOnly && info.capMax != null && !s.broken,
+      reloadDisabled: info.capMax != null && s.rounds >= info.capMax,
+      reloadHint: reloadHint(info),
+      reloading: info.longReload > 1 && info.reloadProgress > 0,
+      reloadProgress: info.reloadProgress, reloadNeed: info.longReload,
+      reloadPct: info.longReload > 1 ? Math.min(100, Math.round((100 * info.reloadProgress) / info.longReload)) : 0
     };
   }
   return {

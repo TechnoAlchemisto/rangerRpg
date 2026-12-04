@@ -26,6 +26,13 @@
     <div class="{{#if overBudget}}bad{{/if}}"><b>{{cashLeft}}</b><span>Cash left</span></div>
   </section>
 
+  {{#if reloading.length}}
+  <div class="reload-banner" role="status">
+    <strong>Reloading</strong>
+    {{#each reloading}}<span>{{name}}: {{progress}} of {{need}} Reload actions</span>{{/each}}
+  </div>
+  {{/if}}
+
   <nav class="tabs">
     {{#each tabs}}<a class="{{#if active}}active{{/if}}" data-action="switchTab" data-tab="{{id}}">{{label}}</a>{{/each}}
   </nav>
@@ -195,6 +202,12 @@
                 <span class="sep">/</span>
                 {{#if capEditable}}<input class="mod" type="number" min="0" data-item-field="system.capacityMax" value="{{capMax}}" placeholder="max" aria-label="Capacity">{{else}}<b class="max">{{capMax}}</b>{{/if}}
                 {{#if capType}}<span class="hint">{{capType}}</span>{{/if}}
+                {{#if reloading}}
+                <div class="reloadbar" data-tooltip="Long Reload: {{reloadProgress}} of {{reloadNeed}} Reload actions done. This weapon can't fire until it's loaded.">
+                  <span class="fill" style="width: {{reloadPct}}%"></span><em>Reloading {{reloadProgress}} / {{reloadNeed}}</em>
+                  <button type="button" class="icon" data-action="cancelReload" aria-label="Cancel reload">✕</button>
+                </div>
+                {{/if}}
                 {{else}}<span class="hint">–</span>{{/if}}
                 {{#if broken}}<span class="chip broken">Broken</span>{{/if}}
               </td>
@@ -205,7 +218,8 @@
               <td>{{#unless isSub}}<input type="checkbox" data-item-field="system.bought" {{checked bought}} aria-label="Counts against cash">{{/unless}}</td>
               <td><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></td>
               <td class="nowrap">
-                {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{/if}}>Attack</button>{{/if}}
+                {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{else}}{{#if reloading}}disabled data-tooltip="Mid-reload"{{/if}}{{/if}}>Attack</button>{{/if}}
+                {{#if canReload}}<button type="button" class="reload" data-action="reloadWeapon" {{#if reloadDisabled}}disabled{{/if}} data-tooltip="{{reloadHint}}">Reload</button>{{/if}}
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
                 <button type="button" class="icon" data-action="deleteGear" aria-label="Remove item" data-tooltip="{{#if profile}}Removes the weapon and all of its profiles{{else}}Remove{{/if}}">✕</button>
               </td>

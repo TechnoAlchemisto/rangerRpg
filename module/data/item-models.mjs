@@ -27,6 +27,8 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       capacityMax: new NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
       condition: num(0, { integer: true }),
       broken: new BooleanField({ initial: false }),
+      /** Reload actions already spent on a Long Reload weapon. */
+      reloadProgress: num(0, { integer: true, min: 0 }),
       // ammo stacks
       container: str("Loose"),
       perRound: num(0.05, { min: 0 }),

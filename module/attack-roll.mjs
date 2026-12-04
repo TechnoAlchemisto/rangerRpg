@@ -21,6 +21,7 @@ const OUTCOME_TEXT = {
 export async function rollWeaponAttack(actor, item) {
   const sys = actor.system, d = sys.derived;
   if (item.system.broken) return ui.notifications.warn(`${item.name} is broken and must be repaired before it can fire.`);
+  if ((item.system.reloadProgress ?? 0) > 0) return ui.notifications.warn(`${item.name} is mid-reload. Finish reloading before firing.`);
   const catalog = await getCatalog();
   const info = weaponInfo(item, { body: sys.attrs.body });
 
@@ -64,8 +65,31 @@ export async function rollWeaponAttack(actor, item) {
     speaker: ChatMessage.getSpeaker({ actor }),
     content: buildCard({ item, info, mods, o, res, tags, left, target }),
     rolls,
-    flags: { ranger: { attack: { item: item.id } } }
+    flags: { ranger: { attack: attackRecord({ item, info, mods, o, res, tags, actor }) } }
   });
+}
+
+/** What the GM needs to resolve this attack later. Stored in message flags, never parsed from the HTML. */
+const CHECK_BY_HAND = /^(explosive|shock|incendiary|knockback|less-?lethal|sleep|gas|overcharge|shallow)/i;
+function attackRecord({ item, info, mods, o, res, tags, actor }) {
+  const shots = [];
+  let n = 0;
+  for (let k = 0; k < mods.pulls; k++) {
+    res.slots.forEach(slot => {
+      const s = slot.shots[k];
+      n++;
+      shots.push({ n, hit: !!s.hit, damage: s.hit && s.damage ? s.damage.final : null, pen: s.pen ?? 0, ignoreArmor: s.critBonus === "armor" });
+    });
+  }
+  return {
+    item: item.id, actor: actor.name,
+    weapon: {
+      name: item.name, melee: o.mode === "melee",
+      antiPersonnel: info.antiPersonnel, antiArmor: info.antiArmor, flame: info.flame, shallow: info.shallow, rupture: info.rupture,
+      notes: tags.map(t => t.name).filter(t => CHECK_BY_HAND.test(t))
+    },
+    shots
+  };
 }
 
 function buildCard({ item, info, mods, o, res, tags, left, target }) {
@@ -107,5 +131,8 @@ function buildCard({ item, info, mods, o, res, tags, left, target }) {
   }
   if (tags.length) html += `<div class="tags">${tags.map(t => `<span class="chip" data-tooltip="${esc(t.effect)}">${esc(t.name)}</span>`).join("")}</div>`;
   if (info.capMax != null && o.mode !== "melee") html += `<p class="ammo">Ammo: ${res.ammoSpent} spent, ${left} / ${info.capMax} left.</p>`;
+  if (res.slots.some(s => s.shots.some(x => x.hit && x.damage))) {
+    html += `<div class="gm-only resolve-row"><button type="button" data-ranger-resolve>Resolve privately (GM)</button></div>`;
+  }
   return html + "</div>";
 }
