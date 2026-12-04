@@ -1,5 +1,7 @@
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
+import { getCatalog } from "../gear/catalog.mjs";
+import { statRows, tagList, descOf } from "../gear/display.mjs";
 
 export class RangerItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
@@ -14,15 +16,18 @@ export class RangerItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const type = this.document.type;
+    const catalog = await getCatalog();
+    const stats = this.document.system.stats;
     return Object.assign(context, {
       item: this.document,
       system: this.document.system,
       editable: this.isEditable,
       isCert: type === "certification",
-      isWeapon: type === "weapon",
-      isArmor: type === "armor",
-      isShield: type === "shield",
-      hasGear: type !== "certification"
+      isAmmo: type === "ammo",
+      hasGear: type !== "certification",
+      statRows: statRows(stats),
+      tags: tagList(stats, catalog),
+      catalogDesc: descOf(stats)
     });
   }
 }

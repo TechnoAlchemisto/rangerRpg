@@ -23,6 +23,7 @@
     <div><b>{{derived.initiative}}</b><span>Initiative</span></div>
     <div><b>{{derived.speed}}<small> / {{derived.advance}}</small></b><span>Move / advance</span></div>
     <div class="{{#if derived.overloaded}}bad{{/if}}"><b>{{derived.load}}<small> / {{derived.maxLoad}}</small></b><span>Load</span></div>
+    <div class="{{#if overBudget}}bad{{/if}}"><b>{{cashLeft}}</b><span>Cash left</span></div>
   </section>
 
   <nav class="tabs">
@@ -161,6 +162,119 @@
           {{/each}}
         </tbody>
       </table>
+    </fieldset>
+    {{/if}}
+
+    {{#if invTab}}
+    <fieldset>
+      <legend>{{invTab.title}}</legend>
+      <div class="inv-head">
+        <div class="readout"><b>{{invTab.load}}</b><span>Load here</span></div>
+        <div class="readout"><b>{{invTab.spent}}</b><span>Spent here</span></div>
+        <div class="inv-buttons">
+          <button type="button" class="primary" data-action="openLibrary" data-kind="{{invTab.library}}">Add from library</button>
+          <button type="button" data-action="addCustom" data-type="{{invTab.custom}}">{{invTab.customLabel}}</button>
+          <button type="button" data-action="toggleStats">{{#if showStats}}Hide{{else}}Show{{/if}} item stats</button>
+        </div>
+      </div>
+      {{#if invTab.rows.length}}
+      <div class="scroll">
+        <table class="inv">
+          <thead><tr><th>Item</th><th>Qty</th><th>Load each</th><th>Cost each</th><th>Bought</th><th>Note</th><th></th></tr></thead>
+          <tbody>
+            {{#each invTab.rows}}
+            <tr data-item-id="{{id}}" class="{{#if isSub}}sub{{/if}}">
+              <td>
+                <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
+                <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
+              </td>
+              <td>{{#if isSub}}<span class="hint">{{qty}}</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.qty" value="{{qty}}" aria-label="Quantity">{{/if}}</td>
+              <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod" type="number" step="any" data-item-field="system.load" value="{{load}}" aria-label="Load each">{{/if}}</td>
+              <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod wide-num" type="number" step="any" data-item-field="system.cost" value="{{cost}}" aria-label="Cost each">{{/if}}</td>
+              <td>{{#unless isSub}}<input type="checkbox" data-item-field="system.bought" {{checked bought}} aria-label="Counts against cash">{{/unless}}</td>
+              <td><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></td>
+              <td class="nowrap">
+                <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
+                <button type="button" class="icon" data-action="deleteGear" aria-label="Remove item" data-tooltip="{{#if profile}}Removes the weapon and all of its profiles{{else}}Remove{{/if}}">✕</button>
+              </td>
+            </tr>
+            {{#if ../showStats}}{{#if hasDetail}}
+            <tr class="detail">
+              <td colspan="7">
+                {{#if stats.length}}<dl class="stats">{{#each stats}}<div><dt>{{name}}</dt><dd>{{value}}</dd></div>{{/each}}</dl>{{/if}}
+                {{#if tags.length}}<div class="tagrow">{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}</div>{{/if}}
+                {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
+              </td>
+            </tr>
+            {{/if}}{{/if}}
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}<p class="hint">Nothing here yet. Add items from the library or enter your own.</p>{{/if}}
+    </fieldset>
+    {{/if}}
+
+    {{#if show.weapons}}
+    <fieldset>
+      <legend>Ammo</legend>
+      <div class="inv-head">
+        <div class="readout"><b>{{ammoLoad}}</b><span>Ammo load</span></div>
+        <div class="readout"><b>{{ammoSpent}}</b><span>Spent on ammo</span></div>
+        <p class="hint grow">Each stack's load is load per round × rounds. The total is rounded down, so fewer than 20 loose rounds weighs nothing.</p>
+        <div class="inv-buttons">
+          <button type="button" class="primary" data-action="openLibrary" data-kind="ammo">Add from ammo library</button>
+          <button type="button" data-action="addCustom" data-type="ammo">Add custom stack</button>
+        </div>
+      </div>
+      {{#if ammoRows.length}}
+      <div class="scroll">
+        <table class="inv">
+          <thead><tr><th>Container</th><th>Ammo type</th><th>Load per round</th><th>Rounds</th><th>Max</th><th>Loaded</th><th>Load</th><th>Cost per round</th><th>Bought</th><th></th></tr></thead>
+          <tbody>
+            {{#each ammoRows}}
+            <tr data-item-id="{{id}}">
+              <td><input type="text" data-item-field="system.container" value="{{container}}" placeholder="Loose, Magazine…" aria-label="Container"></td>
+              <td><input type="text" data-item-field="name" value="{{name}}" aria-label="Ammo type"></td>
+              <td class="nowrap">
+                <input class="mod" type="number" step="any" min="0" data-item-field="system.perRound" value="{{perRound}}" aria-label="Load per round">
+                <select data-item-field="system.perRound" aria-label="Load per round preset">
+                  <option value="">Preset</option>
+                  <option value="0.05">Loose ammo (1 load per 20 rounds)</option>
+                  <option value="1">Grenade launcher cartridge, explosive bolt</option>
+                  <option value="2">Missile, rocket, rebar</option>
+                  <option value="4">Fuel tank</option>
+                </select>
+              </td>
+              <td><input class="mod" type="number" min="0" data-item-field="system.current" value="{{current}}" aria-label="Rounds"></td>
+              <td><input class="mod" type="number" min="0" data-item-field="system.max" value="{{max}}" placeholder="–" aria-label="Max rounds"></td>
+              <td><input type="checkbox" data-item-field="system.loaded" {{checked loaded}} aria-label="Loaded in a weapon"></td>
+              <td class="total">{{load}}</td>
+              <td><input class="mod wide-num" type="number" step="any" min="0" data-item-field="system.cost" value="{{cost}}" aria-label="Cost per round"></td>
+              <td><input type="checkbox" data-item-field="system.bought" {{checked bought}} aria-label="Counts against cash"></td>
+              <td class="nowrap">
+                <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet">↗</button>
+                <button type="button" class="icon" data-action="deleteGear" aria-label="Remove ammo">✕</button>
+              </td>
+            </tr>
+            {{#if ../showStats}}
+            <tr class="detail">
+              <td colspan="10">
+                {{#if standard}}<p class="hint nomargin">Standard ammo. It uses the weapon's own stats.</p>
+                {{else}}
+                <p class="hint nomargin">Changes to the weapon it's fired from:</p>
+                {{#if mods.length}}<dl class="stats">{{#each mods}}<div><dt>{{name}}</dt><dd>{{value}}</dd></div>{{/each}}</dl>{{/if}}
+                {{#if tags.length}}<div class="tagrow">{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}</div>{{/if}}
+                {{/if}}
+                {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
+              </td>
+            </tr>
+            {{/if}}
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}<p class="hint">No ammo yet. Add a stack from the ammo library or enter your own.</p>{{/if}}
     </fieldset>
     {{/if}}
 

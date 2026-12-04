@@ -20,7 +20,7 @@ jobs:
              '.version=$v | .url=$u | .manifest=$m | .download=$d' system.json > tmp.json
           mv tmp.json system.json
       - name: Build zip (system.json at the zip root)
-        run: zip -r system.zip system.json ranger.mjs module templates styles lang README.md
+        run: zip -r system.zip system.json ranger.mjs module templates styles lang data README.md
       - name: Attach to release
         uses: softprops/action-gh-release@v2
         with:

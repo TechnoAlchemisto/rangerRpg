@@ -1,0 +1,45 @@
+<div class="ranger-sheet ranger-library">
+  <section class="sheet-body">
+    {{#if empty}}
+    <p class="hint">The gear catalog could not be loaded. Check the browser console for details.</p>
+    {{else}}
+    <div class="filters">
+      {{#if multipleTables}}
+      <label>Library
+        <select data-role="table">{{#each tables}}<option value="{{key}}" {{#if active}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      {{/if}}
+      <label class="grow">Search
+        <input type="search" data-filter="search" placeholder="Name, tag, description…">
+      </label>
+      {{#if showSections}}
+      <label>Type
+        <select data-filter="section"><option value="">All</option>{{#each sections}}<option value="{{this}}">{{this}}</option>{{/each}}</select>
+      </label>
+      {{else}}<input type="hidden" data-filter="section" value="">{{/if}}
+      <label>Rarity
+        <select data-filter="rarity">
+          <option value="" {{#if anyRarity}}selected{{/if}}>Any</option>
+          {{#each rarities}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}} or lower</option>{{/each}}
+        </select>
+      </label>
+      <span class="hint count" data-role="count">{{total}} of {{total}}</span>
+    </div>
+    <div class="scroll tall">
+      <table class="inv library-table">
+        <thead><tr><th></th>{{#each columns}}<th>{{this}}</th>{{/each}}</tr></thead>
+        <tbody>
+          {{#each rows}}
+          <tr data-text="{{text}}" data-section="{{sections}}" data-rarity="{{rarity}}">
+            <td><button type="button" class="primary" data-action="addItem" data-id="{{id}}">{{addLabel}}</button></td>
+            {{#each cells}}
+            <td class="cell {{#if wrap}}wrap{{/if}}">{{#if isTags}}{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}{{else}}{{text}}{{/if}}</td>
+            {{/each}}
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{/if}}
+  </section>
+</div>

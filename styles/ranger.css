@@ -105,3 +105,44 @@
 .ranger-roll .adv-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .ranger-roll .adv-toggle button { height: 36px; }
 .ranger-roll .adv-toggle button[aria-pressed="true"] { background: #246a8a; color: #fff; border-color: #246a8a; font-weight: 700; }
+
+/* ---- vitals now has 7 cells ---- */
+.ranger-sheet .vitals { grid-template-columns: repeat(7, 1fr); }
+@media (max-width: 560px) { .ranger-sheet .vitals { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---- inventory ---- */
+.ranger-sheet .scroll { overflow-x: auto; }
+.ranger-sheet .inv-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
+.ranger-sheet .inv-head .grow { flex: 1; min-width: 220px; margin: 0; }
+.ranger-sheet .inv-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.ranger-sheet .readout { text-align: center; padding: 2px 10px; border: 1px solid var(--line); background: var(--paper-2); border-radius: 2px; }
+.ranger-sheet .readout b { display: block; font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ranger-sheet .readout span { font-size: 11px; color: var(--ink-soft); }
+.ranger-sheet table.inv input[type=text] { min-width: 120px; }
+.ranger-sheet table.inv input.wide-num { width: 86px; }
+.ranger-sheet table.inv select { max-width: 110px; font: inherit; font-size: 12px; background: #f3f4ec; color: var(--ink); border: 1px solid var(--line); }
+.ranger-sheet table.inv tr.sub td:first-child { padding-left: 22px; border-left: 3px solid var(--flag); }
+.ranger-sheet table.inv tr.detail td { background: #dde0d1; padding: 6px 10px 8px; }
+.ranger-sheet .nowrap { white-space: nowrap; }
+.ranger-sheet .nomargin { margin: 0; }
+.ranger-sheet button.icon.open { color: var(--flag); }
+.ranger-sheet dl.stats { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 4px; }
+.ranger-sheet dl.stats div { display: flex; gap: 5px; align-items: baseline; }
+.ranger-sheet dl.stats dt { font-size: 12px; color: var(--ink-soft); }
+.ranger-sheet dl.stats dd { margin: 0; font-weight: 600; white-space: pre-line; }
+.ranger-sheet dl.stats dd small { font-weight: 400; color: var(--ink-soft); }
+.ranger-sheet .tagrow { margin: 2px 0; }
+.ranger-sheet .chip { display: inline-block; padding: 1px 9px; margin: 2px 4px 2px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); font-size: 12px; cursor: help; }
+.ranger-sheet .itemdesc { margin: 4px 0 0; max-width: 80ch; white-space: pre-line; }
+
+/* ---- library window ---- */
+.ranger-library .filters { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.ranger-library .filters .grow { flex: 1; min-width: 200px; }
+.ranger-library .filters select { font: inherit; background: #f3f4ec; color: var(--ink); border: 1px solid var(--line); border-radius: 2px; height: auto; padding: 3px 6px; }
+.ranger-library .filters .count { align-self: center; }
+.ranger-library .scroll.tall { max-height: calc(100vh - 220px); overflow: auto; }
+.ranger-library table.library-table { font-size: 13px; }
+.ranger-library table.library-table th { position: sticky; top: 0; background: var(--paper); white-space: nowrap; }
+.ranger-library table.library-table td.cell { white-space: pre-line; vertical-align: top; }
+.ranger-library table.library-table td.wrap { min-width: 260px; }
+.ranger-library table.library-table tr[hidden] { display: none; }
