@@ -1,32 +1,56 @@
 name: Release
+# Releases itself: when main gets a system.json "version" that has no release yet,
+# this builds system.zip and publishes v<version>. To ship: bump the version, merge.
+# Publishing a release by hand (or pushing a v* tag) also works and just attaches the files.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
   release:
     types: [published]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Stamp version and URLs into system.json
+      - name: Work out the tag
+        id: tag
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          else
+            TAG="v$(jq -r .version system.json)"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != "release" ] && gh release view "$TAG" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG already exists, nothing to do."
+          fi
+      - name: Stamp version and URLs into system.json
+        if: steps.tag.outputs.skip != 'true'
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          VERSION="${TAG#v}"
           REPO="${{ github.repository }}"
           jq --arg v "$VERSION" \
              --arg u "https://github.com/$REPO" \
              --arg m "https://github.com/$REPO/releases/latest/download/system.json" \
-             --arg d "https://github.com/$REPO/releases/download/$GITHUB_REF_NAME/system.zip" \
+             --arg d "https://github.com/$REPO/releases/download/$TAG/system.zip" \
              '.version=$v | .url=$u | .manifest=$m | .download=$d' system.json > tmp.json
           mv tmp.json system.json
       - name: Build zip (system.json at the zip root)
+        if: steps.tag.outputs.skip != 'true'
         run: zip -r system.zip system.json ranger.mjs module templates styles lang data README.md
-      - name: Attach to release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: |
-            system.json
-            system.zip
+      - name: Publish release and attach files
+        if: steps.tag.outputs.skip != 'true'
+        run: |
+          TAG="${{ steps.tag.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" system.json system.zip --clobber
+          else
+            gh release create "$TAG" system.json system.zip --target "${{ github.sha }}" --title "$TAG" --generate-notes
+          fi
