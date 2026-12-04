@@ -27,13 +27,13 @@
     </div>
     <div class="scroll tall">
       <table class="inv library-table">
-        <thead><tr><th></th>{{#each columns}}<th>{{this}}</th>{{/each}}</tr></thead>
+        <thead><tr><th></th>{{#each columns}}<th class="{{#if shrink}}shrink{{/if}}">{{name}}</th>{{/each}}</tr></thead>
         <tbody>
           {{#each rows}}
           <tr data-text="{{text}}" data-section="{{sections}}" data-rarity="{{rarity}}">
             <td><button type="button" class="primary" data-action="addItem" data-id="{{id}}">{{addLabel}}</button></td>
             {{#each cells}}
-            <td class="cell {{#if wrap}}wrap{{/if}}">{{#if isTags}}{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}{{else}}{{text}}{{/if}}</td>
+            <td class="cell {{#if wrap}}wrap{{/if}} {{#if shrink}}shrink{{/if}}">{{#if isTags}}{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}{{else}}{{text}}{{/if}}</td>
             {{/each}}
           </tr>
           {{/each}}

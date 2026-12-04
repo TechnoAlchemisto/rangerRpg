@@ -1,5 +1,7 @@
 /** Reads a weapon Item's catalog stats into the numbers and flags the attack rules need. Pure functions. */
 
+import { addToFormula, ammoEffects, applyAmmoTags, weaponAmmoClass } from "../ammo.mjs";
+
 const TYPE_SKILL = { pistol: "pistols", shotgun: "shotgun", longarm: "longarm", carbine: "carbine", heavy: "heavy", ordnance: "ordnance", exotic: "exotic" };
 
 /** "6 s" -> { max: 6, type: "s" }. Only the first line (profiles are split per Item). Null if there is no capacity. */
@@ -44,7 +46,11 @@ export function parseDamage(v) {
 export function weaponInfo(item, { body = 0 } = {}) {
   const st = item.system.stats ?? {};
   const tagKey = Object.keys(st).find(k => /tags/i.test(k));
-  const tags = parseTags(tagKey ? st[tagKey] : "");
+  // Loaded ammo changes the weapon's numbers and tags (a snapshot of the stack kept on the weapon)
+  const loaded = item.system.loadedAmmo ?? null;
+  const fx = ammoEffects(loaded?.stats);
+  const tagStr = fx.tagOps.length ? applyAmmoTags(tagKey ? st[tagKey] : "", fx.tagOps) : (tagKey ? st[tagKey] : "");
+  const tags = parseTags(tagStr);
   const tv = k => (typeof tags.get(k) === "number" ? tags.get(k) : 0);
   const typeStr = String(st.Type ?? "").toLowerCase();
   const ammoStr = String(st["Standard Ammo"] ?? "");
@@ -54,11 +60,18 @@ export function weaponInfo(item, { body = 0 } = {}) {
   const typeSkills = [...new Set(typeStr.replace(/\([^)]*\)/g, "").split(/\n|\/|,|\bor\b/).map(s => s.trim()).map(s => TYPE_SKILL[s]).filter(Boolean))];
   const cap = parseCapacity(st.Capacity);
   const autoStat = num(st.Auto);
+  const baseDamage = parseDamage(st.Damage), baseRange = parseRange(st.Range, body);
+  const damage = addToFormula(baseDamage, fx.dmg);
   return {
-    name: item.name, stats: st, tags, modes, melee, thrown, typeSkills,
-    acc: num(st.Accuracy), recoil: num(st.Recoil),
+    name: item.name, stats: tagKey && fx.tagOps.length ? { ...st, [tagKey]: tagStr } : st, tags,
+    ammoClass: weaponAmmoClass(st),
+    ammo: loaded ? { name: loaded.name, effects: fx.labels, changes: fx.any } : null,
+    /** Where the damage formula comes from, for the damage breakdown on attack cards. */
+    damageSources: baseDamage ? [{ label: "Weapon", value: baseDamage }, ...(fx.dmg ? [{ label: loaded.name, value: fx.dmgText }] : [])] : [],
+    modes, melee, thrown, typeSkills,
+    acc: num(st.Accuracy) + fx.acc, recoil: Math.max(0, num(st.Recoil) + fx.recoil),
     auto: autoStat >= 1 ? autoStat : tv("auto") || 1,
-    range: parseRange(st.Range, body), damage: parseDamage(st.Damage), pen: num(st.Penetration),
+    range: baseRange > 0 ? Math.max(1, baseRange + fx.range) : baseRange, damage, pen: Math.max(0, num(st.Penetration) + fx.pen),
     sidearm: tags.has("sidearm"), cqb: tags.has("cqb"), slow: tags.has("slow"), finesse: tags.has("finesse"),
     explosive: tags.has("explosive"), rending: tags.has("rending"),
     partial: tv("partialreload"), longReload: tv("longreload"),
