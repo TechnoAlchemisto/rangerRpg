@@ -9,6 +9,7 @@ import { weaponInfo } from "../gear/weapon.mjs";
 import { rollWeaponAttack } from "../attack-roll.mjs";
 import { reloadWeapon, cancelReload, unloadWeapon } from "../reload.mjs";
 import { ammoClassesIn } from "../ammo.mjs";
+import { takeDamage } from "../take-damage.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -60,7 +61,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       rollAttack: RangerSheet.#onRollAttack,
       reloadWeapon: RangerSheet.#onReload,
       cancelReload: RangerSheet.#onCancelReload,
-      unloadWeapon: RangerSheet.#onUnload
+      unloadWeapon: RangerSheet.#onUnload,
+      takeDamage: RangerSheet.#onTakeDamage
     }
   };
 
@@ -275,6 +277,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (item) await reloadWeapon(this.document, item);
   }
+
+  static async #onTakeDamage() { await takeDamage(this.document); }
 
   static async #onUnload(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);

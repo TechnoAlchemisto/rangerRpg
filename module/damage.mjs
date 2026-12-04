@@ -8,6 +8,8 @@
  *  - Penetration beyond Armor Rating goes to HP, capped at the rolled damage. Armor with 0 HP does nothing.
  *  - Armor Resist reduces damage to armor when the hit did not penetrate.
  *  - Anti-Personnel doubles damage to health, Anti-Armor doubles damage to armor, Flame and crit "ignore armor" skip armor.
+ *  - Disrupting doubles damage to the shield (after mitigation).
+ *  - Explosive: what gets past the shield hits armor AND HP in full. Penetration is worked out as normal.
  *  - Rupture adds direct HP damage when the hit penetrated or the target is unarmored (capped at the rolled damage).
  *  - HP Resist (an assumption, see README): flat reduction to the HP damage of each hit.
  */
@@ -49,9 +51,11 @@ export function resolveHit(t, shot, w = {}) {
   if (shieldUp) {
     shieldHit = true;
     const reduced = Math.max(0, D - t.shield.mitigation);
-    const taken = Math.min(reduced, t.shield.value);
-    t.shield.value -= taken; r.shield = taken; remaining = reduced - taken;
-    log(`Shield takes ${taken}${t.shield.mitigation ? ` (${D} − ${t.shield.mitigation} mitigation)` : ""}${t.shield.value === 0 ? ", and is down" : ""}.`);
+    const mult = w.disrupting ? 2 : 1;
+    const dealt = reduced * mult;
+    const taken = Math.min(dealt, t.shield.value);
+    t.shield.value -= taken; r.shield = taken; remaining = mult === 1 ? reduced - taken : Math.ceil((dealt - taken) / mult);
+    log(`Shield takes ${taken}${t.shield.mitigation ? ` (${D} − ${t.shield.mitigation} mitigation)` : ""}${mult > 1 ? ` (Disrupting doubles ${reduced})` : ""}${t.shield.value === 0 ? ", and is down" : ""}.`);
     if (remaining > 0) log(`${remaining} overflows past the shield. It can't penetrate.`);
   } else if (w.melee && t.shield.value > 0) log("Melee ignores shields.");
 
@@ -83,7 +87,11 @@ export function resolveHit(t, shot, w = {}) {
     log(w.flame ? "Flame ignores armor." : "Critical hit ignores armor.");
   }
 
-  // 3. HP
+  // 3. HP. Explosives hit HP with everything that got past the shield, on top of what armor takes.
+  if (w.explosive && armorUp && !ignoresArmor) {
+    hpBase = remaining;
+    log(`Explosive: the full ${remaining} also hits HP.`);
+  }
   let hpDamage = hpBase * (w.antiPersonnel ? 2 : 1);
   if (hpBase > 0 && w.antiPersonnel) log(`Anti-Personnel doubles ${hpBase} to ${hpDamage}.`);
   if (num(w.rupture) && !shieldHit && !ignoresArmor && (r.penetrated || !armorUp)) {
