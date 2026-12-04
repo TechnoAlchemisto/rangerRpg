@@ -1,5 +1,7 @@
 /** Turning catalog entries into Item data, including weapons with several fire modes / profiles. */
 
+import { parseCapacity } from "./weapon.mjs";
+
 export const TABLE_TYPE = {
   weapons: "weapon", unique: "weapon", ammo: "ammo", armor: "armor", shields: "shield", gear: "gear", mts: "mt"
 };
@@ -63,7 +65,9 @@ export const multiModeIds = items =>
 const baseSystem = (table, item, over = {}) => ({
   ref: item.id, table: table.label, tableKey: table.key,
   load: item.load ?? 0, cost: item.cost ?? 0, rarity: item.rarity ?? null,
-  stats: { ...item.fields }, qty: 1, bought: true, note: "", ...over
+  stats: { ...item.fields }, qty: 1, bought: true, note: "",
+  rounds: parseCapacity(item.fields?.Capacity)?.max ?? 0, // new weapons start fully loaded
+  ...over
 });
 
 /** Item creation data for one catalog entry (several Items if the weapon has several profiles). */

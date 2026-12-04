@@ -1,0 +1,150 @@
+/**
+ * Attack rules from the Combat Actions doc, as pure functions. The Foundry glue (module/attack-roll.mjs)
+ * supplies the dice; tests supply fixed numbers.
+ */
+
+const SKILL_BY_MODE_FALLBACK = { thrown: ["exotic"], ranged: ["pistols"] };
+
+export const COVER = { none: 0, soft: -3, hard: -6 };
+
+/** Skills that can drive this weapon in the chosen mode. */
+export function skillsFor(info, mode) {
+  if (mode === "melee") return ["melee"];
+  return info.typeSkills.length ? info.typeSkills : SKILL_BY_MODE_FALLBACK[mode] ?? ["exotic"];
+}
+
+export const isTracked = (info, mode) => info.capMax != null && mode !== "melee";
+
+/** Every modifier, advantage and limit for an attack. `actor` = { weaponSkills, meleePen }. */
+export function computeModifiers(info, actor, o) {
+  const parts = [], notes = [];
+  let adv = 0, dis = 0;
+  const mode = o.mode;
+  const push = (label, value) => { if (value) parts.push({ label, value }); };
+
+  const skill = o.skill ?? skillsFor(info, mode)[0];
+  parts.push({ label: "Skill", value: actor.weaponSkills[skill] ?? 0 });
+  push("Weapon ACC", info.acc);
+
+  const quick = o.attackType === "quick";
+  if (quick && o.aim === "acc") push("Aim", 2);
+  push("Cover", COVER[o.cover] ?? 0);
+  if (o.moved && info.unwieldy) push("Unwieldy", -info.unwieldy);
+  if (o.hands === "onehand") push("One-handed", -8);
+  if (o.hands === "dualauto" && !quick) push("Dual sidearms", -4);
+  if (o.hands === "offhand") push("Off-hand", -4);
+  if (o.visibility === "dark") push("Pitch black", -10);
+  if (o.visibility === "low") { dis++; notes.push("Low light: disadvantage"); }
+
+  let autoMiss = null;
+  const d = Number.isFinite(o.distance) ? o.distance : null;
+  let extreme = false;
+  if (mode !== "melee" && d !== null && info.range > 0) {
+    if (d > info.range * 2) {
+      if (o.extreme) { extreme = true; push("Extreme range", -10); }
+      else autoMiss = "Target is beyond double the weapon's range";
+    } else if (d > info.range) { dis++; notes.push("Outside effective range: disadvantage"); }
+  }
+  if (mode === "ranged" && o.inMelee) { dis++; notes.push("Target is in melee: disadvantage"); }
+  if (mode === "melee") {
+    if (!o.targetArmed) { adv++; notes.push("Target has no melee/CQB weapon: advantage"); }
+    if (o.outnumber) { adv++; notes.push("Outnumbering: extra advantage"); }
+  }
+  if (o.stealth === "adv") { adv++; notes.push("Stealth attack: advantage"); }
+  if (o.toggle === "adv") adv++;
+  if (o.toggle === "dis") dis++;
+  push("Other modifier", o.bonus ?? 0);
+
+  const net = adv - dis;
+  const rollMode = net >= 1 ? "adv" : net === 0 ? "normal" : net === -1 ? "dis" : "autofail";
+  if (net >= 2) push("Extra advantage", 3 * (net - 1));
+  if (rollMode === "autofail" && !autoMiss) autoMiss = "Two disadvantages: automatic failure";
+
+  const critThreshold = Math.max(2, info.critX - (o.stealth === "crit" ? 4 : 0));
+  const pulls = quick ? 1 : Math.min(Math.max(1, Math.trunc(o.pulls || 1)), info.auto);
+  const evasion = info.thrown && info.explosive && mode === "thrown" ? 10 : (o.evasion ?? 10);
+  const pen = info.pen + (mode === "melee" && !info.finesse ? actor.meleePen ?? 0 : 0);
+
+  return {
+    skill, parts, notes, flat: parts.reduce((n, p) => n + p.value, 0),
+    mode: rollMode, adv, dis, net, autoMiss, extreme, critThreshold, kindRanged: mode === "ranged",
+    pulls, multishot: info.multishot, recoil: info.recoil * (o.hands === "onehand" ? 2 : 1),
+    ammoSpent: isTracked(info, mode) ? pulls * info.multishot : 0,
+    evasion, pen
+  };
+}
+
+/** Malfunction table: roll 1d8 + condition + reliable. */
+export function malfunctionOutcome(total) {
+  if (total >= 8) return "none";
+  if (total >= 4) return "minor";
+  if (total >= 1) return "major";
+  return "broken";
+}
+
+/**
+ * Resolve a whole attack. Dice are injected: rollNat(mode) -> natural d20, rollDamage(formula, opts) -> { total, detail },
+ * rollMalfunction(info) -> total, rollDrift() -> { direction, spaces }. All may be async.
+ */
+export async function resolveAttack({ info, mods, o, rollNat, rollDamage, rollMalfunction, rollDrift }) {
+  const res = { ammoSpent: mods.ammoSpent, slots: [], malfunction: null, dud: false, autoMiss: mods.autoMiss, drift: null, crit: false };
+  if (mods.autoMiss) return res;
+
+  const adjacent = o.stealth === "adjacent"; // stealth attack from adjacent: automatic hit and crit
+  const nats = [];
+  for (let i = 0; i < mods.multishot; i++) nats.push(adjacent ? null : await rollNat(mods.mode));
+
+  if (!adjacent) {
+    const lowest = Math.min(...nats);
+    if (mods.kindRanged) {
+      const shotsFired = mods.pulls * mods.multishot;
+      const threshold = (info.unreliable || 1) + (shotsFired >= 3 ? 1 : 0);
+      if (lowest <= threshold) {
+        const total = await rollMalfunction(info);
+        const outcome = malfunctionOutcome(total);
+        res.malfunction = { nat: lowest, threshold, total, outcome };
+        if (outcome !== "none") return res; // "none" means it did not actually jam: the attack goes ahead
+      }
+    } else if (o.mode === "thrown" && info.unreliable && lowest <= info.unreliable) {
+      res.dud = true;
+      return res;
+    }
+  }
+
+  for (let i = 0; i < mods.multishot; i++) {
+    const nat = nats[i];
+    const total0 = nat === null ? null : nat + mods.flat;
+    const crit = adjacent || nat >= mods.critThreshold;
+    const slot = { nat, total: total0, crit, shots: [] };
+    let alive = true;
+    for (let k = 0; k < mods.pulls; k++) {
+      const total = total0 === null ? null : total0 - mods.recoil * k;
+      const hit = alive && (crit || total >= mods.evasion);
+      if (!hit) alive = false;
+      let pen = mods.pen;
+      if (mods.extreme && !crit && total !== null && total < 20) pen = Math.max(0, pen - (20 - total));
+      slot.shots.push({ pull: k, total, hit, pen });
+    }
+    res.slots.push(slot);
+  }
+  res.crit = res.slots.some(s => s.crit);
+
+  // Damage: pull by pull. Aim (damage) helps the first hit only; a crit's bonus applies to the first set of shots.
+  let firstHit = true;
+  for (let k = 0; k < mods.pulls; k++) {
+    for (const slot of res.slots) {
+      const shot = slot.shots[k];
+      if (!shot.hit || !info.damage) continue;
+      const aimed = firstHit && o.attackType === "quick" && o.aim === "dmg";
+      const dmg = await rollDamage(info.damage, { rending: info.rending, advantage: aimed });
+      shot.damage = { ...dmg, final: dmg.total };
+      firstHit = false;
+      if (res.crit && k === 0) {
+        shot.critBonus = o.critChoice === "armor" ? "armor" : "double";
+        if (shot.critBonus === "double") shot.damage.final = dmg.total * 2;
+      }
+    }
+  }
+  if (!res.slots.some(s => s.shots[0].hit) && o.mode === "thrown" && info.explosive) res.drift = await rollDrift();
+  return res;
+}

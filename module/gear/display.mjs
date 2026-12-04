@@ -1,3 +1,5 @@
+import { weaponInfo } from "./weapon.mjs";
+
 /** Turns Items into plain rows for the sheet templates. */
 
 const HIDDEN = new Set(["name", "vehicle name", "ammo class", "ammo type", "ld", "load", "cost", "cost / u", "value (in park)"]);
@@ -28,7 +30,19 @@ export function gearRow(item, catalog) {
   const s = item.system;
   const stats = statRows(s.stats), tags = tagList(s.stats, catalog), desc = descOf(s.stats, s.description);
   const p = s.profile;
+  let weapon = {};
+  if (item.type === "weapon") {
+    const info = weaponInfo(item);
+    const meleeOnly = info.melee && !info.thrown;
+    const capEditable = !s.ref && !meleeOnly;
+    weapon = {
+      isWeapon: true, broken: s.broken,
+      hasRounds: capEditable || (!meleeOnly && info.capMax != null),
+      capEditable, rounds: s.rounds, capMax: info.capMax, capType: info.capType
+    };
+  }
   return {
+    ...weapon,
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,
     isSub: !!p && p.index > 0,

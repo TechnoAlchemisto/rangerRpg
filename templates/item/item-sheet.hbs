@@ -14,7 +14,7 @@
     {{else}}
     <fieldset><legend>Basics</legend>
       <div class="fields four">
-        {{#unless isAmmo}}<label>Quantity<input type="number" name="system.qty" value="{{system.qty}}"></label>{{/unless}}
+        {{#if showQty}}<label>Quantity<input type="number" name="system.qty" value="{{system.qty}}"></label>{{/if}}
         <label>{{#if isAmmo}}Load per round{{else}}Load each{{/if}}{{#if isAmmo}}<input type="number" step="any" name="system.perRound" value="{{system.perRound}}">{{else}}<input type="number" step="any" name="system.load" value="{{system.load}}">{{/if}}</label>
         <label>{{#if isAmmo}}Cost per round{{else}}Cost each{{/if}}<input type="number" step="any" name="system.cost" value="{{system.cost}}"></label>
         <label>Rarity<input type="number" name="system.rarity" value="{{system.rarity}}"></label>
@@ -26,6 +26,14 @@
         <label>Rounds<input type="number" name="system.current" value="{{system.current}}"></label>
         <label>Max<input type="number" name="system.max" value="{{system.max}}"></label>
         <label class="inline"><input type="checkbox" name="system.loaded" {{checked system.loaded}}> Loaded</label>
+      </div>
+      {{/if}}
+      {{#if isWeapon}}
+      <div class="fields four">
+        <label>Rounds loaded<input type="number" name="system.rounds" value="{{system.rounds}}"></label>
+        <label>Capacity (override)<input type="number" name="system.capacityMax" value="{{system.capacityMax}}" placeholder="from library"></label>
+        <label>Condition<input type="number" name="system.condition" value="{{system.condition}}"></label>
+        <label class="inline"><input type="checkbox" name="system.broken" {{checked system.broken}}> Broken</label>
       </div>
       {{/if}}
       <label>Note<input type="text" name="system.note" value="{{system.note}}"></label>

@@ -146,3 +146,51 @@
 .ranger-library table.library-table td.cell { white-space: pre-line; vertical-align: top; }
 .ranger-library table.library-table td.wrap { min-width: 260px; }
 .ranger-library table.library-table tr[hidden] { display: none; }
+
+/* ---- readable text: Foundry's own element styles must not wash out sheet text ---- */
+.ranger-sheet { color: var(--ink); }
+.ranger-sheet :is(dd, td, th, li, p, span, label, small, b, strong, em) { color: inherit; }
+.ranger-sheet dl.stats dt { color: var(--ink-soft); }
+.ranger-sheet dl.stats dd { color: var(--ink); }
+.ranger-sheet .chip { color: var(--ink); }
+.ranger-sheet .chip.broken { background: var(--alert); color: #fff; border-color: var(--alert); margin-left: 6px; cursor: default; }
+.ranger-sheet .bar-nums .max, .ranger-sheet table.inv .max { color: var(--ink); }
+.ranger-sheet table.inv .sep { color: var(--ink-soft); margin: 0 2px; }
+.ranger-sheet button.attack { margin-right: 4px; }
+
+/* ---- attack dialog ---- */
+.ranger-attack .attack-prompt { display: grid; gap: 10px; }
+.ranger-attack .attack-prompt p { margin: 0; }
+.ranger-attack .wstats { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 8px; border: 1px solid #8886; border-radius: 3px; font-weight: 600; }
+.ranger-attack .wstats em { font-style: normal; font-weight: 400; opacity: .75; margin-right: 3px; }
+.ranger-attack label { display: grid; gap: 3px; font-weight: 600; }
+.ranger-attack label[hidden], .ranger-attack [hidden] { display: none !important; }
+.ranger-attack label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+.ranger-attack label small { font-weight: 400; opacity: .75; }
+.ranger-attack .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.ranger-attack .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ranger-attack .seg button[aria-pressed="true"], .ranger-attack .adv-toggle button[aria-pressed="true"] { background: #246a8a; color: #fff; border-color: #246a8a; font-weight: 700; }
+.ranger-attack details { border: 1px solid #8886; border-radius: 3px; padding: 6px 8px; display: grid; gap: 8px; }
+.ranger-attack details > summary { cursor: pointer; font-weight: 600; margin-bottom: 4px; }
+.ranger-attack .preview { padding: 6px 8px; border-left: 3px solid #246a8a; background: #8881; font-size: 12px; }
+.ranger-attack .preview.bad { border-left-color: #b3412e; font-weight: 700; }
+
+/* ---- attack chat card (readable on light and dark chat themes) ---- */
+.ranger-attack-card header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px solid #8886; padding-bottom: 3px; margin-bottom: 4px; }
+.ranger-attack-card header span { font-size: 12px; opacity: .8; }
+.ranger-attack-card p { margin: 3px 0; }
+.ranger-attack-card .tohit small, .ranger-attack-card .note { font-size: 12px; opacity: .85; }
+.ranger-attack-card .banner { padding: 4px 8px; border-radius: 3px; border-left: 4px solid #8888; background: #8881; }
+.ranger-attack-card .banner.bad { border-left-color: #b3412e; }
+.ranger-attack-card .banner.crit { border-left-color: #c9921a; font-weight: 600; }
+.ranger-attack-card .banner.miss { border-left-color: #777; }
+.ranger-attack-card table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 12px; }
+.ranger-attack-card th { text-align: left; font-weight: 600; border-bottom: 1px solid #8886; padding: 2px 4px; }
+.ranger-attack-card td { padding: 2px 4px; border-bottom: 1px solid #8883; }
+.ranger-attack-card .badge { display: inline-block; padding: 0 7px; border-radius: 9px; color: #fff; font-weight: 700; font-size: 11px; }
+.ranger-attack-card .badge.hit { background: #2e7d4f; }
+.ranger-attack-card .badge.miss { background: #6f6f6f; }
+.ranger-attack-card .badge.crit { background: #b3412e; }
+.ranger-attack-card .tags { margin: 4px 0; }
+.ranger-attack-card .chip { display: inline-block; padding: 0 8px; margin: 2px 4px 2px 0; border: 1px solid #8886; border-radius: 9px; font-size: 11px; cursor: help; }
+.ranger-attack-card .ammo { font-size: 12px; opacity: .85; }
