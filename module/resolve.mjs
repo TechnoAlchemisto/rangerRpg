@@ -48,7 +48,11 @@ function reportHtml({ data, saved, result, chosen }) {
   if (result.staggered) flags.push("Staggered: took HP damage, so it can't Advance on its next turn.");
   if (result.lostHalfAction) flags.push("Lost a half action to penetration (doesn't stack).");
   if (result.down) flags.push(`HP is ${c.hp.value}: at 0 or below.`);
-  const check = (data.weapon.notes ?? []).length ? `<p class="note">Check by hand: ${data.weapon.notes.map(esc).join(", ")}.</p>` : "";
+  const check = (data.weapon.notes ?? []).length
+    ? `<p class="check-hand"><strong>⚠ Check by hand:</strong> ${data.weapon.notes.map(n => {
+        const t = typeof n === "string" ? { name: n, effect: "" } : n;
+        return `<span class="chip check-tag" data-tooltip="${esc(t.effect || "No rules text found for this tag.")}">${esc(t.name)}</span>`;
+      }).join(" ")}</p>` : "";
   return `
   <div class="ranger-resolve-card">
     <header><strong>${esc(saved.name)}</strong><span>${esc(data.weapon.name)} (${esc(data.actor)}), ${chosen.length} hit${chosen.length === 1 ? "" : "s"}</span></header>

@@ -48,7 +48,7 @@ export function gearRow(item, catalog, ctx = {}) {
       canReload: !meleeOnly && info.capMax != null && !s.broken,
       reloadDisabled: info.capMax != null && (s.rounds >= info.capMax || (tracked && !available)),
       reloadHint: tracked && !available ? `No ${info.ammoClass} ammo in your Ammo section` : reloadHint(info) + (tracked ? `. Uses ${info.ammoClass} ammo (${available} in stacks)` : ""),
-      ammoTracked: tracked, canUnload: tracked && s.rounds > 0,
+      ammoTracked: tracked, canUnload: tracked && s.rounds > 0, noAmmo: tracked && !available, ammoClass: info.ammoClass,
       loadedAmmo: tracked && loadedName ? { name: loadedName, changes: info.ammo?.changes ?? false, effects: (info.ammo?.effects ?? []).join(", ") } : null,
       reloading: info.longReload > 1 && info.reloadProgress > 0,
       reloadProgress: info.reloadProgress, reloadNeed: info.longReload,

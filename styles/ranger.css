@@ -259,3 +259,44 @@
 /* ---- loaded ammo chip on weapon rows ---- */
 .ranger-sheet .loaded-ammo { display: inline-block; margin-top: 4px; padding: 0 6px; font-size: 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-soft); background: #eef0e5; }
 .ranger-sheet .loaded-ammo.special { color: var(--ink); border-color: var(--flag); background: #dcebf2; font-weight: 600; }
+
+/* ---- weapon rows must fit without sideways scrolling ---- */
+.ranger-sheet table.inv td.actions-cell { width: 1%; }
+.ranger-sheet table.inv .actions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 190px; margin-left: auto; }
+.ranger-sheet table.inv .actions button.attack { margin-right: 0; }
+.ranger-sheet table.inv input[type=text] { min-width: 80px; }
+.ranger-sheet table.inv input.wide-num { width: 68px; }
+.ranger-sheet table.inv select { max-width: 96px; }
+
+/* ---- no compatible ammo warning ---- */
+.ranger-sheet .ammo-warn { display: inline-block; margin-top: 4px; padding: 0 6px; font-size: 12px; font-weight: 600; color: #fff; background: var(--alert); border-radius: 8px; cursor: help; }
+
+/* ---- check-by-hand tags on the GM report ---- */
+.ranger-resolve-card .check-hand { margin: 6px 0 2px; padding: 4px 6px; font-size: 14px; background: #f6e7b8; border: 1px solid #c9a227; border-radius: 3px; color: #1c231f; }
+.ranger-resolve-card .check-hand strong { font-size: 14px; }
+.ranger-resolve-card .check-hand .chip.check-tag { font-size: 14px; font-weight: 700; padding: 1px 10px; margin: 2px 4px 2px 0; border: 1px solid #8a6d0b; border-radius: 10px; background: #fff3c4; color: #1c231f; cursor: help; display: inline-block; }
+
+/* ---- tables, take two: nothing from Foundry's own table theme may show through ---- */
+.ranger-sheet {
+  --table-header-bg-color: transparent; --table-header-background-color: transparent;
+  --table-row-color-odd: transparent; --table-row-color-even: transparent; --table-row-color-hover: transparent;
+}
+.ranger-sheet :is(table, thead, tbody, tfoot, tr, th, td) {
+  background: transparent !important; background-image: none !important; box-shadow: none; text-shadow: none;
+}
+.ranger-sheet :is(td, tr) { color: var(--ink) !important; }
+.ranger-sheet th { color: var(--ink-soft) !important; }
+.ranger-sheet table.inv tr.detail td { background: #dde0d1 !important; }
+.ranger-library table.library-table thead tr th { background: var(--paper) !important; }
+
+/* ---- rounds cell: chips and bars stack under the inputs instead of widening the column ---- */
+.ranger-sheet .loaded-ammo, .ranger-sheet .ammo-warn { display: block; width: fit-content; max-width: 170px; white-space: normal; line-height: 1.3; padding: 1px 8px; }
+.ranger-sheet .reloadbar { min-width: 130px; max-width: 170px; }
+
+/* ---- ammo table: the load preset sits under the number instead of beside it ---- */
+.ranger-sheet table.inv td select { display: block; margin-top: 2px; }
+.ranger-sheet table.inv td.nowrap > input.mod + select { max-width: 84px; }
+.ranger-sheet table.inv input.mod { width: 54px; }
+.ranger-sheet table.inv input.wide-num { width: 60px; }
+.ranger-sheet table.inv td.nowrap > input.mod + select { max-width: 74px; }
+.ranger-sheet table.inv th { white-space: normal; }

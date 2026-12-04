@@ -95,7 +95,7 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
     weapon: {
       name: item.name, melee: o.mode === "melee",
       antiPersonnel: info.antiPersonnel, antiArmor: info.antiArmor, flame: info.flame, shallow: info.shallow, rupture: info.rupture,
-      notes: tags.map(t => t.name).filter(t => CHECK_BY_HAND.test(t))
+      notes: tags.filter(t => CHECK_BY_HAND.test(t.name)).map(t => ({ name: t.name, effect: t.effect }))
     },
     shots
   };
@@ -108,7 +108,7 @@ function buildCard({ item, info, mods, o, res, tags, left, target }) {
   let html = `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>${type}${o.aim === "acc" ? ", aimed" : o.aim === "dmg" ? ", aimed (damage)" : ""}</span></header>`;
   html += `<p class="tohit">1d20 ${fmt(mods.flat)} vs evasion ${mods.evasion}${modeTag}${target ? ` <em>(${esc(target.name)})</em>` : ""}<br><small>${parts}</small></p>`;
   for (const n of mods.notes) html += `<p class="note">${esc(n)}</p>`;
-  if (info.ammo?.changes) html += `<p class="ammo-line">Ammo: <strong>${esc(info.ammo.name)}</strong> (${info.ammo.effects.map(esc).join(", ")})</p>`;
+  if (info.ammo?.changes) html += `<p class="ammo-line">Ammo: <strong>${esc(info.ammo.name)}</strong></p>`;
 
   if (res.autoMiss) html += `<p class="banner miss">Automatic miss: ${esc(res.autoMiss)}.</p>`;
   if (res.dud) html += `<p class="banner miss">Dud: it malfunctioned and does not explode.</p>`;
