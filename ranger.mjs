@@ -4,6 +4,7 @@ import { GearItemData, CertificationData } from "./module/data/item-models.mjs";
 import { RangerSheet } from "./module/sheets/ranger-sheet.mjs";
 import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat } from "./module/resolve.mjs";
+import { undoDamage } from "./module/take-damage.mjs";
 
 Hooks.once("init", () => {
   console.log("RANGER | Initializing system");
@@ -35,6 +36,11 @@ Hooks.once("init", () => {
 Hooks.on("renderChatMessageHTML", (message, html) => {
   const root = html instanceof HTMLElement ? html : html?.[0];
   if (!root) return;
+  // the Undo button on a Take Damage card works for the character's owner and the GM
+  root.querySelectorAll("[data-ranger-undo]").forEach(b => {
+    if (message.getFlag("ranger", "damage")?.undone) { b.disabled = true; b.textContent = "Undone"; return; }
+    b.addEventListener("click", ev => { ev.preventDefault(); undoDamage(message, b); });
+  });
   if (!game.user.isGM) { root.querySelectorAll(".gm-only").forEach(el => el.remove()); return; }
   root.querySelector("[data-ranger-resolve]")?.addEventListener("click", ev => { ev.preventDefault(); resolveFromMessage(message); });
   root.querySelectorAll("[data-ranger-announce]").forEach(b => {

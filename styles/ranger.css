@@ -300,3 +300,19 @@
 .ranger-sheet table.inv input.wide-num { width: 60px; }
 .ranger-sheet table.inv td.nowrap > input.mod + select { max-width: 74px; }
 .ranger-sheet table.inv th { white-space: normal; }
+
+/* ---- Take damage ---- */
+.ranger-sheet .damage-row { margin-top: 8px; display: flex; justify-content: flex-end; }
+.ranger-sheet button.danger { background: var(--alert); color: #fff; border-color: var(--alert); font-weight: 600; }
+.ranger-sheet button.danger:hover:not(:disabled) { background: #8f3323; }
+.ranger-take .tag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+.ranger-take label.check small { opacity: .75; }
+.ranger-take .preview { margin: 0; padding: 6px 8px; border-left: 3px solid #b3412e; background: #8881; font-size: 13px; }
+.ranger-take button[data-action=apply]:disabled { opacity: .5; }
+.ranger-resolve-card.take-damage button[data-ranger-undo] { margin-top: 6px; }
+.ranger-resolve, .ranger-resolve *, .ranger-reload *, .ranger-take * { box-sizing: border-box; }
+.ranger-resolve .cols > *, .ranger-take .tag-grid > * { min-width: 0; }
+.ranger-resolve input[type=number], .ranger-resolve input[type=text], .ranger-resolve select { width: 100%; }
+.ranger-take .tag-grid label.check, .ranger-take .cols label.check { align-items: flex-start; }
+.ranger-take label.check small { display: block; }
+.ranger-take label.check input[type=checkbox] { width: auto; flex: none; margin-top: 3px; }

@@ -33,3 +33,6 @@ Attack cards show a **Resolve privately (GM)** button that only the GM can see. 
 Tags applied automatically: Anti-Personnel (double damage to HP), Anti-Armor (double to armor), Flame and "ignore armor" crits (skip armor), Rupture, Shallow. Shock, Knockback, Incendiary, Explosive and similar effects are listed on the report to resolve by hand. Marking a creature defeated posts a GM-only **Announce defeat** box; clicking it tells the players.
 
 Assumption: **HP Resist** has no entry in the rules text, so it is applied as a flat reduction to the HP damage of each hit.
+
+## Taking damage
+The **Take damage** button in the Health section asks for Hits, Damage (each hit) and Penetration, plus the common tags: Anti-Personnel, Anti-Armor, Disrupting, Rupture, Flame, Explosive (with a box for a passed Agility check, which halves the damage) and Melee (ignores shields). It previews the result, then applies it to your Shield, Armor and HP and posts a card, to you and the GM only, showing how each hit was dealt. The card has an **Undo** button (it refuses if you've edited the sheet since). Damage follows Shield, then Armor, then HP; Disrupting doubles shield damage, and Explosive hits armor and HP together. Not modelled yet: Suit armor changing how Flame and Explosive bypass armor.
