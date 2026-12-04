@@ -61,8 +61,9 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
         ammoLoad += (s.perRound ?? 0) * (s.current ?? 0);
         if (s.bought) spent += (s.cost ?? 0) * (s.current ?? 0);
       } else {
-        gearLoad += (s.qty ?? 1) * (s.load ?? 0);
-        if (s.bought) spent += (s.qty ?? 1) * (s.cost ?? 0);
+        const qty = ["weapon", "armor", "shield"].includes(item.type) ? 1 : (s.qty ?? 1);
+        gearLoad += qty * (s.load ?? 0);
+        if (s.bought) spent += qty * (s.cost ?? 0);
       }
     }
     d.gearLoad = gearLoad;

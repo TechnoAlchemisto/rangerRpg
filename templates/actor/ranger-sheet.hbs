@@ -180,7 +180,7 @@
       {{#if invTab.rows.length}}
       <div class="scroll">
         <table class="inv">
-          <thead><tr><th>Item</th><th>Qty</th><th>Load each</th><th>Cost each</th><th>Bought</th><th>Note</th><th></th></tr></thead>
+          <thead><tr><th>Item</th>{{#if invTab.isWeapons}}<th>Rounds</th>{{/if}}{{#if invTab.showQty}}<th>Qty</th>{{/if}}<th>Load each</th><th>Cost each</th><th>Bought</th><th>Note</th><th></th></tr></thead>
           <tbody>
             {{#each invTab.rows}}
             <tr data-item-id="{{id}}" class="{{#if isSub}}sub{{/if}}">
@@ -188,19 +188,31 @@
                 <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
                 <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
               </td>
-              <td>{{#if isSub}}<span class="hint">{{qty}}</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.qty" value="{{qty}}" aria-label="Quantity">{{/if}}</td>
+              {{#if ../invTab.isWeapons}}
+              <td class="nowrap">
+                {{#if hasRounds}}
+                <input class="mod" type="number" min="0" data-item-field="system.rounds" value="{{rounds}}" aria-label="Rounds loaded">
+                <span class="sep">/</span>
+                {{#if capEditable}}<input class="mod" type="number" min="0" data-item-field="system.capacityMax" value="{{capMax}}" placeholder="max" aria-label="Capacity">{{else}}<b class="max">{{capMax}}</b>{{/if}}
+                {{#if capType}}<span class="hint">{{capType}}</span>{{/if}}
+                {{else}}<span class="hint">–</span>{{/if}}
+                {{#if broken}}<span class="chip broken">Broken</span>{{/if}}
+              </td>
+              {{/if}}
+              {{#if ../invTab.showQty}}<td>{{#if isSub}}<span class="hint">{{qty}}</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.qty" value="{{qty}}" aria-label="Quantity">{{/if}}</td>{{/if}}
               <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod" type="number" step="any" data-item-field="system.load" value="{{load}}" aria-label="Load each">{{/if}}</td>
               <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod wide-num" type="number" step="any" data-item-field="system.cost" value="{{cost}}" aria-label="Cost each">{{/if}}</td>
               <td>{{#unless isSub}}<input type="checkbox" data-item-field="system.bought" {{checked bought}} aria-label="Counts against cash">{{/unless}}</td>
               <td><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></td>
               <td class="nowrap">
+                {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{/if}}>Attack</button>{{/if}}
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
                 <button type="button" class="icon" data-action="deleteGear" aria-label="Remove item" data-tooltip="{{#if profile}}Removes the weapon and all of its profiles{{else}}Remove{{/if}}">✕</button>
               </td>
             </tr>
             {{#if ../showStats}}{{#if hasDetail}}
             <tr class="detail">
-              <td colspan="7">
+              <td colspan="{{../invTab.colspan}}">
                 {{#if stats.length}}<dl class="stats">{{#each stats}}<div><dt>{{name}}</dt><dd>{{value}}</dd></div>{{/each}}</dl>{{/if}}
                 {{#if tags.length}}<div class="tagrow">{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}</div>{{/if}}
                 {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}

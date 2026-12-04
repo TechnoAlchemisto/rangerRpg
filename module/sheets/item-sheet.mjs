@@ -24,6 +24,8 @@ export class RangerItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       editable: this.isEditable,
       isCert: type === "certification",
       isAmmo: type === "ammo",
+      isWeapon: type === "weapon",
+      showQty: type !== "ammo" && type !== "weapon" && type !== "armor" && type !== "shield",
       hasGear: type !== "certification",
       statRows: statRows(stats),
       tags: tagList(stats, catalog),

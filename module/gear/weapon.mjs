@@ -1,0 +1,69 @@
+/** Reads a weapon Item's catalog stats into the numbers and flags the attack rules need. Pure functions. */
+
+const TYPE_SKILL = { pistol: "pistols", shotgun: "shotgun", longarm: "longarm", carbine: "carbine", heavy: "heavy", ordnance: "ordnance", exotic: "exotic" };
+
+/** "6 s" -> { max: 6, type: "s" }. Only the first line (profiles are split per Item). Null if there is no capacity. */
+export function parseCapacity(v) {
+  const first = String(v ?? "").split("\n")[0].trim();
+  const m = first.match(/^(\d+)\s*([a-z])?\*?$/i);
+  return m ? { max: Number(m[1]), type: (m[2] ?? "").toLowerCase() } : null;
+}
+
+const num = v => {
+  if (typeof v === "number") return v;
+  const m = String(v ?? "").trim().match(/^[+-]?\d+(\.\d+)?/);
+  return m ? Number(m[0]) : 0;
+};
+
+/** "Crit 18, Anti-Personnel, Multi-Shot 2" -> Map { crit: 18, antipersonnel: true, multishot: 2 } */
+export function parseTags(str) {
+  const tags = new Map();
+  for (const raw of String(str ?? "").split(/[,\n]/)) {
+    const t = raw.trim();
+    if (!t || /^-+$/.test(t)) continue;
+    const m = t.match(/^(.*?)(?:\s+(\d+))?\*?$/);
+    const key = m[1].toLowerCase().replace(/[^a-z]/g, "");
+    if (key) tags.set(key, m[2] !== undefined ? Number(m[2]) : true);
+  }
+  return tags;
+}
+
+/** Thrown weapons list range as "20 + 2 * Body". */
+function parseRange(v, body) {
+  const m = String(v ?? "").match(/^\s*(\d+)\s*\+\s*(\d+)\s*\*\s*Body\s*$/i);
+  return m ? Number(m[1]) + Number(m[2]) * body : num(v);
+}
+
+/** A usable dice formula, or null for weapons that deal no damage ("-"). */
+export function parseDamage(v) {
+  if (typeof v === "number") return String(v);
+  const s = String(v ?? "").trim();
+  return /\d/.test(s) && /^[\dd+\-*\s()]+$/i.test(s) ? s : null;
+}
+
+export function weaponInfo(item, { body = 0 } = {}) {
+  const st = item.system.stats ?? {};
+  const tagKey = Object.keys(st).find(k => /tags/i.test(k));
+  const tags = parseTags(tagKey ? st[tagKey] : "");
+  const tv = k => (typeof tags.get(k) === "number" ? tags.get(k) : 0);
+  const typeStr = String(st.Type ?? "").toLowerCase();
+  const ammoStr = String(st["Standard Ammo"] ?? "");
+  const melee = tags.has("melee") || /^melee/i.test(ammoStr) || /\bmelee\b/.test(typeStr);
+  const thrown = tags.has("thrown") || /\bthrown\b/.test(typeStr);
+  const modes = thrown && melee ? ["thrown", "melee"] : melee ? ["melee"] : thrown ? ["thrown"] : ["ranged"];
+  const typeSkills = [...new Set(typeStr.replace(/\([^)]*\)/g, "").split(/\n|\/|,|\bor\b/).map(s => s.trim()).map(s => TYPE_SKILL[s]).filter(Boolean))];
+  const cap = parseCapacity(st.Capacity);
+  const autoStat = num(st.Auto);
+  return {
+    name: item.name, stats: st, tags, modes, melee, thrown, typeSkills,
+    acc: num(st.Accuracy), recoil: num(st.Recoil),
+    auto: autoStat >= 1 ? autoStat : tv("auto") || 1,
+    range: parseRange(st.Range, body), damage: parseDamage(st.Damage), pen: num(st.Penetration),
+    sidearm: tags.has("sidearm"), cqb: tags.has("cqb"), slow: tags.has("slow"), finesse: tags.has("finesse"),
+    explosive: tags.has("explosive"), rending: tags.has("rending"),
+    unwieldy: tv("unwieldy"), unreliable: tv("unreliable"), reliable: tv("reliable"),
+    critX: tv("crit") || 20, multishot: tv("multishot") || 1,
+    capMax: item.system.capacityMax ?? cap?.max ?? null, capType: cap?.type ?? "",
+    rounds: item.system.rounds ?? 0, condition: item.system.condition ?? 0
+  };
+}

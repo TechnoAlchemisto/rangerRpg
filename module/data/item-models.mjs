@@ -1,3 +1,5 @@
+import { parseCapacity } from "../gear/weapon.mjs";
+
 const { NumberField, StringField, BooleanField, ObjectField, ArrayField } = foundry.data.fields;
 const num = (initial = 0, extra = {}) => new NumberField({ required: true, nullable: false, initial, ...extra });
 const str = (initial = "") => new StringField({ initial });
@@ -20,6 +22,11 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       profile: new ObjectField({ required: false, nullable: true, initial: null }),
       /** Reserved for weapon attachments (next slice). */
       attachments: new ArrayField(new ObjectField(), { initial: [] }),
+      // weapons: rounds currently loaded, capacity override (custom weapons), upkeep
+      rounds: num(0, { integer: true, min: 0 }),
+      capacityMax: new NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
+      condition: num(0, { integer: true }),
+      broken: new BooleanField({ initial: false }),
       // ammo stacks
       container: str("Loose"),
       perRound: num(0.05, { min: 0 }),
@@ -27,6 +34,15 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       max: new NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
       loaded: new BooleanField({ initial: false })
     };
+  }
+
+  /** Weapons added before rounds were tracked start fully loaded. */
+  static migrateData(source) {
+    if (source.rounds === undefined && source.stats?.Capacity !== undefined) {
+      const cap = parseCapacity(source.stats.Capacity);
+      if (cap) source.rounds = cap.max;
+    }
+    return super.migrateData(source);
   }
 }
 
