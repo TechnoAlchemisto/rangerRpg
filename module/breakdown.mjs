@@ -5,12 +5,12 @@ import { esc } from "./util.mjs";
 const nominalDice = formula => [...String(formula ?? "").matchAll(/(\d+)d\d+/gi)].reduce((n, m) => n + Number(m[1]), 0);
 const signed = n => `${n < 0 ? "−" : "+"} ${Math.abs(n)}`;
 
-/** "2d6: [4, 3] + 2 = 9": the dice, what they rolled, the flat bonus, the total. */
+/** "2d6 + 2: [4, 3] + 2 = 9": the formula with its modifier, what the dice rolled, the flat bonus, the total. */
 export function describeRoll(r) {
-  const notation = [...String(r.formula ?? "").replace(/\s+/g, "").matchAll(/([+-]?)(\d+d\d+)/gi)].map((m, i) => (m[1] === "-" ? "−" : i ? "+" : "") + m[2]).join("");
+  const formula = String(r.formula ?? "").replace(/\s+/g, "").replace(/([+-])/g, (m, op, i) => (i === 0 ? (op === "-" ? "−" : "") : ` ${op === "-" ? "−" : "+"} `));
   const dice = r.dice?.length ? `[${r.dice.join(", ")}]` : "";
   const flat = r.flat ? `${dice ? " " : ""}${dice ? signed(r.flat) : r.flat}` : "";
-  return `${notation ? notation + ": " : ""}${dice}${flat} = ${r.total}`;
+  return `${formula ? formula + ": " : ""}${dice}${flat} = ${r.total}`;
 }
 
 /**
