@@ -39,6 +39,8 @@ export async function rollMalfunctionFromMessage(message, button) {
 
   // Mark it first so a double click can't roll twice
   await message.setFlag("ranger", "pending", { ...p, rolled: true });
+  const rr = message.getFlag("ranger", "reroll");
+  if (rr && !rr.used) await message.setFlag("ranger", "reroll", { ...rr, used: true });
   if (button) { button.disabled = true; button.textContent = "Rolled"; }
 
   const info = weaponInfo(item, { body: actor.system.attrs.body, powered: !!actor.system.powered });

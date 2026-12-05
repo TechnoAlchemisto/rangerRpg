@@ -6,6 +6,7 @@ import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
 import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
+import { rerollWithLuck } from "./module/attack-roll.mjs";
 
 Hooks.once("init", () => {
   console.log("RANGER | Initializing system");
@@ -47,6 +48,13 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     const pending = message.getFlag("ranger", "pending");
     if (pending?.rolled) { b.disabled = true; b.textContent = "Rolled"; return; }
     b.addEventListener("click", ev => { ev.preventDefault(); rollMalfunctionFromMessage(message, b); });
+  });
+  // the Reroll with Luck button on a missed attack: only the player who rolled it
+  root.querySelectorAll("[data-ranger-reroll]").forEach(b => {
+    const rr = message.getFlag("ranger", "reroll");
+    if (!rr || rr.used) { b.disabled = true; b.textContent = "Rerolled"; return; }
+    if (rr.user !== game.user.id) { b.disabled = true; return; }
+    b.addEventListener("click", ev => { ev.preventDefault(); rerollWithLuck(message, b); });
   });
   if (!game.user.isGM) { root.querySelectorAll(".gm-only").forEach(el => el.remove()); return; }
   root.querySelector("[data-ranger-resolve]")?.addEventListener("click", ev => { ev.preventDefault(); resolveFromMessage(message); });

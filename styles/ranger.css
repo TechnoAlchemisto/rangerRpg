@@ -370,3 +370,5 @@
 
 
 .ranger-sheet .qty-wrap { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.ranger-attack-card .reroll-row { margin-top: 6px; }
+.ranger-attack-card .reroll-row button { font-weight: 700; }

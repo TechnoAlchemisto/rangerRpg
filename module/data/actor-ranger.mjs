@@ -18,6 +18,8 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
       extraLoad: int(0),
       /** Wearing powered armor (the Powered tag): see rules.mjs, weapon.mjs and attack.mjs. */
       powered: new BooleanField({ initial: false }),
+      /** Wearing Suit armor (the Suit tag): flame and explosives no longer bypass armor, and melee Pen gets no Body bonus against it. */
+      suit: new BooleanField({ initial: false }),
       luck: int(3, { min: 0 }),
       certPoints: int(3, { min: 0 }),
       attrs: new SchemaField(attrs),

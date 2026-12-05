@@ -39,6 +39,7 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
 
     <fieldset><legend>Armor</legend>
       <div class="cols three">${num("armor", "Amount", 'min="0"')}${num("rating", "Armor Rating", 'min="0"')}${num("resist", "Resist", 'min="0"')}</div>
+      <label class="check" data-tooltip="Suit armor: flame and explosives don't bypass it unless they penetrate, and melee Pen gets no Body bonus."><input type="checkbox" name="suit"> Suit armor</label>
     </fieldset>
 
     <fieldset><legend>HP</legend>
@@ -62,7 +63,7 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
           return {
             creatureId: f.creature.value || null, name: f.name.value,
             shield: f.shield.value, mitigation: f.advShield.checked ? f.mitigation.value : "",
-            armor: f.armor.value, rating: f.rating.value, resist: f.resist.value,
+            armor: f.armor.value, rating: f.rating.value, resist: f.resist.value, suit: f.suit.checked,
             hp: f.hp.value, hpResist: f.advHp.checked ? f.hpResist.value : "",
             shots
           };
@@ -83,7 +84,7 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
       const fill = c => {
         f.name.value = c?.name ?? "";
         f.shield.value = val(c?.shield.value); f.mitigation.value = val(c?.shield.mitigation);
-        f.armor.value = val(c?.armor.value); f.rating.value = val(c?.armor.rating); f.resist.value = val(c?.armor.resist);
+        f.armor.value = val(c?.armor.value); f.rating.value = val(c?.armor.rating); f.resist.value = val(c?.armor.resist); f.suit.checked = !!c?.armor.suit;
         f.hp.value = val(c?.hp.value); f.hpResist.value = val(c?.hp.resist);
         f.advShield.checked = !!c?.shield.mitigation;
         f.advHp.checked = !!c?.hp.resist;
