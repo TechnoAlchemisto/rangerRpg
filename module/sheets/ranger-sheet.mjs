@@ -73,7 +73,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openAttachments: RangerSheet.#onOpenAttachments,
       dualAttack: RangerSheet.#onDualAttack,
       resolveJam: RangerSheet.#onResolveJam,
-      vehicleDamage: RangerSheet.#onVehicle.bind(null, vehicleDamage),
+      vehicleDamage(event, target) { return RangerSheet.#onVehicle.call(this, vehicleDamage, event, target); }, // Foundry calls actions with the sheet as this
       clearComplication: RangerSheet.#onClearComplication,
       itemMenu: RangerSheet.#onItemMenu,
       toggleEquip: RangerSheet.#onToggleEquip,
