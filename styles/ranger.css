@@ -372,3 +372,24 @@
 .ranger-sheet .qty-wrap { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
 .ranger-attack-card .reroll-row { margin-top: 6px; }
 .ranger-attack-card .reroll-row button { font-weight: 700; }
+
+/* Vehicles */
+.ranger-sheet .vehicle { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 8px 0; background: var(--paper-2); }
+.ranger-sheet .vehicle.disabled { outline: 2px solid var(--alert); outline-offset: -2px; background: #f0d3cc; }
+.ranger-sheet .vehicle.destroyed { outline: 2px solid var(--alert); outline-offset: -2px; background: #e4b9ae; }
+.ranger-sheet .vehicle-head { display: flex; align-items: center; gap: 6px; }
+.ranger-sheet .vehicle-head .vname { flex: 1; font-weight: 700; font-size: 15px; }
+.ranger-sheet .vehicle-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0; }
+.ranger-sheet .vehicle-stats label { display: inline-flex; align-items: center; gap: 4px; }
+.ranger-sheet .vehicle-stats .eff.reduced { color: var(--alert); font-weight: 700; }
+.ranger-sheet .vchunks { display: grid; gap: 4px; margin: 6px 0; }
+.ranger-sheet .vchunk { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 8px; }
+.ranger-sheet .vchunk .bar { height: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.ranger-sheet .vchunk .fill { display: block; height: 100%; background: var(--pine); }
+.ranger-sheet .vchunk.medium .fill { background: #a8761b; }
+.ranger-sheet .vchunk.severe .fill { background: var(--alert); }
+.ranger-sheet .vnums { display: inline-flex; align-items: center; gap: 4px; }
+.ranger-sheet .vcomps { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.ranger-sheet .chip.comp { background: #f2d24b; color: #2b2300; border: 1px solid #b89a14; }
+.ranger-sheet .chip.comp .x { border: 0; background: transparent; cursor: pointer; padding: 0 2px; font-weight: 700; color: inherit; }
+.ranger-sheet .vactions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }

@@ -2,7 +2,7 @@
   "id": "ranger",
   "title": "RANGER",
   "description": "Unofficial Foundry VTT system for the RANGER tabletop RPG. Phase 1: Ranger character sheet.",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.370"
@@ -36,6 +36,7 @@
       "shield": {},
       "gear": {},
       "mt": {},
+      "vehicle": {},
       "certification": {}
     }
   },
