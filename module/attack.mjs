@@ -31,7 +31,10 @@ export function computeModifiers(info, actor, o) {
   push("Cover", COVER[o.cover] ?? 0);
   if (o.moved && info.unwieldy) push("Unwieldy", -info.unwieldy);
   if (o.hands === "onehand") push(info.powered ? "One-handed (Powered)" : "One-handed", info.powered ? -3 : -8);
-  if (o.hands === "dualauto" && !quick) push("Dual sidearms", -4);
+  if (o.hands === "dualauto" && !quick) {
+    if (info.auto >= 2) push("Dual sidearms", -4);
+    else notes.push("Auto 1: this weapon can't fire automatically, so no dual sidearm penalty");
+  }
   if (o.hands === "offhand") push("Off-hand", -4);
   if (o.visibility === "dark") push("Pitch black", -10);
   if (o.visibility === "low") { dis++; notes.push("Low light: disadvantage"); }
@@ -157,11 +160,13 @@ const isRanged = i => !i.melee && !i.thrown;
 /**
  * The Hands option a weapon should start with in a dual wield full attack (Combat Actions: Dual Wielding).
  * Non-sidearm weapon (ranged or melee): one-handed (-8, double recoil; -3 and +2 recoil with Powered armor).
- * Ranged sidearm beside any other weapon (a sidearm, a non-sidearm or a melee weapon): -4.
+ * Ranged sidearm beside any other weapon (a sidearm, a non-sidearm or a melee weapon): -4, but only if it can fire
+ * automatically (Auto 2 or more).
  * Melee sidearms carry no penalty. `others` are the other weapons being wielded.
  */
 export function dualHands(info, others = []) {
   if (!info.sidearm) return "onehand"; // any weapon that isn't a sidearm, melee included
   if (!isRanged(info)) return "normal";
-  return others.length ? "dualauto" : "normal"; // firing a sidearm while holding any other weapon: -4
+  // The -4 is for firing automatically, so a sidearm that can't (Auto 1) has none
+  return others.length && info.auto >= 2 ? "dualauto" : "normal";
 }
