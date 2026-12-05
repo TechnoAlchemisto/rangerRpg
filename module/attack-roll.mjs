@@ -136,7 +136,7 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
     item: item.id, actor: actor.name, actorId: actor.id, user: game.user.id,
     weapon: {
       name: item.name, melee: o.mode === "melee",
-      antiPersonnel: info.antiPersonnel, antiArmor: info.antiArmor, disrupting: info.disrupting, flame: info.flame, shallow: info.shallow, rupture: info.rupture,
+      antiPersonnel: info.antiPersonnel || (o.attackType === "full" && info.powerAttack), powerAttack: !!info.powerAttack && o.attackType === "full", antiArmor: info.antiArmor, disrupting: info.disrupting, flame: info.flame, shallow: info.shallow, rupture: info.rupture,
       notes: tags.filter(t => CHECK_BY_HAND.test(t.name)).map(t => ({ name: t.name, effect: t.effect }))
     },
     shots
