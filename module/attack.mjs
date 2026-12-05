@@ -36,6 +36,9 @@ export function computeModifiers(info, actor, o) {
     else notes.push("Auto 1: this weapon can't fire automatically, so no dual sidearm penalty");
   }
   if (o.hands === "offhand") push("Off-hand", -4);
+  // Superheavy weapons need mounting (Powered armor waives it)
+  const unmounted = mode === "ranged" && info.superheavy && !info.mounted && !info.powered;
+  if (unmounted) push("Superheavy, not mounted", -6);
   if (o.visibility === "dark") push("Pitch black", -10);
   if (o.visibility === "low") { dis++; notes.push("Low light: disadvantage"); }
 
@@ -71,7 +74,7 @@ export function computeModifiers(info, actor, o) {
   return {
     skill, parts, notes, flat: parts.reduce((n, p) => n + p.value, 0),
     mode: rollMode, adv, dis, net, autoMiss, extreme, critThreshold, kindRanged: mode === "ranged",
-    pulls, multishot: info.multishot, recoil: o.hands !== "onehand" ? info.recoil : mode === "melee" ? info.recoil : info.powered ? info.recoil + 2 : info.recoil * 2,
+    pulls, multishot: info.multishot, recoil: (unmounted ? 4 : 0) + (o.hands !== "onehand" ? info.recoil : mode === "melee" ? info.recoil : info.powered ? info.recoil + 2 : info.recoil * 2),
     ammoSpent: isTracked(info, mode) ? pulls * info.multishot : 0,
     evasion, pen
   };

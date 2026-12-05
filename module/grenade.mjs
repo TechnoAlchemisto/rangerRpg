@@ -1,36 +1,17 @@
 import { esc } from "./util.mjs";
 
-const SETTING = "autoDeleteGrenades";
-const autoDelete = () => { try { return !!game.settings.get("ranger", SETTING); } catch { return false; } };
-
-/** A grenade has just been thrown: remove it for players who chose that, otherwise flag it as used. */
-export async function markGrenadeUsed(actor, item) {
-  if (autoDelete()) {
-    await item.delete();
-    return "deleted";
+/** A grenade has just been thrown: one fewer in the stack, and it is gone when the last one is used. */
+export async function spendGrenade(actor, item) {
+  const left = Math.max(0, Math.trunc(item.system.qty ?? 1) - 1);
+  if (left > 0) {
+    await item.update({ "system.qty": left });
+    return left;
   }
-  await item.update({ "system.used": true });
-  return "used";
-}
-
-/** Clicking the yellow "Used" tag: remove the grenade, keep it (clear the flag), or always remove used grenades. */
-export async function resolveUsedGrenade(actor, item) {
-  const choice = await foundry.applications.api.DialogV2.wait({
-    window: { title: `Used: ${item.name}` },
-    classes: ["ranger-roll"],
-    position: { width: 430 },
-    content: `<p>You threw <strong>${esc(item.name)}</strong>. Remove it from your inventory, or keep it (you have more, or it was a mistake)?</p>`,
-    rejectClose: false,
-    buttons: [
-      { action: "remove", label: "Remove from inventory", icon: "fa-solid fa-trash", default: true, callback: () => "remove" },
-      { action: "keep", label: "Clear used flag", icon: "fa-solid fa-rotate-left", callback: () => "keep" },
-      { action: "always", label: "Always delete used grenades", icon: "fa-solid fa-bomb", callback: () => "always" },
-      { action: "cancel", label: "Cancel", callback: () => null }
-    ]
-  });
-  if (!choice) return null;
-  if (choice === "keep") { await item.update({ "system.used": false }); return choice; }
-  if (choice === "always") await game.settings.set("ranger", SETTING, true);
+  const name = item.name;
   await item.delete();
-  return choice;
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<p><strong>${esc(actor.name)}</strong> has thrown their last <em>${esc(name)}</em>. It is removed from the inventory.</p>`
+  });
+  return 0;
 }

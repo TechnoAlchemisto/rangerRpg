@@ -210,10 +210,10 @@
               <td>
                 <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
                 <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
-                {{#if used}}<button type="button" class="chip used" data-action="usedGrenade" data-tooltip="Thrown. Click to remove it from your inventory or clear this flag.">Used</button>{{/if}}
                 {{#if jam}}<div class="status-line">⚠ {{jamLabel}} malfunction: jammed</div>{{/if}}
                 {{#if broken}}<div class="status-line">⚠ Broken (needs repair)</div>{{/if}}
                 {{#if canMaintain}}<label class="dual-check" data-tooltip="Downtime upgrade: negates one malfunction, then wears off"><input type="checkbox" data-item-field="system.wellMaintained" {{checked wellMaintained}}> Well maintained</label>{{/if}}
+                {{#if canMount}}<label class="dual-check" data-tooltip="Superheavy weapons need mounting: -6 accuracy and +4 recoil without it. Powered armor waives this."><input type="checkbox" data-item-field="system.mounted" {{checked mounted}}> Mounted</label>{{/if}}
                 {{#if dual.can}}<label class="dual-check" data-tooltip="Hold this weapon in a hand to dual wield (two at a time)"><input type="checkbox" data-item-field="system.dualWield" {{checked dual.on}}> Dual wield</label>{{/if}}
                 {{#if attach.count}}<div class="attach-chips">{{#each attach.rows}}<span class="chip attach {{#if bad}}bad{{else}}{{#if manual}}manual{{/if}}{{/if}}" data-tooltip="{{name}}{{#if changes.length}}: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}{{#each problems}} | {{icon}} {{text}}{{/each}}">{{code}}</span>{{/each}}</div>{{/if}}
               </td>
@@ -232,7 +232,7 @@
                   <button type="button" class="icon" data-action="cancelReload" aria-label="Cancel reload">✕</button>
                 </div>
                 {{/if}}
-                {{else}}<span class="hint">–</span>{{/if}}
+                {{else}}{{#if isGrenade}}<span class="qty-wrap">Qty <input class="mod" type="number" min="0" step="1" data-item-field="system.qty" value="{{qty}}" aria-label="Grenades carried"></span>{{else}}<span class="hint">–</span>{{/if}}{{/if}}
               </td>
               {{/if}}
               {{#if ../invTab.showQty}}<td>{{#if isSub}}<span class="hint">{{qty}}</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.qty" value="{{qty}}" aria-label="Quantity">{{/if}}</td>{{/if}}
@@ -291,7 +291,7 @@
       {{#if ammoRows.length}}
       <div class="scroll">
         <table class="inv">
-          <thead><tr><th>Container</th><th>Ammo type</th><th>Load per round</th><th>Rounds</th><th>Max</th><th>Loaded</th><th>Load</th><th>Cost per round</th><th>Bought</th><th></th></tr></thead>
+          <thead><tr><th>Container</th><th>Ammo type</th><th>Load per round</th><th>Rounds</th><th>Max</th><th>Load</th><th>Cost per round</th><th>Bought</th><th></th></tr></thead>
           <tbody>
             {{#each ammoRows}}
             <tr data-item-id="{{id}}">
@@ -309,7 +309,6 @@
               </td>
               <td><input class="mod" type="number" min="0" data-item-field="system.current" value="{{current}}" aria-label="Rounds"></td>
               <td><input class="mod" type="number" min="0" data-item-field="system.max" value="{{max}}" placeholder="–" aria-label="Max rounds"></td>
-              <td><input type="checkbox" data-item-field="system.loaded" {{checked loaded}} aria-label="Loaded in a weapon"></td>
               <td class="total">{{load}}</td>
               <td><input class="mod wide-num" type="number" step="any" min="0" data-item-field="system.cost" value="{{cost}}" aria-label="Cost per round"></td>
               <td><input type="checkbox" data-item-field="system.bought" {{checked bought}} aria-label="Counts against cash"></td>

@@ -368,6 +368,5 @@
 .ranger-attack-card .malfunction-row { margin-top: 6px; }
 .ranger-attack-card .malfunction-row button { font-weight: 700; }
 
-/* Used grenades */
-.ranger-sheet .chip.used { background: #f2d24b; color: #2b2300; border: 1px solid #b89a14; font-weight: 700; cursor: pointer; }
-.ranger-sheet .chip.used:hover { background: #f7df72; }
+
+.ranger-sheet .qty-wrap { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }

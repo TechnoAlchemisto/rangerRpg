@@ -29,8 +29,8 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       broken: new BooleanField({ initial: false }),
       /** A malfunction waiting to be cleared: "minor" (Half Action) or "major" (Full Action), or "" for none. */
       jam: str(),
-      /** A thrown grenade that has been used and is waiting to be removed or kept. */
-      used: new BooleanField({ initial: false }),
+      /** A superheavy weapon set up on a mount or emplacement. */
+      mounted: new BooleanField({ initial: false }),
       /** Downtime upgrade: negates one malfunction, then wears off. */
       wellMaintained: new BooleanField({ initial: false }),
       /** Weapon is held in a hand for dual wielding (at most two at a time). */

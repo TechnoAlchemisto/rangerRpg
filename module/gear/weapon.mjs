@@ -91,6 +91,7 @@ export function weaponInfo(item, { body = 0, powered = false } = {}) {
     reloadProgress: item.system.reloadProgress ?? 0,
     powered, twoHanded: tags.has("twohanded"),
     /** Grenades (any thrown weapon whose ammo is "Grenade") drift when they miss, whether or not they explode. */
+    superheavy: tags.has("superheavy"), mounted: !!item.system.mounted,
     grenade: thrown && (/grenade/i.test(ammoStr) || /grenade/i.test(item.name ?? "")),
     unwieldy: Math.max(0, tv("unwieldy") - (powered ? 4 : 0)), // Powered: Unwieldy -4
     unreliable: tv("unreliable"), reliable: tv("reliable"),
@@ -98,4 +99,12 @@ export function weaponInfo(item, { body = 0, powered = false } = {}) {
     capMax: item.system.capacityMax != null ? item.system.capacityMax + (fitted?.capDelta ?? 0) : cap?.max ?? null, capType: cap?.type ?? "",
     rounds: item.system.rounds ?? 0, condition: item.system.condition ?? 0
   };
+}
+
+/** How many of this item count toward load and cost: grenades are carried in numbers, other weapons are one each. */
+export function weaponCount(item) {
+  if (item.type !== "weapon") return 1;
+  let grenade = false;
+  try { grenade = weaponInfo(item).grenade; } catch { /* not a weapon we can read */ }
+  return grenade ? Math.max(0, Math.trunc(item.system.qty ?? 1)) : 1;
 }

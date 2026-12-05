@@ -1,6 +1,6 @@
 import { getCatalog } from "./gear/catalog.mjs";
 import { tagList } from "./gear/display.mjs";
-import { markGrenadeUsed } from "./grenade.mjs";
+import { spendGrenade } from "./grenade.mjs";
 import { isBroken } from "./gear/condition.mjs";
 import { weaponInfo } from "./gear/weapon.mjs";
 import { computeModifiers, resolveAttack } from "./attack.mjs";
@@ -99,7 +99,7 @@ async function executeAttack(actor, item, o, { targetName = null, resume = null 
     rolls,
     flags: { ranger }
   });
-  if (o.mode === "thrown" && info.grenade) await markGrenadeUsed(actor, item);
+  if (o.mode === "thrown" && info.grenade && !resume) await spendGrenade(actor, item);
   return true;
 }
 
