@@ -30,6 +30,7 @@ export function computeModifiers(info, actor, o) {
   if (quick && o.aim === "acc") push("Aim", 2);
   push("Cover", COVER[o.cover] ?? 0);
   if (o.moved && info.unwieldy) push("Unwieldy", -info.unwieldy);
+  if (!quick && info.powerAttack && !info.antiPersonnel) notes.push("Power Attack: this full attack counts as Anti-Personnel (double damage to HP).");
   if (o.hands === "onehand") push(info.powered ? "One-handed (Powered)" : "One-handed", info.powered ? -3 : -8);
   if (o.hands === "dualauto" && !quick) {
     if (info.auto >= 2) push("Dual sidearms", -4);
