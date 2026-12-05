@@ -12,7 +12,7 @@ const fmt = n => (n >= 0 ? `+${n}` : `${n}`);
 
 /** Tags whose effects matter when a hit lands. Their rules text shows on the chat card. */
 const CARD_TAGS = new Set(["antipersonnel", "antiarmor", "rending", "rupture", "incendiary", "shock", "sleep", "knockback", "flame", "disrupting", "lessLethal".toLowerCase(),
-  "explosive", "area", "cone", "energy", "shallow", "flash", "gas", "overcharge", "powerattack", "linked", "finesse"]);
+  "explosive", "area", "cone", "energy", "shallow", "flash", "gas", "overcharge", "powerattack", "mindist", "mindistance", "linked", "finesse"]);
 
 
 /** Debug switches kept on the actor: next attack malfunctions / crits, and lifting the dual wield limit. */
@@ -136,7 +136,7 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
     item: item.id, actor: actor.name, actorId: actor.id, user: game.user.id,
     weapon: {
       name: item.name, melee: o.mode === "melee",
-      antiPersonnel: info.antiPersonnel || (o.attackType === "full" && info.powerAttack), powerAttack: !!info.powerAttack && o.attackType === "full", antiArmor: info.antiArmor, disrupting: info.disrupting, flame: info.flame, shallow: info.shallow, rupture: info.rupture,
+      antiPersonnel: info.antiPersonnel || (o.attackType === "full" && info.powerAttack) || !!mods.overcharged, powerAttack: !!info.powerAttack && o.attackType === "full", antiArmor: info.antiArmor, disrupting: info.disrupting, flame: info.flame, shallow: info.shallow, rupture: info.rupture,
       notes: tags.filter(t => CHECK_BY_HAND.test(t.name)).map(t => ({ name: t.name, effect: t.effect }))
     },
     shots
@@ -144,6 +144,22 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
 }
 
 const rerollDamageButton = n => ` <button type="button" class="reroll-dmg" data-ranger-reroll-damage data-shot="${n}" data-tooltip="Spend 1 Luck to reroll this damage roll. Only the player who made the attack can.">⟳</button>`;
+
+/** The saves and effects that depend on a tag's number, spelled out with that number (they are checked by hand). */
+const HIT_EFFECTS = [
+  [/^incendiary/i, n => `Incendiary ${n}: unshielded targets hit make a DC ${n} Agility save or catch fire (1d8 each turn).`],
+  [/^shock/i, n => `Shock ${n}: when HP damage is dealt, the target makes a DC ${n} Body check. On a fail they lose a half action; a second fail this turn or the next incapacitates them.`],
+  [/^sleep/i, n => `Sleep ${n}: when HP damage is dealt, the target makes a DC ${n} Body check. On a fail they fall unconscious at the start of your next turn; on a success they lose a half action.`],
+  [/^knockback/i, n => `Knockback ${n}: a hit to armor or HP knocks the target back ${n} space${n === "1" ? "" : "s"}. Hitting a wall or cover does 1d4 direct to HP.`]
+];
+export function hitEffectLines(tags, res) {
+  if (!res.slots?.some(s => s.shots.some(x => x.hit))) return "";
+  return tags.flatMap(t => {
+    const n = String(t.name).match(/(\d+)/)?.[1];
+    const hit = n && HIT_EFFECTS.find(([re]) => re.test(t.name));
+    return hit ? [`<p class="note">${esc(hit[1](n))}</p>`] : [];
+  }).join("");
+}
 
 function buildCard({ item, info, mods, o, res, tags, left, target, resumed = false, rerolled = false, canReroll = false }) {
   const type = (o.attackType === "full" ? "Full attack" : "Quick attack") + (o.dualLabel ? ` · dual wield ${o.dualLabel}` : "");
@@ -191,6 +207,7 @@ function buildCard({ item, info, mods, o, res, tags, left, target, resumed = fal
     if (res.drift && info.damage) html += `<div class="drift-row"><button type="button" data-ranger-drift-damage data-tooltip="It still blows up where it lands: roll its damage.">Roll explosion damage</button></div>`;
     if (res.drift) html += `<p class="banner miss">Missed: it drifts ${res.drift.spaces} space${res.drift.spaces === 1 ? "" : "s"} ${res.drift.direction === 1 ? "past the target" : "short of the target"}, then explodes.</p>`;
   }
+  html += hitEffectLines(tags, res);
   if (tags.length) html += `<div class="tags">${tags.map(t => `<span class="chip" data-tooltip="${esc(t.effect)}">${esc(t.name)}</span>`).join("")}</div>`;
   if (info.capMax != null && o.mode !== "melee") html += `<p class="ammo">Ammo: ${res.ammoSpent} spent, ${left} / ${info.capMax} left.</p>`;
   if (res.slots.some(s => s.shots.some(x => x.hit && x.damage))) {

@@ -9,8 +9,8 @@ export function targetFromActor(actor) {
   const h = actor.system.health, d = actor.system.derived ?? {};
   return {
     name: actor.name,
-    shield: { value: h.shieldHp.value, max: h.shieldHp.max, mitigation: 0 },
-    armor: { value: h.armorHp.value, max: h.armorHp.max, rating: h.armorRating, resist: h.resist, suit: !!actor.system.suit },
+    shield: { value: h.shieldHp.value, max: h.shieldHp.max, mitigation: h.shieldHp.mitigation ?? 0 },
+    armor: { value: h.armorHp.value, max: h.armorHp.max, rating: h.armorRating, resist: h.resist, deflect: h.deflect ?? 0, suit: !!actor.system.suit, ablative: { value: h.ablative?.value ?? 0, max: h.ablative?.max ?? 0 } },
     hp: { value: h.hp.value, max: d.maxHP ?? h.hp.max ?? h.hp.value, resist: 0 }
   };
 }
@@ -51,9 +51,9 @@ export async function takeDamage(actor) {
   const { shots, weapon, halved, damage } = planDamage(o);
   const result = resolveShots(current, shots, weapon);
   const c = result.creature;
-  const before = { hp: current.hp.value, armor: current.armor.value, shield: current.shield.value };
-  const after = { hp: c.hp.value, armor: c.armor.value, shield: c.shield.value };
-  await actor.update({ "system.health.hp.value": after.hp, "system.health.armorHp.value": after.armor, "system.health.shieldHp.value": after.shield });
+  const before = { hp: current.hp.value, armor: current.armor.value, shield: current.shield.value, ablative: current.armor.ablative.value };
+  const after = { hp: c.hp.value, armor: c.armor.value, shield: c.shield.value, ablative: c.armor.ablative.value };
+  await actor.update({ "system.health.hp.value": after.hp, "system.health.armorHp.value": after.armor, "system.health.shieldHp.value": after.shield, ...(current.armor.ablative.max > 0 ? { "system.health.ablative.value": after.ablative } : {}) });
 
   const luck = actor.system.luck ?? 0, maxHP = current.hp.max;
   const owners = game.users.filter(u => u.isGM || actor.testUserPermission?.(u, "OWNER")).map(u => u.id);
@@ -67,7 +67,7 @@ export async function takeDamage(actor) {
 function damageCard({ actor, o, result, halved, damage, tags, before, after, maxHP, luck }) {
   const c = result.creature, hits = result.hits.length;
   const rows = result.hits.map(h => `
-    <tr><td>${h.n}</td><td>${h.damage}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>
+    <tr><td>${h.n}</td><td>${h.damage}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>
     <tr class="why"><td></td><td colspan="4">${h.steps.map(esc).join(" ")}</td></tr>`).join("");
   const flags = [];
   if (halved) flags.push(`Agility check passed: half damage (${o.damage} → ${damage}, rounded down).`);
@@ -80,7 +80,7 @@ function damageCard({ actor, o, result, halved, damage, tags, before, after, max
   <div class="ranger-resolve-card take-damage">
     <header><strong>${esc(actor.name)} takes damage</strong><span>${hits} hit${hits === 1 ? "" : "s"} of ${damage}, Pen ${Math.max(0, Math.trunc(Number(o.pen)) || 0)}${tags.length ? `, ${tags.map(esc).join(", ")}` : ""}</span></header>
     <table><thead><tr><th>Hit</th><th>Dmg</th><th>Shield</th><th>Armor</th><th>HP</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)} · Armor ${pool(c.armor.value, c.armor.max)} · HP ${pool(c.hp.value, maxHP)}</p>
+    <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)} · Armor ${pool(c.armor.value, c.armor.max)}${c.armor.ablative.max > 0 ? ` · Ablative ${pool(c.armor.ablative.value, c.armor.ablative.max)}` : ""} · HP ${pool(c.hp.value, maxHP)}</p>
     ${flags.map(f => `<p class="flag">${esc(f)}</p>`).join("")}
     <button type="button" data-ranger-undo>Undo</button>
   </div>`;
@@ -94,10 +94,10 @@ export async function undoDamage(message, button) {
   if (!game.user.isGM && !actor.isOwner) return;
   if (d.undone) return;
   const h = actor.system.health;
-  if (h.hp.value !== d.after.hp || h.armorHp.value !== d.after.armor || h.shieldHp.value !== d.after.shield) {
+  if (h.hp.value !== d.after.hp || h.armorHp.value !== d.after.armor || h.shieldHp.value !== d.after.shield || (h.ablative?.value ?? 0) !== (d.after.ablative ?? h.ablative?.value ?? 0)) {
     return ui.notifications.warn(`${actor.name}'s health has changed since this damage, so it can't be undone automatically. Edit the numbers on the sheet instead.`);
   }
-  await actor.update({ "system.health.hp.value": d.before.hp, "system.health.armorHp.value": d.before.armor, "system.health.shieldHp.value": d.before.shield });
+  await actor.update({ "system.health.hp.value": d.before.hp, "system.health.armorHp.value": d.before.armor, "system.health.shieldHp.value": d.before.shield, ...(d.before.ablative != null && h.ablative?.max > 0 ? { "system.health.ablative.value": d.before.ablative } : {}) });
   await message.setFlag("ranger", "damage", { ...d, undone: true });
   if (button) { button.disabled = true; button.textContent = "Undone"; }
 }

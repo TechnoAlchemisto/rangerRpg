@@ -15,6 +15,7 @@ export class Catalog {
     this._sections = new Map();
     for (const t of this._tagList) { const k = tagKey(t.name); (this._sections.get(k) ?? this._sections.set(k, new Set()).get(k)).add(t.section); }
     this._tags = new Map((data.tags ?? []).map(t => [tagKey(t.name), t.effect]));
+    if (this._tags.has("min. distance")) this._tags.set("min. dist", this._tags.get("min. distance")); // weapons write it "Min. Dist 10"
   }
   table(key) { return this.tables.find(t => t.key === key); }
   findItem(id) { return this.table(String(id).split(":")[0])?.items.find(i => i.id === id); }
@@ -22,7 +23,7 @@ export class Catalog {
   tagNames(sections) { return this._tagList.filter(t => !sections || sections.includes(t.section)).map(t => t.name); }
   /** Can this tag go on an item whose tags come from these rule sections? Tags the rules don't know (custom ones) are always fine. */
   tagAllowed(name, sections) {
-    const known = this._sections.get(tagKey(name));
+    const known = this._sections.get(tagKey(name)) ?? (tagKey(name) === "min. dist" ? this._sections.get("min. distance") : undefined);
     return !known || !sections || sections.some(s => known.has(s));
   }
   /** Rules text for a tag such as "Crit 18" or "Unreliable 2". Empty string if unknown. */

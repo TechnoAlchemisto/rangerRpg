@@ -74,7 +74,7 @@ export async function undoResolve(message, button) {
 function reportHtml({ data, saved, result, chosen }) {
   const c = result.creature;
   const rows = result.hits.map(h => `
-    <tr><td>${h.n}</td><td>${h.damage}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>
+    <tr><td>${h.n}</td><td>${h.damage}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>
     <tr class="why"><td></td><td colspan="4">${(chosen.find(c => c.n === h.n)?.source ?? []).map(l => `<em>${esc(l)}</em>`).join("<br>")}${(chosen.find(c => c.n === h.n)?.source ?? []).length ? "<br>" : ""}${h.steps.map(esc).join(" ")}</td></tr>`).join("");
   const flags = [];
   if (result.staggered) flags.push("Staggered: took HP damage, so it can't Advance on its next turn.");

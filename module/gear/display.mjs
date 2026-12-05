@@ -12,12 +12,18 @@ const HIDDEN = new Set(["name", "vehicle name", "ammo class", "ammo type", "ld",
 const money2 = n => Math.round(n * 100) / 100;
 
 /** Tag chips with their rules text, from whatever "Tags" column the item has. */
+/** "Shock 14" + "...a DC X body check" -> "...a DC 14 body check". */
+export function withValue(name, effect) {
+  const n = String(name).match(/(\d+)/)?.[1];
+  return n ? String(effect ?? "").replace(/\bX\b/g, n) : effect;
+}
+
 export function tagList(stats, catalog) {
   const key = Object.keys(stats ?? {}).find(k => /tags/i.test(k));
   return String(key ? stats[key] ?? "" : "")
     .split(/[,\n]/).map(s => s.trim())
     .filter(s => s && !/^-+$/.test(s) && !/^see weapon$/i.test(s))
-    .map(name => ({ name, effect: catalog.tagEffect(name) }));
+    .map(name => ({ name, effect: withValue(name, catalog.tagEffect(name)) }));
 }
 
 /** Stat name/value pairs worth showing (everything except names, load, cost, tags, description). */

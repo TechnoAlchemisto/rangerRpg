@@ -77,6 +77,12 @@
         <div class="fields two armor-fields">
           <label>Armor rating<input type="number" name="system.health.armorRating" value="{{../system.health.armorRating}}"></label>
           <label>Resist<input type="number" name="system.health.resist" value="{{../system.health.resist}}"></label>
+          <label data-tooltip="Hits under this that don't penetrate are ignored while you still have Armor HP">Deflect<input type="number" name="system.health.deflect" value="{{../system.health.deflect}}" min="0"></label>
+        </div>
+        {{/if}}
+        {{#if shieldFields}}
+        <div class="fields one armor-fields">
+          <label data-tooltip="Every hit on the shield is reduced by this">Mitigation<input type="number" name="system.health.shieldHp.mitigation" value="{{../system.health.shieldHp.mitigation}}" min="0"></label>
         </div>
         {{/if}}
         {{/each}}
