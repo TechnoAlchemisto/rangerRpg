@@ -1,4 +1,4 @@
-import { COMPLICATIONS, TIERS, TIER_LABEL, facilityRepair, fieldRepair, effectiveSpeed, isDestroyed, planVehicleDamage, reinforcedOf, repairCost } from "./vehicles.mjs";
+import { COMPLICATIONS, TIERS, TIER_LABEL, effectiveSpeed, planVehicleDamage, reinforcedOf } from "./vehicles.mjs";
 import { esc } from "./util.mjs";
 
 /** The pure rules want a plain vehicle; this reads one off an Item. */
@@ -6,8 +6,6 @@ export const vehicleOf = item => ({
   name: item.name, speed: item.system.speed, armorRating: item.system.armorRating, reinforced: reinforcedOf(item.system.tags),
   chunks: JSON.parse(JSON.stringify(item.system.chunks)), complications: [...(item.system.complications ?? [])]
 });
-
-const post = (actor, content) => ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content });
 
 async function promptVehicleDamage(name) {
   return foundry.applications.api.DialogV2.wait({
@@ -58,29 +56,6 @@ function damageCard({ item, plan, before, o }) {
     ${events ? `<ul class="vevents">${events}</ul>` : ""}
     ${plan.complications.includes("destroyed") ? `<p class="flag">The vehicle is destroyed. It can't be repaired.</p>` : plan.complications.includes("disabled") ? `<p class="flag">The vehicle is Disabled and can't be operated until it is repaired.</p>` : ""}
   </div>`;
-}
-
-/** Two hours and a DC 10 Engineering check: fixes Light damage and Light complications. */
-export async function vehicleFieldRepair(actor, item) {
-  const fixed = fieldRepair(vehicleOf(item));
-  await item.update({ "system.chunks": fixed.chunks, "system.complications": fixed.complications });
-  await post(actor, `<p><strong>${esc(actor.name)}</strong> field repairs <em>${esc(item.name)}</em> (two hours, DC 10 Engineering): Light damage and Light complications are fixed.</p>`);
-}
-
-/** A facility with parts: everything back to full for $300 per 10 Armor HP. */
-export async function vehicleFacilityRepair(actor, item) {
-  const v = vehicleOf(item);
-  if (isDestroyed(v)) return ui.notifications.warn(`${item.name} is destroyed and can't be repaired.`);
-  const cost = repairCost(v);
-  const go = await foundry.applications.api.DialogV2.confirm({
-    window: { title: `Repair ${item.name}` },
-    content: `<p>Restore ${esc(item.name)} to full Armor HP and clear every complication at a facility with parts? This takes a day and costs about <strong>$${cost.toLocaleString("en-US")}</strong> ($300 per 10 HP).</p>`,
-    rejectClose: false
-  });
-  if (!go) return;
-  const fixed = facilityRepair(v);
-  await item.update({ "system.chunks": fixed.chunks, "system.complications": fixed.complications });
-  await post(actor, `<p><strong>${esc(actor.name)}</strong> has <em>${esc(item.name)}</em> repaired at a facility for <strong>$${cost.toLocaleString("en-US")}</strong>. Full Armor HP, no complications.</p>`);
 }
 
 /** Take one complication off by hand (it was repaired, or the GM says so). */

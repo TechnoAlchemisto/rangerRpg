@@ -9,7 +9,7 @@ const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
 export async function resolveFromMessage(message) {
   if (!game.user.isGM) return ui.notifications.warn("Only the GM can resolve attacks.");
   const data = message.getFlag("ranger", "attack");
-  const hits = (data?.shots ?? []).filter(s => s.hit && s.damage != null);
+  const hits = (data?.shots ?? []).filter(s => s.hit && s.damage != null && !s.rerolled);
   if (!hits.length) return ui.notifications.info("That attack has no hits to resolve.");
 
   const applied = message.getFlag("ranger", "applied") ?? {};

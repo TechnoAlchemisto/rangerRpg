@@ -9,9 +9,9 @@ import { AttachmentPicker } from "../apps/attachments.mjs";
 import { promptDebug } from "../apps/debug-dialog.mjs";
 import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
-import { clearComplication, vehicleDamage, vehicleFacilityRepair, vehicleFieldRepair, vehicleOf } from "../vehicle-actions.mjs";
+import { clearComplication, vehicleDamage, vehicleOf } from "../vehicle-actions.mjs";
 import { groupedSpending } from "../economy.mjs";
-import { COMPLICATIONS, splitChunks, TIERS, TIER_LABEL, effectiveSpeed, isDestroyed, isDisabled, missingHp, repairCost } from "../vehicles.mjs";
+import { COMPLICATIONS, splitChunks, TIERS, TIER_LABEL, effectiveSpeed, isDestroyed, isDisabled } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponCount, weaponInfo } from "../gear/weapon.mjs";
@@ -71,8 +71,6 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       dualAttack: RangerSheet.#onDualAttack,
       resolveJam: RangerSheet.#onResolveJam,
       vehicleDamage: RangerSheet.#onVehicle.bind(null, vehicleDamage),
-      vehicleFieldRepair: RangerSheet.#onVehicle.bind(null, vehicleFieldRepair),
-      vehicleFacilityRepair: RangerSheet.#onVehicle.bind(null, vehicleFacilityRepair),
       clearComplication: RangerSheet.#onClearComplication,
       markRepaired: RangerSheet.#onMarkRepaired,
       openDebug: RangerSheet.#onOpenDebug,
@@ -132,7 +130,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return {
         id: i.id, name: i.name, speed: s.speed, effSpeed: effectiveSpeed(v), reduced: effectiveSpeed(v) !== s.speed, armorRating: s.armorRating, tags: s.tags, weapons: s.weapons,
         reinforced: v.reinforced, disabled: isDisabled(v), destroyed: isDestroyed(v), desc: s.stats?.Description ?? s.description ?? "",
-        cost: s.cost, bought: s.bought, note: s.note, missing: missingHp(v), repairCost: repairCost(v),
+        cost: s.cost, bought: s.bought, note: s.note,
         chunks: TIERS.map(k => ({ key: k, label: TIER_LABEL[k], value: s.chunks[k].value, max: s.chunks[k].max, pct: pct(s.chunks[k].value, s.chunks[k].max) })),
         complications: (s.complications ?? []).map(k => ({ key: k, label: COMPLICATIONS[k]?.label ?? k, text: COMPLICATIONS[k]?.text ?? "", clearable: k !== "destroyed" }))
       };

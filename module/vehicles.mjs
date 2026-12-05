@@ -59,10 +59,6 @@ export function effectiveSpeed(v) {
 export const isDisabled = v => (v.complications ?? []).some(k => k === "disabled" || k === "destroyed");
 export const isDestroyed = v => (v.complications ?? []).includes("destroyed");
 
-/** Standard repair price: $300 for every 10 points of Armor HP restored. */
-export const repairCost = v => Math.ceil(missingHp(v) / 10) * 300;
-export const missingHp = v => TIERS.reduce((n, k) => n + Math.max(0, (v.chunks[k].max ?? 0) - Math.max(0, v.chunks[k].value ?? 0)), 0);
-
 /**
  * Apply hits to a vehicle without changing it. `hits` = [{ damage, pen }], `opts` = { antiArmor, reinforced, rating }.
  * `d4` returns the next 1d4 each time it is called. Returns the new chunks, complications and a log.
@@ -114,19 +110,4 @@ export function planVehicleDamage(vehicle, hits, { antiArmor = false } = {}, d4)
     if (!complications.includes("disabled")) complications.push("disabled");
   }
   return out;
-}
-
-/** Field repair: two hours and a DC 10 Engineering check fixes Light damage and Light complications. */
-export function fieldRepair(vehicle) {
-  const chunks = Object.fromEntries(TIERS.map(k => [k, { ...vehicle.chunks[k] }]));
-  chunks.light.value = chunks.light.max;
-  const complications = (vehicle.complications ?? []).filter(k => !["smoking", "tire10"].includes(k));
-  return { chunks, complications };
-}
-
-/** Facility repair: everything back to full for the standard price. Destroyed vehicles can't be repaired. */
-export function facilityRepair(vehicle) {
-  if (isDestroyed(vehicle)) return null;
-  const chunks = Object.fromEntries(TIERS.map(k => [k, { ...vehicle.chunks[k], value: vehicle.chunks[k].max }]));
-  return { chunks, complications: [], cost: repairCost(vehicle) };
 }

@@ -6,7 +6,7 @@ import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
 import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
-import { rerollWithLuck } from "./module/attack-roll.mjs";
+import { rerollDamageWithLuck, rerollWithLuck } from "./module/attack-roll.mjs";
 
 Hooks.once("init", () => {
   console.log("RANGER | Initializing system");
@@ -55,6 +55,14 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     if (!rr || rr.used) { b.disabled = true; b.textContent = "Rerolled"; return; }
     if (rr.user !== game.user.id) { b.disabled = true; return; }
     b.addEventListener("click", ev => { ev.preventDefault(); rerollWithLuck(message, b); });
+  });
+  // the ⟳ beside a hit's damage: reroll just that damage with Luck, only for the player who made the attack
+  root.querySelectorAll("[data-ranger-reroll-damage]").forEach(b => {
+    const data = message.getFlag("ranger", "attack");
+    const n = Number(b.dataset.shot), shot = data?.shots?.find(s => s.n === n);
+    const done = !shot || shot.rerolled || (message.getFlag("ranger", "applied") ?? {})[n];
+    if (done || data.user !== game.user.id) { b.disabled = true; if (shot?.rerolled) b.textContent = "Rerolled"; return; }
+    b.addEventListener("click", ev => { ev.preventDefault(); rerollDamageWithLuck(message, n, b); });
   });
   if (!game.user.isGM) { root.querySelectorAll(".gm-only").forEach(el => el.remove()); return; }
   root.querySelector("[data-ranger-resolve]")?.addEventListener("click", ev => { ev.preventDefault(); resolveFromMessage(message); });
