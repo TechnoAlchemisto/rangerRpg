@@ -12,7 +12,10 @@
     </div>
     <div class="luck">
       <b>{{system.luck}}</b><span>Luck</span>
-      <button type="button" data-action="spendLuck">Spend</button>
+      <div class="luck-arrows">
+        <button type="button" class="icon-btn" data-action="adjustLuck" data-delta="-1" aria-label="Spend one Luck" data-tooltip="Down one" {{#unless system.luck}}disabled{{/unless}}>▼</button>
+        <button type="button" class="icon-btn" data-action="adjustLuck" data-delta="1" aria-label="Gain one Luck" data-tooltip="Up one">▲</button>
+      </div>
     </div>
   </header>
 
@@ -64,7 +67,11 @@
               {{#if maxEditable}}<input type="number" name="{{maxName}}" value="{{max}}" aria-label="{{label}} maximum">{{else}}<b class="max">{{max}}</b>{{/if}}
             </span>
           </div>
+          {{#if chunks}}
+          <div class="chunks" role="img" aria-label="{{value}} of {{max}}">{{#each chunks}}<span class="chunk{{#if on}} on{{/if}}"></span>{{/each}}</div>
+          {{else}}
           <div class="bar-track"><div class="bar-fill" style="width: {{pct}}%"></div></div>
+          {{/if}}
         </div>
         {{/each}}
         <div class="fields two">
@@ -195,6 +202,7 @@
               <td>
                 <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
                 <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
+                {{#if attach.count}}<div class="attach-chips">{{#each attach.rows}}<span class="chip attach {{#if bad}}bad{{else}}{{#if manual}}manual{{/if}}{{/if}}" data-tooltip="{{name}}{{#if changes.length}}: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}{{#each problems}} | {{icon}} {{text}}{{/each}}">{{code}}</span>{{/each}}</div>{{/if}}
               </td>
               {{#if ../invTab.isWeapons}}
               <td class="nowrap">
@@ -224,6 +232,7 @@
                 <div class="actions">
                 {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{else}}{{#if reloading}}disabled data-tooltip="Mid-reload"{{/if}}{{/if}}>Attack</button>{{/if}}
                 {{#if canReload}}<button type="button" class="reload" data-action="reloadWeapon" {{#if reloadDisabled}}disabled{{/if}} data-tooltip="{{reloadHint}}">Reload</button>{{/if}}
+                {{#if isWeapon}}<button type="button" data-action="openAttachments" data-tooltip="Fit or remove attachments">Mods{{#if attach.count}} ({{attach.count}}){{/if}}</button>{{/if}}
                 {{#if canUnload}}<button type="button" data-action="unloadWeapon" data-tooltip="Take the rounds out and put them back in their stack">Unload</button>{{/if}}
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
                 <button type="button" class="icon" data-action="deleteGear" aria-label="Remove item" data-tooltip="{{#if profile}}Removes the weapon and all of its profiles{{else}}Remove{{/if}}">✕</button>

@@ -1,0 +1,63 @@
+<div class="ranger-sheet ranger-library ranger-attachments">
+  <section class="sheet-body">
+    {{#if gone}}
+    <p class="hint">That weapon is no longer on the sheet.</p>
+    {{else}}
+    <fieldset>
+      <legend>Fitted to {{weaponName}} {{label}}</legend>
+      {{#if unique}}<p class="warn-note">Unique weapons can't take attachments.</p>{{/if}}
+      {{#if hasFitted}}
+      <table class="inv fitted">
+        <thead><tr><th>Attachment</th><th>Load</th><th>Rarity</th><th>Cost</th><th>Bought</th><th>What it does</th><th></th></tr></thead>
+        <tbody>
+          {{#each fitted}}
+          <tr>
+            <td><b>{{name}}</b>
+              {{#each problems}}<div class="issue {{level}}">{{icon}} {{text}}</div>{{/each}}
+            </td>
+            <td>{{#if ld}}{{ld}}{{else}}0{{/if}}</td>
+            <td>{{rarity}}</td>
+            <td>{{costText}}</td>
+            <td><input type="checkbox" {{#if bought}}checked{{/if}} data-action="toggleBought" data-uid="{{uid}}" aria-label="Bought"></td>
+            <td class="cell wrap">{{#if tooltip}}<b>{{tooltip}}</b><br>{{/if}}<span class="hint">{{effect}}</span></td>
+            <td><button type="button" class="icon" data-action="unfit" data-uid="{{uid}}" aria-label="Remove {{name}}" data-tooltip="Take off">✕</button></td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      <p class="hint">Attachments add {{totalLd}} Load{{#if changes.length}}. The weapon now has: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}.</p>
+      {{#each notes}}<p class="issue manual">⚠ {{this}}</p>{{/each}}
+      {{else}}<p class="hint">Nothing fitted yet.</p>{{/if}}
+    </fieldset>
+
+    <div class="filters">
+      <label class="grow">Search
+        <input type="search" data-filter="search" placeholder="Name or effect…">
+      </label>
+      <label>Type
+        <select data-filter="section"><option value="">All</option>{{#each sections}}<option value="{{this}}">{{this}}</option>{{/each}}</select>
+      </label>
+      <label class="check-hand"><input type="checkbox" data-filter="fits" checked> Only ones that fit</label>
+      <span class="hint count" data-role="count"></span>
+    </div>
+    <div class="scroll tall">
+      <table class="inv library-table">
+        <thead><tr><th></th><th class="shrink">Name</th><th>Fits?</th><th>Load</th><th>Rarity</th><th>Cost</th><th>Effect</th></tr></thead>
+        <tbody>
+          {{#each rows}}
+          <tr data-text="{{text}}" data-status="{{status}}" data-section="{{section}}">
+            <td><button type="button" class="primary" data-action="fit" data-id="{{id}}" {{#unless canFit}}disabled{{/unless}}>Fit</button></td>
+            <td class="cell shrink"><b>{{name}}</b><div class="hint">{{section}}</div></td>
+            <td class="cell"><span class="fitstat {{status}}">{{statusText}}</span>{{#each notes}}<div class="issue {{level}}">{{text}}</div>{{/each}}</td>
+            <td class="cell">{{ld}}</td>
+            <td class="cell">{{rarity}}</td>
+            <td class="cell">{{cost}}</td>
+            <td class="cell wrap">{{effect}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{/if}}
+  </section>
+</div>

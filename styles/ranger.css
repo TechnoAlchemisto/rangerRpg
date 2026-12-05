@@ -316,3 +316,27 @@
 .ranger-take .tag-grid label.check, .ranger-take .cols label.check { align-items: flex-start; }
 .ranger-take label.check small { display: block; }
 .ranger-take label.check input[type=checkbox] { width: auto; flex: none; margin-top: 3px; }
+
+/* Wounds as chunks */
+.ranger-sheet .chunks { display: flex; gap: 3px; }
+.ranger-sheet .chunk { flex: 1 1 0; min-width: 6px; max-width: 36px; height: 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 2px; box-sizing: border-box; }
+.ranger-sheet .chunk.on { background: var(--alert); border-color: var(--alert); }
+/* Luck arrows */
+.ranger-sheet .luck-arrows { display: flex; gap: 4px; justify-content: center; }
+.ranger-sheet .luck-arrows .icon-btn { padding: 1px 8px; font-size: 11px; line-height: 1.4; }
+
+/* Attachments */
+.ranger-sheet .attach-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.ranger-sheet .chip.attach { background: var(--paper-2); color: var(--ink); border: 1px solid var(--pine); font-weight: 600; }
+.ranger-sheet .chip.attach.manual { border-color: #8a6a1c; }
+.ranger-sheet .chip.attach.bad { border-color: var(--alert); color: var(--alert); }
+.ranger-attachments .issue { font-size: 12px; margin-top: 2px; color: var(--ink-soft); }
+.ranger-attachments .issue.bad { color: var(--alert); }
+.ranger-attachments .issue.manual { color: #7a5b10; }
+.ranger-attachments .fitstat { font-weight: 700; font-size: 12px; }
+.ranger-attachments .fitstat.ok { color: var(--pine); }
+.ranger-attachments .fitstat.bad { color: var(--alert); }
+.ranger-attachments .fitstat.manual { color: #7a5b10; }
+.ranger-attachments .fitstat.already { color: var(--ink-soft); }
+.ranger-attachments .warn-note { color: var(--alert); font-weight: 600; }
+.ranger-attachments table.fitted td { vertical-align: top; }

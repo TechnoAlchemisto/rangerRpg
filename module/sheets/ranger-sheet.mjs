@@ -5,6 +5,8 @@ import { levelUp, levelDown, attributeBudget, skillBudget } from "../rules.mjs";
 import { getCatalog } from "../gear/catalog.mjs";
 import { gearRow, ammoRow } from "../gear/display.mjs";
 import { GearLibrary } from "../apps/library.mjs";
+import { AttachmentPicker } from "../apps/attachments.mjs";
+import { attachmentTotals } from "../attachments.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
 import { rollWeaponAttack } from "../attack-roll.mjs";
 import { reloadWeapon, cancelReload, unloadWeapon } from "../reload.mjs";
@@ -50,13 +52,14 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       setRole: RangerSheet.#onSetRole,
       levelUp: RangerSheet.#onLevelUp,
       levelDown: RangerSheet.#onLevelDown,
-      spendLuck: RangerSheet.#onSpendLuck,
+      adjustLuck: RangerSheet.#onAdjustLuck,
       createCert: RangerSheet.#onCreateCert,
       openItem: RangerSheet.#onOpenItem,
       deleteItem: RangerSheet.#onDeleteItem,
       deleteGear: RangerSheet.#onDeleteGear,
       toggleStats: RangerSheet.#onToggleStats,
       openLibrary: RangerSheet.#onOpenLibrary,
+      openAttachments: RangerSheet.#onOpenAttachments,
       addCustom: RangerSheet.#onAddCustom,
       rollAttack: RangerSheet.#onRollAttack,
       reloadWeapon: RangerSheet.#onReload,
@@ -73,6 +76,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   _tab = "overview";
   _showStats = true;
   _libraries = {};
+  _attachmentPickers = {};
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -103,8 +107,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       invTab = {
         ...gearTab,
         rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] })),
-        load: items.reduce((n, i) => n + (gearTab.showQty ? i.system.qty : 1) * i.system.load, 0),
-        spent: money(items.reduce((n, i) => n + (i.system.bought ? (gearTab.showQty ? i.system.qty : 1) * i.system.cost : 0), 0))
+        load: items.reduce((n, i) => n + (gearTab.showQty ? i.system.qty : 1) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0),
+        spent: money(items.reduce((n, i) => n + (i.system.bought ? (gearTab.showQty ? i.system.qty : 1) * i.system.cost : 0) + (i.type === "weapon" ? attachmentTotals(i.system).cost : 0), 0))
       };
     }
     const ammoItems = this._tab === "weapons" ? this.document.items.filter(i => i.type === "ammo") : [];
@@ -115,7 +119,12 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       { cls: "armor", label: "Armor HP", value: h.armorHp.value, max: h.armorHp.max, valueName: "system.health.armorHp.value", maxName: "system.health.armorHp.max", maxEditable: true },
       { cls: "shield", label: "Shield HP", value: h.shieldHp.value, max: h.shieldHp.max, valueName: "system.health.shieldHp.value", maxName: "system.health.shieldHp.max", maxEditable: true },
       { cls: "wounds", label: "Wounds", value: h.wounds, max: d.maxWounds, valueName: "system.health.wounds" }
-    ].map(b => ({ ...b, pct: pct(b.value, b.max) }));
+    ].map(b => ({
+      ...b,
+      pct: pct(b.value, b.max),
+      // Wounds are counted one at a time, so they show as chunks rather than a smooth bar.
+      chunks: b.cls === "wounds" ? Array.from({ length: Math.max(0, Math.min(40, Math.trunc(b.max) || 0)) }, (_, i) => ({ on: i < b.value })) : null
+    }));
     const skillSpent = Object.keys(RANGER.skills).reduce((n, k) => n + system.skills[k], 0);
     const attrSpent = Object.keys(RANGER.attributes).reduce((n, k) => n + system.attrs[k], 0);
 
@@ -250,14 +259,12 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (ok) await this.document.update(update);
   }
 
-  static async #onSpendLuck() {
+  /** Luck is a simple counter: the arrows nudge it by one, never below 0. */
+  static async #onAdjustLuck(event, target) {
+    const delta = Number(target.dataset.delta) || 0;
     const luck = this.document.system.luck;
-    if (luck <= 0) return ui.notifications.warn("No Luck remaining.");
-    await this.document.update({ "system.luck": luck - 1 });
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this.document }),
-      content: `<p><strong>${this.document.name}</strong> spends a Luck point (${luck - 1} left).</p>`
-    });
+    const next = Math.max(0, luck + delta);
+    if (next !== luck) await this.document.update({ "system.luck": next });
   }
 
   static async #onCreateCert() {
@@ -298,6 +305,12 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static #onOpenLibrary(event, target) {
     const kind = target.dataset.kind;
     (this._libraries[kind] ??= new GearLibrary(this.document, kind)).render({ force: true });
+  }
+
+  static #onOpenAttachments(event, target) {
+    const id = target.closest("[data-item-id]")?.dataset.itemId;
+    const item = this.document.items.get(id);
+    if (item) (this._attachmentPickers[id] ??= new AttachmentPicker(this.document, item)).render({ force: true });
   }
 
   static async #onAddCustom(event, target) {

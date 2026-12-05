@@ -1,6 +1,7 @@
 /** Reads a weapon Item's catalog stats into the numbers and flags the attack rules need. Pure functions. */
 
 import { addToFormula, ammoEffects, applyAmmoTags, weaponAmmoClass } from "../ammo.mjs";
+import { applyAttachments, weaponFacts, bracketCodes, toNum } from "../attachments.mjs";
 
 const TYPE_SKILL = { pistol: "pistols", shotgun: "shotgun", longarm: "longarm", carbine: "carbine", heavy: "heavy", ordnance: "ordnance", exotic: "exotic" };
 
@@ -44,7 +45,15 @@ export function parseDamage(v) {
 }
 
 export function weaponInfo(item, { body = 0 } = {}) {
-  const st = item.system.stats ?? {};
+  const rawStats = item.system.stats ?? {};
+  // Fitted attachments change the weapon's numbers and tags before anything else is read from it
+  const atts = item.system.attachments ?? [];
+  let fitted = null;
+  if (atts.length) {
+    const auto = toNum(rawStats.Auto) || parseTags(Object.entries(rawStats).find(([k]) => /tags/i.test(k))?.[1]).get("auto") || 1;
+    fitted = applyAttachments(rawStats, atts, { ...weaponFacts(rawStats, { load: item.system.load, rarity: item.system.rarity, tableKey: item.system.tableKey }), auto });
+  }
+  const st = fitted?.stats ?? rawStats;
   const tagKey = Object.keys(st).find(k => /tags/i.test(k));
   // Loaded ammo changes the weapon's numbers and tags (a snapshot of the stack kept on the weapon)
   const loaded = item.system.loadedAmmo ?? null;
@@ -63,7 +72,9 @@ export function weaponInfo(item, { body = 0 } = {}) {
   const baseDamage = parseDamage(st.Damage), baseRange = parseRange(st.Range, body);
   const damage = addToFormula(baseDamage, fx.dmg);
   return {
-    name: item.name, stats: tagKey && fx.tagOps.length ? { ...st, [tagKey]: tagStr } : st, tags,
+    name: item.name,
+    attachments: { codes: bracketCodes(atts), changes: fitted?.changes ?? {}, notes: fitted?.notes ?? [], count: atts.length },
+    stats: tagKey && fx.tagOps.length ? { ...st, [tagKey]: tagStr } : st, tags,
     ammoClass: weaponAmmoClass(st),
     ammo: loaded ? { name: loaded.name, effects: fx.labels, changes: fx.any } : null,
     /** Where the damage formula comes from, for the damage breakdown on attack cards. */
@@ -80,7 +91,7 @@ export function weaponInfo(item, { body = 0 } = {}) {
     reloadProgress: item.system.reloadProgress ?? 0,
     unwieldy: tv("unwieldy"), unreliable: tv("unreliable"), reliable: tv("reliable"),
     critX: tv("crit") || 20, multishot: tv("multishot") || 1,
-    capMax: item.system.capacityMax ?? cap?.max ?? null, capType: cap?.type ?? "",
+    capMax: item.system.capacityMax != null ? item.system.capacityMax + (fitted?.capDelta ?? 0) : cap?.max ?? null, capType: cap?.type ?? "",
     rounds: item.system.rounds ?? 0, condition: item.system.condition ?? 0
   };
 }
