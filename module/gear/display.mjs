@@ -1,4 +1,5 @@
 import { weaponInfo } from "./weapon.mjs";
+import { conditionOf, isBroken } from "./condition.mjs";
 import { reloadHint } from "../reload.mjs";
 import { compatibleStacks, standardAmmoName } from "../ammo.mjs";
 import { canDualWield } from "../attack.mjs";
@@ -47,10 +48,10 @@ export function gearRow(item, catalog, ctx = {}) {
     const available = tracked ? compatibleStacks(ctx.items ?? [], info.ammoClass).reduce((n, i) => n + (i.system.current ?? 0), 0) : null;
     const loadedName = s.loadedAmmo?.name ?? (tracked ? standardAmmoName(s.stats) : "");
     weapon = {
-      isWeapon: true, broken: s.broken, jam: s.broken ? "" : (s.jam || ""), jamLabel: s.jam === "major" ? "Major" : "Minor", jamAction: s.jam === "major" ? "Full Action" : "Half Action", condition: s.condition ?? 0, wellMaintained: !!s.wellMaintained, canMaintain: !(info.melee || info.thrown),
+      isWeapon: true, broken: isBroken(item), jam: isBroken(item) ? "" : (s.jam || ""), jamLabel: s.jam === "major" ? "Major" : "Minor", jamAction: s.jam === "major" ? "Full Action" : "Half Action", condition: conditionOf(item), wellMaintained: !!s.wellMaintained, canMaintain: !(info.melee || info.thrown),
       hasRounds: capEditable || (!meleeOnly && info.capMax != null),
       capEditable, rounds: s.rounds, capMax: info.capMax, capType: info.capType,
-      canReload: !meleeOnly && info.capMax != null && !s.broken,
+      canReload: !meleeOnly && info.capMax != null && !isBroken(item),
       reloadDisabled: info.capMax != null && (s.rounds >= info.capMax || (tracked && !available)),
       reloadHint: tracked && !available ? `No ${info.ammoClass} ammo in your Ammo section` : reloadHint(info) + (tracked ? `. Uses ${info.ammoClass} ammo (${available} in stacks)` : ""),
       ammoTracked: tracked, canUnload: tracked && s.rounds > 0, noAmmo: tracked && !available, ammoClass: info.ammoClass,

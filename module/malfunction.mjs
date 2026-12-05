@@ -1,12 +1,10 @@
 import { malfunctionOutcome } from "./attack.mjs";
 import { weaponInfo } from "./gear/weapon.mjs";
 import { resumeAttack } from "./attack-roll.mjs";
+import { BROKEN_AT, REPAIRED_TO } from "./gear/condition.mjs";
 import { esc } from "./util.mjs";
 
-/** A weapon whose Condition would drop to this or lower is broken, and a broken weapon sits at exactly this. */
-export const BROKEN_AT = -3;
-/** Condition a repaired weapon comes back with. */
-export const REPAIRED_TO = -2;
+export { BROKEN_AT, REPAIRED_TO };
 
 const ACTION = { minor: "Half Action", major: "Full Action" };
 export const jamLabel = jam => (jam === "major" ? "Major" : "Minor");
@@ -56,7 +54,7 @@ export async function rollMalfunctionFromMessage(message, button) {
 
   const update = {};
   if (plan.lowered) update["system.condition"] = plan.condition;
-  if (plan.broken) { update["system.broken"] = true; update["system.jam"] = ""; }
+  if (plan.broken) update["system.jam"] = "";
   else if (plan.jam) update["system.jam"] = plan.jam;
   if (Object.keys(update).length) await item.update(update);
 
@@ -91,9 +89,9 @@ export async function resolveJam(actor, item) {
 
 /** Repairs happen outside of combat; this clears Broken and brings Condition to -2. */
 export async function markRepaired(actor, item) {
-  await item.update({ "system.broken": false, "system.jam": "", "system.condition": REPAIRED_TO });
+  await item.update({ "system.jam": "", "system.condition": REPAIRED_TO });
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<p><strong>${esc(actor.name)}</strong> repairs <em>${esc(item.name)}</em>. Condition is now ${REPAIRED_TO}.</p>`
+    content: `<p><strong>${esc(actor.name)}</strong> repaired <em>${esc(item.name)}</em>. Condition is now ${REPAIRED_TO}.</p>`
   });
 }

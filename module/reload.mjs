@@ -1,4 +1,5 @@
 import { weaponInfo } from "./gear/weapon.mjs";
+import { isBroken } from "./gear/condition.mjs";
 import { getCatalog } from "./gear/catalog.mjs";
 import { itemDocsFor } from "./gear/profiles.mjs";
 import { ammoClassesIn, ammoSnapshot, compatibleStacks, pickDefaultStack, sameAmmo, standardAmmoName } from "./ammo.mjs";
@@ -121,7 +122,7 @@ async function returnRounds(actor, name, cls, n, catalog) {
  * (grenades, batteries) just refill, as before.
  */
 export async function reloadWeapon(actor, item) {
-  if (item.system.broken) return ui.notifications.warn(`${item.name} is broken and can't be reloaded until it's repaired.`);
+  if (isBroken(item)) return ui.notifications.warn(`${item.name} is broken and can't be reloaded until it's repaired.`);
   const info = weaponInfo(item, { body: actor.system.attrs.body });
   if (info.capMax == null) return ui.notifications.warn(`${item.name} has no capacity set. Enter a capacity first.`);
   if (info.capMax - info.rounds <= 0) return ui.notifications.info(`${item.name} is already full.`);

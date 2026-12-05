@@ -1,5 +1,6 @@
 import { getCatalog } from "./gear/catalog.mjs";
 import { tagList } from "./gear/display.mjs";
+import { isBroken } from "./gear/condition.mjs";
 import { weaponInfo } from "./gear/weapon.mjs";
 import { computeModifiers, resolveAttack } from "./attack.mjs";
 import { promptAttack } from "./apps/attack-dialog.mjs";
@@ -19,7 +20,7 @@ export const debugOf = actor => ({ malfunction: false, crit: false, ignoreDualLi
 /** opts.dual = { label, hands } when this is one half of a dual wield attack. */
 export async function rollWeaponAttack(actor, item, opts = {}) {
   const sys = actor.system, d = sys.derived;
-  if (item.system.broken) { ui.notifications.warn(`${item.name} is broken and must be repaired before it can fire.`); return false; }
+  if (isBroken(item)) { ui.notifications.warn(`${item.name} is broken and must be repaired before it can fire.`); return false; }
   if (item.system.jam) { ui.notifications.warn(`${item.name} is jammed. Resolve the ${item.system.jam} malfunction first.`); return false; }
   if ((item.system.reloadProgress ?? 0) > 0) { ui.notifications.warn(`${item.name} is mid-reload. Finish reloading before firing.`); return false; }
   const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
@@ -127,7 +128,7 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
 }
 
 function buildCard({ item, info, mods, o, res, tags, left, target, resumed = false }) {
-  const type = (o.mode === "thrown" ? "Thrown attack" : o.attackType === "full" ? "Full attack" : "Quick attack") + (o.dualLabel ? ` · dual wield ${o.dualLabel}` : "");
+  const type = (o.attackType === "full" ? "Full attack" : "Quick attack") + (o.dualLabel ? ` · dual wield ${o.dualLabel}` : "");
   const modeTag = mods.mode === "adv" ? " · advantage" : mods.mode === "dis" ? " · disadvantage" : "";
   const parts = mods.parts.map(p => `${esc(p.label)} ${fmt(p.value)}`).join(", ");
   let html = `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>${type}${o.aim === "acc" ? ", aimed" : o.aim === "dmg" ? ", aimed (damage)" : ""}</span></header>`;
