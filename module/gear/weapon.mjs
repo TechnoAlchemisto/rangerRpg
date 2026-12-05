@@ -90,7 +90,8 @@ export function weaponInfo(item, { body = 0, powered = false } = {}) {
     flame: tags.has("flame"), shallow: tags.has("shallow"), rupture: tv("rupture"),
     reloadProgress: item.system.reloadProgress ?? 0,
     powered, twoHanded: tags.has("twohanded"),
-    unwieldy: Math.max(0, tv("unwieldy") - (powered ? 4 : 0)), // Powered: Unwieldy -4 unreliable: tv("unreliable"), reliable: tv("reliable"),
+    unwieldy: Math.max(0, tv("unwieldy") - (powered ? 4 : 0)), // Powered: Unwieldy -4
+    unreliable: tv("unreliable"), reliable: tv("reliable"),
     critX: tv("crit") || 20, multishot: tv("multishot") || 1,
     capMax: item.system.capacityMax != null ? item.system.capacityMax + (fitted?.capDelta ?? 0) : cap?.max ?? null, capType: cap?.type ?? "",
     rounds: item.system.rounds ?? 0, condition: item.system.condition ?? 0

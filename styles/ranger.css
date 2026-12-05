@@ -358,3 +358,12 @@
 .ranger-sheet .powered-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 14px; }
 .ranger-attack .weapon-title { margin: 0 0 6px; font-size: 19px; line-height: 1.2; border: 0; color: var(--ink); }
 .ranger-attack .weapon-title small { font-size: 12px; font-weight: 400; color: var(--ink-soft); margin-left: 6px; }
+
+/* Malfunctions: jammed and broken weapons */
+.ranger-sheet tr.jammed td, .ranger-sheet tr.broken-row td { background: #f0d3cc !important; }
+.ranger-sheet tr.jammed, .ranger-sheet tr.broken-row { outline: 2px solid var(--alert); outline-offset: -2px; }
+.ranger-sheet .status-line { color: var(--alert); font-weight: 700; font-size: 12px; margin-top: 2px; }
+.ranger-sheet .chip.cond { background: var(--paper-2); color: var(--ink); border: 1px solid var(--line); }
+.ranger-sheet button.resolve-jam { background: var(--alert); border-color: var(--alert); color: #fff; font-weight: 700; }
+.ranger-attack-card .malfunction-row { margin-top: 6px; }
+.ranger-attack-card .malfunction-row button { font-weight: 700; }

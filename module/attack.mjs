@@ -77,7 +77,7 @@ export function computeModifiers(info, actor, o) {
   };
 }
 
-/** Malfunction table: roll 1d8 + condition + reliable. */
+/** Malfunction table: roll 1d8 + weapon Condition + Reliable. */
 export function malfunctionOutcome(total) {
   if (total >= 8) return "none";
   if (total >= 4) return "minor";
@@ -87,26 +87,29 @@ export function malfunctionOutcome(total) {
 
 /**
  * Resolve a whole attack. Dice are injected: rollNat(mode) -> natural d20, rollDamage(formula, opts) -> { total, detail },
- * rollMalfunction(info) -> total, rollDrift() -> { direction, spaces }. All may be async.
+ * rollDrift() -> { direction, spaces }. All may be async.
+ *
+ * A natural roll at or under the jam threshold does not roll the malfunction table here: the player does that
+ * with a button on the card (they may prefer to spend Luck instead). The result is `res.malfunction = { pending: true, ... }`
+ * and the attack stops. If the table then says "no malfunction", the attack is run again with `resume = { nats }`,
+ * which reuses the same natural rolls and skips the jam check.
  */
-export async function resolveAttack({ info, mods, o, rollNat, rollDamage, rollMalfunction, rollDrift }) {
+export async function resolveAttack({ info, mods, o, rollNat, rollDamage, rollDrift, resume = null }) {
   const res = { ammoSpent: mods.ammoSpent, slots: [], malfunction: null, dud: false, autoMiss: mods.autoMiss, drift: null, crit: false };
   if (mods.autoMiss) return res;
 
   const adjacent = o.stealth === "adjacent"; // stealth attack from adjacent: automatic hit and crit
   const nats = [];
-  for (let i = 0; i < mods.multishot; i++) nats.push(adjacent ? null : await rollNat(mods.mode));
+  for (let i = 0; i < mods.multishot; i++) nats.push(resume ? resume.nats[i] : adjacent ? null : await rollNat(mods.mode));
 
-  if (!adjacent) {
+  if (!adjacent && !resume) {
     const lowest = Math.min(...nats);
     if (mods.kindRanged) {
       const shotsFired = mods.pulls * mods.multishot;
       const threshold = (info.unreliable || 1) + (shotsFired >= 3 ? 1 : 0);
       if (lowest <= threshold) {
-        const total = await rollMalfunction(info);
-        const outcome = malfunctionOutcome(total);
-        res.malfunction = { nat: lowest, threshold, total, outcome };
-        if (outcome !== "none") return res; // "none" means it did not actually jam: the attack goes ahead
+        res.malfunction = { pending: true, nat: lowest, threshold, nats, bonus: (info.condition ?? 0) + (info.reliable ?? 0) };
+        return res; // the attack waits for the malfunction roll
       }
     } else if (o.mode === "thrown" && info.unreliable && lowest <= info.unreliable) {
       res.dud = true;
