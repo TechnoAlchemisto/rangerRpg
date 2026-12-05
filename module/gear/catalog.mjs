@@ -11,10 +11,13 @@ const tagKey = n =>
 export class Catalog {
   constructor(data) {
     this.tables = data.tables ?? [];
+    this._names = (data.tags ?? []).map(t => t.name);
     this._tags = new Map((data.tags ?? []).map(t => [tagKey(t.name), t.effect]));
   }
   table(key) { return this.tables.find(t => t.key === key); }
   findItem(id) { return this.table(String(id).split(":")[0])?.items.find(i => i.id === id); }
+  /** Every tag name the rules define, for suggestions (e.g. "Crit X"). */
+  tagNames() { return [...this._names]; }
   /** Rules text for a tag such as "Crit 18" or "Unreliable 2". Empty string if unknown. */
   tagEffect(name) { return this._tags.get(tagKey(name)) ?? ""; }
 }
