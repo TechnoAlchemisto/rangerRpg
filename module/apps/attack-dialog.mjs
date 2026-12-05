@@ -34,10 +34,11 @@ export async function promptAttack(info, ctx) {
     <h3 class="weapon-title">${esc(info.name)}${ctx.preset?.label ? ` <small>${esc(ctx.preset.label)}</small>` : ""}</h3>
     <div class="wstats">${stat}${info.capMax != null ? `<span><em>Loaded</em> ${info.rounds} / ${info.capMax}</span>` : ""}</div>
     ${ctx.targetName ? `<p class="hint">Target: <strong>${esc(ctx.targetName)}</strong></p>` : ""}
-    <label data-for="multi-mode" ${info.modes.length > 1 ? "" : "hidden"}>Attack as
+    ${info.modes.length > 1
+      ? `<label data-for="multi-mode">Attack as
       <select name="mode">${info.modes.map(m => `<option value="${m}">${MODE_LABEL[m]}</option>`).join("")}</select>
-    </label>
-    ${info.modes.length > 1 ? "" : `<input type="hidden" name="mode" value="${info.modes[0]}">`}
+    </label>`
+      : `<input type="hidden" name="mode" value="${info.modes[0]}">`}
     <label>Skill <select name="skill"></select></label>
 
     <div class="seg" role="group" aria-label="Attack type">
