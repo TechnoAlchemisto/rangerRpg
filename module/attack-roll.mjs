@@ -127,7 +127,7 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
 }
 
 function buildCard({ item, info, mods, o, res, tags, left, target, resumed = false }) {
-  const type = (o.attackType === "full" ? "Full attack" : "Quick attack") + (o.dualLabel ? ` · dual wield ${o.dualLabel}` : "");
+  const type = (o.mode === "thrown" ? "Thrown attack" : o.attackType === "full" ? "Full attack" : "Quick attack") + (o.dualLabel ? ` · dual wield ${o.dualLabel}` : "");
   const modeTag = mods.mode === "adv" ? " · advantage" : mods.mode === "dis" ? " · disadvantage" : "";
   const parts = mods.parts.map(p => `${esc(p.label)} ${fmt(p.value)}`).join(", ");
   let html = `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>${type}${o.aim === "acc" ? ", aimed" : o.aim === "dmg" ? ", aimed (damage)" : ""}</span></header>`;
@@ -136,6 +136,7 @@ function buildCard({ item, info, mods, o, res, tags, left, target, resumed = fal
   if (info.ammo?.changes) html += `<p class="ammo-line">Ammo: <strong>${esc(info.ammo.name)}</strong></p>`;
 
   if (res.autoMiss) html += `<p class="banner miss">Automatic miss: ${esc(res.autoMiss)}.</p>`;
+  if (res.autoMiss && res.drift) html += `<p class="banner miss">It drifts ${res.drift.spaces} space${res.drift.spaces === 1 ? "" : "s"} ${res.drift.direction === 1 ? "past the target" : "short of the target"}, then explodes.</p>`;
   if (res.dud) html += `<p class="banner miss">Dud: it malfunctioned and does not explode.</p>`;
   if (resumed) html += `<p class="banner note">No malfunction: the attack goes ahead.</p>`;
   if (res.malfunction?.pending) {

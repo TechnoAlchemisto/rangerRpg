@@ -3,8 +3,10 @@ import { weaponInfo } from "./gear/weapon.mjs";
 import { resumeAttack } from "./attack-roll.mjs";
 import { esc } from "./util.mjs";
 
-/** A weapon whose Condition would drop to this or lower is broken. */
+/** A weapon whose Condition would drop to this or lower is broken, and a broken weapon sits at exactly this. */
 export const BROKEN_AT = -3;
+/** Condition a repaired weapon comes back with. */
+export const REPAIRED_TO = -2;
 
 const ACTION = { minor: "Half Action", major: "Full Action" };
 export const jamLabel = jam => (jam === "major" ? "Major" : "Minor");
@@ -20,9 +22,9 @@ export const jamLabel = jam => (jam === "major" ? "Major" : "Minor");
 export function planMalfunction({ total, condition }) {
   const outcome = malfunctionOutcome(total);
   if (outcome === "none") return { outcome, condition, jam: "", broken: false, lowered: false };
-  if (outcome === "broken") return { outcome, condition, jam: "", broken: true, brokenBy: "roll", lowered: false };
+  if (outcome === "broken") return { outcome, condition: BROKEN_AT, jam: "", broken: true, brokenBy: "roll", lowered: condition !== BROKEN_AT };
   const next = condition - 1;
-  if (next <= BROKEN_AT) return { outcome, condition: next, jam: "", broken: true, brokenBy: "condition", lowered: true };
+  if (next <= BROKEN_AT) return { outcome, condition: BROKEN_AT, jam: "", broken: true, brokenBy: "condition", lowered: true };
   return { outcome, condition: next, jam: outcome, broken: false, lowered: true };
 }
 
@@ -44,7 +46,13 @@ export async function rollMalfunctionFromMessage(message, button) {
   const info = weaponInfo(item, { body: actor.system.attrs.body, powered: !!actor.system.powered });
   const bonus = info.condition + info.reliable;
   const roll = await new Roll(`1d8 ${bonus < 0 ? "-" : "+"} ${Math.abs(bonus)}`).evaluate();
-  const plan = planMalfunction({ total: roll.total, condition: info.condition });
+  let plan = planMalfunction({ total: roll.total, condition: info.condition });
+  // Well Maintained negates one malfunction, then wears off
+  const negated = plan.outcome !== "none" && !!item.system.wellMaintained;
+  if (negated) {
+    await item.update({ "system.wellMaintained": false });
+    plan = planMalfunction({ total: 99, condition: info.condition });
+  }
 
   const update = {};
   if (plan.lowered) update["system.condition"] = plan.condition;
@@ -54,8 +62,9 @@ export async function rollMalfunctionFromMessage(message, button) {
 
   const parts = [`1d8 ${signed(info.condition)} Condition${info.reliable ? ` ${signed(info.reliable)} Reliable` : ""}`];
   let text;
-  if (plan.outcome === "none") text = "No malfunction (8+). The attack goes ahead.";
-  else if (plan.outcome === "broken") text = `<strong>Broken.</strong> The roll is 0 or less, so the weapon can't be used again until it is repaired outside of combat.`;
+  if (negated) text = `<strong>Well Maintained:</strong> the malfunction is negated and the attack goes ahead. The weapon is no longer Well Maintained.`;
+  else if (plan.outcome === "none") text = "No malfunction (8+). The attack goes ahead.";
+  else if (plan.outcome === "broken") text = `<strong>Broken.</strong> The roll is 0 or less, so the weapon can't be used again until it is repaired outside of combat. Condition is now ${plan.condition}.`;
   else {
     const what = plan.outcome === "minor" ? `Minor malfunction: spend a Half Action to clear it before firing again.` : `Major malfunction: spend a Full Action to clear it before firing again.`;
     text = `<strong>${esc(what)}</strong> All the ammo intended for this attack is lost. Condition lowered from ${info.condition} to ${plan.condition}.`;
@@ -66,7 +75,7 @@ export async function rollMalfunctionFromMessage(message, button) {
     content: `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>Malfunction roll</span></header><p class="tohit">${esc(parts.join(" "))} = <strong>${roll.total}</strong></p><p class="banner ${plan.outcome === "none" ? "note" : "bad"}">${text}</p></div>`,
     rolls: [roll]
   });
-  if (plan.outcome === "none") await resumeAttack(actor, item, { ...p, rolled: true });
+  if (plan.outcome === "none" || negated) await resumeAttack(actor, item, { ...p, rolled: true });
 }
 
 /** "Resolve Minor / Major Malfunction" on a jammed weapon's row: say what it cost and clear the jam. */
@@ -80,11 +89,11 @@ export async function resolveJam(actor, item) {
   });
 }
 
-/** Repairs happen outside of combat; this clears Broken and resets Condition. */
+/** Repairs happen outside of combat; this clears Broken and brings Condition to -2. */
 export async function markRepaired(actor, item) {
-  await item.update({ "system.broken": false, "system.jam": "", "system.condition": 0 });
+  await item.update({ "system.broken": false, "system.jam": "", "system.condition": REPAIRED_TO });
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    content: `<p><strong>${esc(actor.name)}</strong> repairs <em>${esc(item.name)}</em>. Condition is back to 0.</p>`
+    content: `<p><strong>${esc(actor.name)}</strong> repairs <em>${esc(item.name)}</em>. Condition is now ${REPAIRED_TO}.</p>`
   });
 }
