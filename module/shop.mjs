@@ -2,6 +2,8 @@ import { applyEntries, groupOf, makeEntry, marketPrice, money, planPayment, purc
 import { weaponInfo } from "./gear/weapon.mjs";
 import { unequipForDelete } from "./equip.mjs";
 import { esc } from "./util.mjs";
+import { profileGroup } from "./gear/profiles.mjs";
+import { attachmentCost, toNum } from "./attachments.mjs";
 
 const Dlg = () => foundry.applications.api.DialogV2;
 const asNum = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -206,5 +208,39 @@ export async function deleteEntry(actor, id) {
   const upd = { "system.ledger": actor.system.ledger.filter(x => x.id !== id) };
   if (how === "undo") upd["system.cash"] = round2(actor.system.cash - e.amount);
   await actor.update(upd);
+  return true;
+}
+
+/* ---------- selling attachments ---------- */
+
+/** Sell some of the attachments fitted to a weapon: pick which, set each price (default: its listed cost). */
+export async function sellAttachments(actor, item) {
+  const group = profileGroup([...actor.items], item), first = group[0];
+  const list = first.system.attachments ?? [];
+  if (!list.length) return ui.notifications.warn("No attachments are fitted to that weapon.") && false;
+  const rarity = first.system.rarity ?? toNum(first.system.stats?.Rarity);
+  const rows = list.map(a => ({ a, price: round2(attachmentCost(a, rarity) ?? 0) }));
+  const r = await Dlg().wait({
+    window: { title: `Sell attachments: ${first.name}` }, classes: ["ranger-roll"], position: { width: 460 }, rejectClose: false,
+    content: `<div class="roll-form buy-form">
+      ${rows.map(({ a, price }) => `<div class="sell-att"><label class="check"><input type="checkbox" name="sel_${esc(a.uid)}" checked> ${esc(a.name)}</label>
+        <label>$<input type="number" name="price_${esc(a.uid)}" value="${price}" min="0" step="any"></label></div>`).join("")}
+      <p class="hint">Listed prices filled in. Untick any you want to keep and change a price for what you actually got.</p>
+    </div>`,
+    buttons: [
+      { action: "sell", label: "Sell", icon: "fa-solid fa-coins", default: true, callback: (ev, b) => { const f = b.form.elements; return rows.filter(({ a }) => f[`sel_${a.uid}`].checked).map(({ a }) => ({ a, price: Math.max(0, round2(f[`price_${a.uid}`].value)) })); } },
+      { action: "cancel", label: "Cancel", callback: () => null }
+    ]
+  });
+  if (!r || !r.length) return false;
+  const gone = new Set(r.map(x => x.a.uid)), left = list.filter(a => !gone.has(a.uid));
+  await actor.updateEmbeddedDocuments("Item", group.map(i => ({ _id: i.id, "system.attachments": left })));
+  // taking off a magazine upgrade can leave the weapon holding more than it can carry
+  const clamp = [];
+  for (const i of group) { const max = weaponInfo(i).capMax; if (max != null && i.system.rounds > max) clamp.push({ _id: i.id, "system.rounds": max }); }
+  if (clamp.length) { await actor.updateEmbeddedDocuments("Item", clamp); ui.notifications.warn("The weapon holds fewer rounds without that attachment. The extra rounds are gone from the magazine."); }
+  const total = round2(r.reduce((n, x) => n + x.price, 0));
+  await postEntry(actor, makeEntry({ amount: total, kind: "sale", label: `Sold attachments: ${r.map(x => x.a.name).join(", ")}`, note: `from ${first.name}`, group: "Attachments" }));
+  ui.notifications.info(`Sold ${r.length} attachment${r.length === 1 ? "" : "s"} for ${money(total)}.`);
   return true;
 }
