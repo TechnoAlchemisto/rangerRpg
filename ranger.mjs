@@ -22,6 +22,12 @@ Hooks.once("init", () => {
     scope: "world", config: false, type: Object, default: { list: [] }
   });
 
+  // Per player: thrown grenades are deleted from the inventory automatically instead of being flagged as used.
+  game.settings.register("ranger", "autoDeleteGrenades", {
+    name: "Always delete used grenades", hint: "After you throw a grenade, remove it from your inventory automatically instead of marking it Used.",
+    scope: "client", config: true, type: Boolean, default: false
+  });
+
   // Remembers the library's rarity filter on this browser (-1 = any).
   game.settings.register("ranger", "maxRarity", { scope: "client", config: false, type: Number, default: -1 });
 

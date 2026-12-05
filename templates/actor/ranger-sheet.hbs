@@ -210,6 +210,7 @@
               <td>
                 <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
                 <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
+                {{#if used}}<button type="button" class="chip used" data-action="usedGrenade" data-tooltip="Thrown. Click to remove it from your inventory or clear this flag.">Used</button>{{/if}}
                 {{#if jam}}<div class="status-line">⚠ {{jamLabel}} malfunction: jammed</div>{{/if}}
                 {{#if broken}}<div class="status-line">⚠ Broken (needs repair)</div>{{/if}}
                 {{#if canMaintain}}<label class="dual-check" data-tooltip="Downtime upgrade: negates one malfunction, then wears off"><input type="checkbox" data-item-field="system.wellMaintained" {{checked wellMaintained}}> Well maintained</label>{{/if}}
