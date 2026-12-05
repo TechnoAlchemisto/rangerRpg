@@ -340,3 +340,6 @@ export function fitList(catalogItems, stats, base, attachments) {
     return { id: item.id, item, already, issues, ok: !already && !issues.some(i => i.level === "bad") };
   });
 }
+
+/** A gear item that is really an attachment (taken off a weapon, or bought and not fitted yet). */
+export const isLooseAttachment = item => item?.type === "gear" && (item.system?.tableKey === "attachments" || String(item.system?.ref ?? "").startsWith("attachments:"));

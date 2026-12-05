@@ -250,6 +250,7 @@
                 {{else}}{{#if broken}}
                 <button type="button" data-action="markRepaired" data-tooltip="Repairs are done outside of combat. Brings Condition to -2.">Repair</button>
                 {{else}}
+                {{#if canFitAttachment}}<button type="button" class="primary" data-action="fitLoose" data-tooltip="Fit this attachment to a weapon that can take it">Fit to weapon</button>{{/if}}
                 {{#if canEquip}}<button type="button" class="equip{{#if equipped}} primary on{{/if}}" data-action="toggleEquip" aria-pressed="{{#if equipped}}true{{else}}false{{/if}}" data-tooltip="{{#if equipped}}Worn: its numbers are on the overview. Click to take it off.{{else}}Wear this: fills Armor HP / Shield HP, Armor rating, Resist and Suit on the overview.{{/if}}">{{#if equipped}}✔ Equipped{{else}}Equip{{/if}}</button>{{/if}}
                 {{#if dual.ready}}<button type="button" class="primary dual" data-action="dualAttack" data-tooltip="Full attack with both dual wielded weapons">Dual Wield Attack</button>{{/if}}
                 {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{else}}{{#if depleted}}disabled data-tooltip="Depleted: set the quantity above 0"{{else}}{{#if reloading}}disabled data-tooltip="Mid-reload"{{/if}}{{/if}}{{/if}}>Attack</button>{{/if}}
