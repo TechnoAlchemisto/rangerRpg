@@ -17,6 +17,16 @@ export async function setDualWield(actor, item, on) {
     ui.notifications.warn(`Only two weapons can be dual wielded at a time. Untick ${others.map(i => i.name).join(" or ")} first.`);
     return false;
   }
+  // A ranged weapon that isn't a sidearm is awkward in one hand: make the player confirm
+  if (!info.sidearm && !info.melee) {
+    const go = await foundry.applications.api.DialogV2.confirm({
+      window: { title: "Dual wield" },
+      content: "<p>This weapon is not a sidearm, and has severe penalties for being used with one hand.</p>",
+      yes: { label: "Dual wield anyway" }, no: { label: "Cancel" },
+      rejectClose: false
+    });
+    if (!go) return false;
+  }
   await item.update({ "system.dualWield": true });
   return true;
 }
