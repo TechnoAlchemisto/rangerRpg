@@ -1,6 +1,8 @@
 import { weaponInfo } from "./weapon.mjs";
 import { reloadHint } from "../reload.mjs";
 import { compatibleStacks, standardAmmoName } from "../ammo.mjs";
+import { attachmentCost, attachmentLoad, attachmentRarity, baseName, checkFitted, codeOf, describeEffect, parseEffect, toNum, weaponFacts } from "../attachments.mjs";
+import { profileGroup } from "./profiles.mjs";
 
 /** Turns Items into plain rows for the sheet templates. */
 
@@ -31,11 +33,13 @@ export function descOf(stats, fallback = "") {
 /** ctx: { ammoClasses: Set of ammo classes the catalog has, items: the actor's Items } so weapons can see their ammo stacks. */
 export function gearRow(item, catalog, ctx = {}) {
   const s = item.system;
-  const stats = statRows(s.stats), tags = tagList(s.stats, catalog), desc = descOf(s.stats, s.description);
+  let stats = statRows(s.stats), tags = tagList(s.stats, catalog);
+  const desc = descOf(s.stats, s.description);
   const p = s.profile;
   let weapon = {};
   if (item.type === "weapon") {
     const info = weaponInfo(item);
+    if (info.attachments.count) { stats = statRows(info.stats); tags = tagList(info.stats, catalog); } // show the weapon as fitted
     const meleeOnly = info.melee && !info.thrown;
     const capEditable = !s.ref && !meleeOnly;
     const tracked = !!(info.ammoClass && ctx.ammoClasses?.has(info.ammoClass));
@@ -57,6 +61,7 @@ export function gearRow(item, catalog, ctx = {}) {
   }
   return {
     ...weapon,
+    ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items) } : {}),
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,
     isSub: !!p && p.index > 0,
@@ -76,5 +81,30 @@ export function ammoRow(item, catalog) {
     id: item.id, name: item.name, container: s.container, perRound: s.perRound, current: s.current, max: s.max,
     loaded: s.loaded, load: money2(s.perRound * s.current), cost: s.cost, bought: s.bought,
     mods, tags, desc, standard: !mods.length && !tags.length, hasDetail: true
+  };
+}
+
+/** The fitted attachments of a weapon, as rows for the sheet: bracket codes, a chip per attachment, any problems. */
+export function attachmentRows(item, items = []) {
+  const s = item.system;
+  const list = s.attachments ?? [];
+  const first = profileGroup(items.length ? items : [item], item)[0] ?? item;
+  const base = { load: first.system.load, rarity: first.system.rarity ?? toNum(first.system.stats?.Rarity), tableKey: first.system.tableKey };
+  const issues = list.length ? checkFitted(s.stats ?? {}, base, list) : {};
+  const facts = weaponFacts(s.stats ?? {}, base);
+  const rows = list.map(a => {
+    const effect = String(Object.entries(a.stats ?? {}).find(([k]) => /^effect/i.test(k))?.[1] ?? "");
+    const problems = (issues[a.uid] ?? []).map(i => ({ ...i, icon: i.level === "bad" ? "✗" : "⚠" }));
+    return {
+      uid: a.uid, name: a.name, code: codeOf(a.name) || baseName(a.name).slice(0, 2).toUpperCase(),
+      ld: attachmentLoad(a), rarity: attachmentRarity(a, base.rarity), cost: attachmentCost(a, base.rarity), bought: !!a.bought,
+      effect, changes: describeEffect(parseEffect(a, facts)),
+      problems, bad: problems.some(i => i.level === "bad"), manual: problems.some(i => i.level === "manual")
+    };
+  });
+  const codes = rows.map(r => r.code);
+  return {
+    rows, count: rows.length, label: codes.length ? `[${codes.join(", ")}]` : "",
+    warn: rows.some(r => r.bad) ? "bad" : rows.some(r => r.manual) ? "manual" : ""
   };
 }

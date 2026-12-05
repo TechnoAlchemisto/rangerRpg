@@ -20,7 +20,7 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       stats: new ObjectField({ initial: {} }),
       /** Set when a weapon has several fire modes: { group, index, count }. */
       profile: new ObjectField({ required: false, nullable: true, initial: null }),
-      /** Reserved for weapon attachments (next slice). */
+      /** Fitted attachments: [{ uid, ref, name, section, stats, bought }]. Shared by all profiles of a weapon. */
       attachments: new ArrayField(new ObjectField(), { initial: [] }),
       // weapons: rounds currently loaded, capacity override (custom weapons), upkeep
       rounds: num(0, { integer: true, min: 0 }),
