@@ -1,6 +1,7 @@
 import { getCatalog } from "../gear/catalog.mjs";
 import { LIBRARY_KINDS, itemDocsFor, multiModeIds } from "../gear/profiles.mjs";
 import { tagList } from "../gear/display.mjs";
+import { classOfName, weaponAmmoClass } from "../ammo.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -26,6 +27,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     this.actor = actor;
     this.kind = kind;
     this.tableKey = LIBRARY_KINDS[kind].tables[0];
+    this.prioritize = true; // ammo for weapons the character owns goes first
   }
 
   async _prepareContext(options) {
@@ -45,12 +47,15 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       return item.section ? [item.section] : [];
     };
     const both = multiModeIds(table.items);
+    const isAmmo = table.key === "ammo";
+    const ownedClasses = new Set(this.actor.items.filter(i => i.type === "weapon").map(i => weaponAmmoClass(i.system.stats)).filter(Boolean));
     const sections = new Set();
     const rows = table.items.map(item => {
       const secs = sectionsOf(item);
       secs.forEach(s => sections.add(s));
       return {
         id: item.id,
+        owned: isAmmo && ownedClasses.has(classOfName(item.name)),
         text: Object.values(item.fields).join(" ").toLowerCase(),
         sections: secs.join("|"),
         rarity: item.rarity ?? "",
@@ -63,6 +68,8 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         })
       };
     });
+    // Stable sort: owned-weapon ammo first, everything else keeps catalog order
+    if (isAmmo && this.prioritize) rows.sort((a, b) => Number(b.owned) - Number(a.owned));
     const maxRarity = game.settings.get("ranger", "maxRarity");
     const rarities = [...new Set(table.items.map(i => i.rarity).filter(r => Number.isInteger(r)))].sort((a, b) => a - b);
     return Object.assign(context, {
@@ -73,7 +80,8 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       showSections: sections.size > 1,
       rarities: rarities.map(r => ({ value: r, selected: r === maxRarity })),
       anyRarity: maxRarity < 0,
-      total: rows.length
+      total: rows.length,
+      isAmmo, prioritize: this.prioritize, ownedCount: rows.filter(r => r.owned).length
     });
   }
 
@@ -108,6 +116,10 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       game.settings.set("ranger", "maxRarity", rarity.value === "" ? -1 : Number(rarity.value));
       apply();
     });
+    root.querySelector("[data-role=prioritize]")?.addEventListener("change", ev => {
+      this.prioritize = ev.currentTarget.checked;
+      this.render();
+    });
     root.querySelector("[data-role=table]")?.addEventListener("change", ev => {
       this.tableKey = ev.currentTarget.value;
       this.render();
@@ -122,7 +134,32 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     const item = catalog.findItem(id);
     if (!table || !item) return;
     const docs = itemDocsFor(table, item);
+    if (table.key === "ammo") return this.#addAmmo(item, docs[0]);
     await this.actor.createEmbeddedDocuments("Item", docs);
     ui.notifications.info(`Added ${docs.length > 1 ? `${item.name} (${docs.length} profiles)` : item.name} to ${this.actor.name}.`);
+  }
+
+  /** Ammo comes as a stack, so ask how many rounds to start with. Adding more of a stack you already have tops it up. */
+  async #addAmmo(item, doc) {
+    const amount = await foundry.applications.api.DialogV2.wait({
+      window: { title: `Add ammo: ${item.name}` },
+      classes: ["ranger-roll"],
+      position: { width: 380 },
+      content: `<label class="grow">Rounds to add<input type="number" name="rounds" value="20" min="0" step="1" autofocus></label>`,
+      rejectClose: false,
+      buttons: [
+        { action: "add", label: "Add", icon: "fa-solid fa-plus", default: true,
+          callback: (ev, button) => Math.max(0, Math.trunc(Number(button.form.elements.rounds.value)) || 0) },
+        { action: "cancel", label: "Cancel", callback: () => null }
+      ]
+    });
+    if (amount === null || amount === undefined) return;
+    const existing = this.actor.items.find(i => i.type === "ammo" && i.system.ref === item.id);
+    if (existing) {
+      await existing.update({ "system.current": (existing.system.current ?? 0) + amount });
+      return ui.notifications.info(`Added ${amount} rounds to your ${item.name} stack (now ${(existing.system.current ?? 0)}).`);
+    }
+    await this.actor.createEmbeddedDocuments("Item", [{ ...doc, system: { ...doc.system, current: amount } }]);
+    ui.notifications.info(`Added ${amount} rounds of ${item.name} to ${this.actor.name}.`);
   }
 }

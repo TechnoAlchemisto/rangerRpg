@@ -167,7 +167,7 @@ export async function reloadWeapon(actor, item) {
 
   const what = stack ? ` of ${esc(stack.name)}` : "";
   const text = plan.complete
-    ? `reloads <em>${esc(item.name)}</em>${plan.need ? ` (Long Reload ${plan.need} complete)` : ""}: +${plan.added} round${plan.added === 1 ? "" : "s"}${what}, now ${plan.rounds} / ${info.capMax}.${switching ? ` The ${info.rounds} round${info.rounds === 1 ? "" : "s"} of ${esc(loadedName)} went back to the stack.` : ""}${stack ? ` ${stackLeft} left in the stack.` : ""}`
+    ? `reloads <em>${esc(item.name)}</em>${plan.need ? ` (Long Reload ${plan.need} complete)` : ""}: +${plan.added} round${plan.added === 1 ? "" : "s"}${what}, now ${plan.rounds} / ${info.capMax}.${switching ? ` The ${info.rounds} round${info.rounds === 1 ? "" : "s"} of ${esc(loadedName)} went back to the stack.` : ""}${stack ? `<br>${stackLeft} left in the stack.` : ""}`
     : `works on reloading <em>${esc(item.name)}</em>: ${plan.progress} of ${plan.need} Reload actions done.`;
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${esc(actor.name)}</strong> ${text}</p>` });
 }

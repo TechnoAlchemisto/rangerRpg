@@ -122,6 +122,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     ].map(b => ({
       ...b,
       pct: pct(b.value, b.max),
+      armorFields: b.cls === "armor",
       // Wounds are counted one at a time, so they show as chunks rather than a smooth bar.
       chunks: b.cls === "wounds" ? Array.from({ length: Math.max(0, Math.min(40, Math.trunc(b.max) || 0)) }, (_, i) => ({ on: i < b.value })) : null
     }));

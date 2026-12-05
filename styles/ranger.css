@@ -340,3 +340,6 @@
 .ranger-attachments .fitstat.already { color: var(--ink-soft); }
 .ranger-attachments .warn-note { color: var(--alert); font-weight: 600; }
 .ranger-attachments table.fitted td { vertical-align: top; }
+
+.ranger-sheet .armor-fields { margin: 2px 0 10px; }
+.ranger-library .owned-tag { font-size: 11px; text-align: center; color: var(--pine); font-weight: 600; }
