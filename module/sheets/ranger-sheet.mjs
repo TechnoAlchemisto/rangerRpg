@@ -9,10 +9,9 @@ import { AttachmentPicker } from "../apps/attachments.mjs";
 import { promptDebug } from "../apps/debug-dialog.mjs";
 import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
-import { resolveUsedGrenade } from "../grenade.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
-import { weaponInfo } from "../gear/weapon.mjs";
+import { weaponCount, weaponInfo } from "../gear/weapon.mjs";
 import { rollWeaponAttack } from "../attack-roll.mjs";
 import { reloadWeapon, cancelReload, unloadWeapon } from "../reload.mjs";
 import { ammoClassesIn } from "../ammo.mjs";
@@ -67,7 +66,6 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openAttachments: RangerSheet.#onOpenAttachments,
       dualAttack: RangerSheet.#onDualAttack,
       resolveJam: RangerSheet.#onResolveJam,
-      usedGrenade: RangerSheet.#onUsedGrenade,
       markRepaired: RangerSheet.#onMarkRepaired,
       openDebug: RangerSheet.#onOpenDebug,
       addCustom: RangerSheet.#onAddCustom,
@@ -117,8 +115,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       invTab = {
         ...gearTab,
         rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] })),
-        load: items.reduce((n, i) => n + (gearTab.showQty ? i.system.qty : 1) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0),
-        spent: money(items.reduce((n, i) => n + (i.system.bought ? (gearTab.showQty ? i.system.qty : 1) * i.system.cost : 0) + (i.type === "weapon" ? attachmentTotals(i.system).cost : 0), 0))
+        load: items.reduce((n, i) => n + (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0),
+        spent: money(items.reduce((n, i) => n + (i.system.bought ? (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.cost : 0) + (i.type === "weapon" ? attachmentTotals(i.system).cost : 0), 0))
       };
     }
     const ammoItems = this._tab === "weapons" ? this.document.items.filter(i => i.type === "ammo") : [];
@@ -312,11 +310,6 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onResolveJam(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (item) await resolveJam(this.document, item);
-  }
-
-  static async #onUsedGrenade(event, target) {
-    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
-    if (item) await resolveUsedGrenade(this.document, item);
   }
 
   static async #onMarkRepaired(event, target) {

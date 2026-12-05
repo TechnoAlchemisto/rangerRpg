@@ -1,6 +1,7 @@
 import { RANGER } from "../config.mjs";
 import { deriveStats, weaponSkillValue } from "../rules.mjs";
 import { attachmentTotals } from "../attachments.mjs";
+import { weaponCount } from "../gear/weapon.mjs";
 
 const { SchemaField, NumberField, StringField, BooleanField } = foundry.data.fields;
 const int = (initial = 0, extra = {}) => new NumberField({ required: true, nullable: false, integer: true, initial, ...extra });
@@ -64,7 +65,7 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
         ammoLoad += (s.perRound ?? 0) * (s.current ?? 0);
         if (s.bought) spent += (s.cost ?? 0) * (s.current ?? 0);
       } else {
-        const qty = ["weapon", "armor", "shield"].includes(item.type) ? 1 : (s.qty ?? 1);
+        const qty = item.type === "weapon" ? weaponCount(item) : ["armor", "shield"].includes(item.type) ? 1 : (s.qty ?? 1);
         gearLoad += qty * (s.load ?? 0);
         if (s.bought) spent += qty * (s.cost ?? 0);
         if (item.type === "weapon") { const a = attachmentTotals(s); gearLoad += a.load; spent += a.cost; }
