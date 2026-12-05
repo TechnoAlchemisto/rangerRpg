@@ -5,6 +5,7 @@ import { RangerSheet } from "./module/sheets/ranger-sheet.mjs";
 import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
+import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
 
 Hooks.once("init", () => {
   console.log("RANGER | Initializing system");
@@ -40,6 +41,12 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
   root.querySelectorAll("[data-ranger-undo]").forEach(b => {
     if (message.getFlag("ranger", "damage")?.undone) { b.disabled = true; b.textContent = "Undone"; return; }
     b.addEventListener("click", ev => { ev.preventDefault(); undoDamage(message, b); });
+  });
+  // the Roll malfunction button on an attack card: the character's owner or the GM
+  root.querySelectorAll("[data-ranger-malfunction]").forEach(b => {
+    const pending = message.getFlag("ranger", "pending");
+    if (pending?.rolled) { b.disabled = true; b.textContent = "Rolled"; return; }
+    b.addEventListener("click", ev => { ev.preventDefault(); rollMalfunctionFromMessage(message, b); });
   });
   if (!game.user.isGM) { root.querySelectorAll(".gm-only").forEach(el => el.remove()); return; }
   root.querySelector("[data-ranger-resolve]")?.addEventListener("click", ev => { ev.preventDefault(); resolveFromMessage(message); });

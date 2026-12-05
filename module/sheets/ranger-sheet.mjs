@@ -8,6 +8,7 @@ import { GearLibrary } from "../apps/library.mjs";
 import { AttachmentPicker } from "../apps/attachments.mjs";
 import { promptDebug } from "../apps/debug-dialog.mjs";
 import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
+import { markRepaired, resolveJam } from "../malfunction.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
@@ -64,6 +65,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openLibrary: RangerSheet.#onOpenLibrary,
       openAttachments: RangerSheet.#onOpenAttachments,
       dualAttack: RangerSheet.#onDualAttack,
+      resolveJam: RangerSheet.#onResolveJam,
+      markRepaired: RangerSheet.#onMarkRepaired,
       openDebug: RangerSheet.#onOpenDebug,
       addCustom: RangerSheet.#onAddCustom,
       rollAttack: RangerSheet.#onRollAttack,
@@ -186,7 +189,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     else if (el.type === "number") {
       value = el.value === "" ? null : Number(el.value);
       if (Number.isNaN(value) || (value === null && field !== "system.max")) value = 0;
-      if (["system.qty", "system.current", "system.rounds", "system.capacityMax"].includes(field) && value !== null) value = Math.trunc(value);
+      if (["system.qty", "system.current", "system.rounds", "system.capacityMax", "system.condition"].includes(field) && value !== null) value = Math.trunc(value);
       if (field === "system.rounds") {
         const cap = weaponInfo(item).capMax; // loaded rounds can't exceed capacity
         value = Math.max(0, cap != null ? Math.min(value, cap) : value);
@@ -295,6 +298,16 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onDualAttack() { await dualWieldAttack(this.document); }
+
+  static async #onResolveJam(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await resolveJam(this.document, item);
+  }
+
+  static async #onMarkRepaired(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await markRepaired(this.document, item);
+  }
 
   static async #onOpenDebug() {
     const next = await promptDebug(debugOf(this.document));

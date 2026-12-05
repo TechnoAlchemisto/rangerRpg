@@ -12,12 +12,6 @@ const fmt = n => (n >= 0 ? `+${n}` : `${n}`);
 const CARD_TAGS = new Set(["antipersonnel", "antiarmor", "rending", "rupture", "incendiary", "shock", "sleep", "knockback", "flame", "disrupting", "lessLethal".toLowerCase(),
   "explosive", "area", "cone", "energy", "shallow", "flash", "gas", "overcharge", "powerattack", "linked", "finesse"]);
 
-const OUTCOME_TEXT = {
-  none: "No jam (8+). The attack goes ahead.",
-  minor: "Minor malfunction: spend a Half Action to clear it before firing again. Weapon condition −1.",
-  major: "Major malfunction: spend a Full Action to clear it before firing again. Weapon condition −1.",
-  broken: "Weapon broken: it can't be used again until repaired outside combat."
-};
 
 /** Debug switches kept on the actor: next attack malfunctions / crits, and lifting the dual wield limit. */
 export const debugOf = actor => ({ malfunction: false, crit: false, ignoreDualLimit: false, ...(actor.getFlag?.("ranger", "debug") ?? {}) });
@@ -26,8 +20,8 @@ export const debugOf = actor => ({ malfunction: false, crit: false, ignoreDualLi
 export async function rollWeaponAttack(actor, item, opts = {}) {
   const sys = actor.system, d = sys.derived;
   if (item.system.broken) { ui.notifications.warn(`${item.name} is broken and must be repaired before it can fire.`); return false; }
+  if (item.system.jam) { ui.notifications.warn(`${item.name} is jammed. Resolve the ${item.system.jam} malfunction first.`); return false; }
   if ((item.system.reloadProgress ?? 0) > 0) { ui.notifications.warn(`${item.name} is mid-reload. Finish reloading before firing.`); return false; }
-  const catalog = await getCatalog();
   const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
 
   const target = game.user.targets.first();
@@ -36,21 +30,38 @@ export async function rollWeaponAttack(actor, item, opts = {}) {
   const o = await promptAttack(info, { actor: actorData, defaultEvasion: target?.actor?.system?.derived?.evasion ?? 10, targetName: target?.name, preset });
   if (!o) return false;
   if (opts.dual) o.dualLabel = opts.dual.label;
+  return executeAttack(actor, item, o, { targetName: target?.name });
+}
+
+/** After a malfunction roll of 8+ ("no malfunction"), the attack carries on with the same natural rolls. */
+export async function resumeAttack(actor, item, pending) {
+  return executeAttack(actor, item, pending.o, { targetName: pending.targetName, resume: { nats: pending.nats } });
+}
+
+async function executeAttack(actor, item, o, { targetName = null, resume = null } = {}) {
+  const sys = actor.system, d = sys.derived;
+  const catalog = await getCatalog();
+  const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
+  const target = targetName ? { name: targetName } : null;
+  const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen };
   const mods = computeModifiers(info, actorData, o);
-  if (mods.ammoSpent > info.rounds) { ui.notifications.warn(`${item.name} has only ${info.rounds} round(s) loaded.`); return false; }
+  if (!resume && mods.ammoSpent > info.rounds) { ui.notifications.warn(`${item.name} has only ${info.rounds} round(s) loaded.`); return false; }
 
   // Debug: force the natural d20 for this attack, then switch the option off again
-  const dbg = debugOf(actor);
-  const forced = dbg.crit ? 20 : dbg.malfunction ? 1 : null;
-  if (forced !== null) {
-    mods.notes.push(`Debug: natural roll forced to ${forced}.`);
-    await actor.setFlag("ranger", "debug", { ...dbg, crit: false, malfunction: false });
+  let forced = null;
+  if (!resume) {
+    const dbg = debugOf(actor);
+    forced = dbg.crit ? 20 : dbg.malfunction ? 1 : null;
+    if (forced !== null) {
+      mods.notes.push(`Debug: natural roll forced to ${forced}.`);
+      await actor.setFlag("ranger", "debug", { ...dbg, crit: false, malfunction: false });
+    }
   }
 
   const rolls = [];
   const evaluate = async formula => { const r = await new Roll(formula).evaluate(); rolls.push(r); return r; };
   const res = await resolveAttack({
-    info, mods, o,
+    info, mods, o, resume,
     rollNat: async mode => forced ?? (await evaluate(mode === "adv" ? "2d20kh" : mode === "dis" ? "2d20kl" : "1d20")).dice[0].total,
     rollDamage: async (formula, { rending, advantage }) => {
       const f = rending ? formula.replace(/(\d+)d(\d+)/g, "$1d$2x") : formula; // Rending: max dice explode
@@ -64,28 +75,27 @@ export async function rollWeaponAttack(actor, item, opts = {}) {
       const best = Math.max(...rolls.map(r => r.total));
       return { total: Math.max(0, best), clamped: best < 0, rolls, detail: rolls.map(r => r.total).join(" / ") };
     },
-    rollMalfunction: async inf => (await evaluate(`1d8 + ${inf.condition + inf.reliable}`)).total,
     rollDrift: async () => {
       const dir = (await evaluate("1d2")).total, spaces = (await evaluate("2d4")).total;
       return { direction: dir, spaces };
     }
   });
 
-  // Ammo and upkeep
-  const update = {};
-  if (res.ammoSpent) update["system.rounds"] = Math.max(0, info.rounds - res.ammoSpent);
-  const mo = res.malfunction?.outcome;
-  if (mo === "minor" || mo === "major" || mo === "broken") update["system.condition"] = info.condition - 1;
-  if (mo === "broken") update["system.broken"] = true;
-  if (Object.keys(update).length) await item.update(update);
+  // Ammo is spent when the attack is made (a malfunction loses all of it too). A resumed attack already paid.
+  let left = info.rounds;
+  if (!resume && res.ammoSpent) {
+    left = Math.max(0, info.rounds - res.ammoSpent);
+    await item.update({ "system.rounds": left });
+  }
 
   const tags = tagList(info.stats, catalog).filter(t => CARD_TAGS.has(t.name.toLowerCase().replace(/[^a-z]/g, "")));
-  const left = update["system.rounds"] ?? info.rounds;
+  const ranger = { attack: attackRecord({ item, info, mods, o, res, tags, actor }) };
+  if (res.malfunction?.pending) ranger.pending = { actor: actor.id, item: item.id, o, nats: res.malfunction.nats, targetName, rolled: false };
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    content: buildCard({ item, info, mods, o, res, tags, left, target }),
+    content: buildCard({ item, info, mods, o, res, tags, left, target, resumed: !!resume }),
     rolls,
-    flags: { ranger: { attack: attackRecord({ item, info, mods, o, res, tags, actor }) } }
+    flags: { ranger }
   });
   return true;
 }
@@ -116,7 +126,7 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
   };
 }
 
-function buildCard({ item, info, mods, o, res, tags, left, target }) {
+function buildCard({ item, info, mods, o, res, tags, left, target, resumed = false }) {
   const type = (o.attackType === "full" ? "Full attack" : "Quick attack") + (o.dualLabel ? ` · dual wield ${o.dualLabel}` : "");
   const modeTag = mods.mode === "adv" ? " · advantage" : mods.mode === "dis" ? " · disadvantage" : "";
   const parts = mods.parts.map(p => `${esc(p.label)} ${fmt(p.value)}`).join(", ");
@@ -127,9 +137,12 @@ function buildCard({ item, info, mods, o, res, tags, left, target }) {
 
   if (res.autoMiss) html += `<p class="banner miss">Automatic miss: ${esc(res.autoMiss)}.</p>`;
   if (res.dud) html += `<p class="banner miss">Dud: it malfunctioned and does not explode.</p>`;
-  if (res.malfunction) {
+  if (resumed) html += `<p class="banner note">No malfunction: the attack goes ahead.</p>`;
+  if (res.malfunction?.pending) {
     const m = res.malfunction;
-    html += `<p class="banner ${m.outcome === "none" ? "note" : "bad"}"><strong>Natural ${m.nat}</strong> (jams on ${m.threshold} or lower). Malfunction roll ${m.total}: ${OUTCOME_TEXT[m.outcome]}${m.outcome !== "none" ? " All intended ammo is lost." : ""}</p>`;
+    const bonus = m.bonus ? ` ${m.bonus > 0 ? "+" : "−"} ${Math.abs(m.bonus)}` : "";
+    html += `<p class="banner bad"><strong>Natural ${m.nat}</strong> (jams on ${m.threshold} or lower). Roll the malfunction table: 1d8${bonus} <small>(weapon Condition ${info.condition}${info.reliable ? `, Reliable +${info.reliable}` : ""})</small>.</p>`;
+    html += `<div class="malfunction-row"><button type="button" data-ranger-malfunction>Roll malfunction</button></div>`;
   }
   if (res.crit) html += `<p class="banner crit">Critical! ${o.critChoice === "armor" ? "The first hit ignores armor (not shields)." : "The first hit's damage is doubled (not Pen)."} Every shot hits.</p>`;
 

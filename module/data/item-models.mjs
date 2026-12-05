@@ -27,6 +27,8 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       capacityMax: new NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
       condition: num(0, { integer: true }),
       broken: new BooleanField({ initial: false }),
+      /** A malfunction waiting to be cleared: "minor" (Half Action) or "major" (Full Action), or "" for none. */
+      jam: str(),
       /** Weapon is held in a hand for dual wielding (at most two at a time). */
       dualWield: new BooleanField({ initial: false }),
       /** Reload actions already spent on a Long Reload weapon. */

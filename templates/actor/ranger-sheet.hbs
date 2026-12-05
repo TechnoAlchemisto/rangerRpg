@@ -206,10 +206,13 @@
           <thead><tr><th>Item</th>{{#if invTab.isWeapons}}<th>Rounds</th>{{/if}}{{#if invTab.showQty}}<th>Qty</th>{{/if}}<th>Load each</th><th>Cost each</th><th>Bought</th><th>Note</th><th></th></tr></thead>
           <tbody>
             {{#each invTab.rows}}
-            <tr data-item-id="{{id}}" class="{{#if isSub}}sub{{/if}}">
+            <tr data-item-id="{{id}}" class="{{#if isSub}}sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}">
               <td>
                 <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
                 <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
+                {{#if jam}}<div class="status-line">⚠ {{jamLabel}} malfunction: jammed</div>{{/if}}
+                {{#if broken}}<div class="status-line">⚠ Broken (needs repair)</div>{{/if}}
+                {{#if condition}}<span class="chip cond" data-tooltip="Weapon Condition is added to malfunction rolls. It drops by 1 with each malfunction.">Condition {{condition}}</span>{{/if}}
                 {{#if dual.can}}<label class="dual-check" data-tooltip="Hold this weapon in a hand to dual wield (two at a time)"><input type="checkbox" data-item-field="system.dualWield" {{checked dual.on}}> Dual wield</label>{{/if}}
                 {{#if attach.count}}<div class="attach-chips">{{#each attach.rows}}<span class="chip attach {{#if bad}}bad{{else}}{{#if manual}}manual{{/if}}{{/if}}" data-tooltip="{{name}}{{#if changes.length}}: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}{{#each problems}} | {{icon}} {{text}}{{/each}}">{{code}}</span>{{/each}}</div>{{/if}}
               </td>
@@ -229,7 +232,6 @@
                 </div>
                 {{/if}}
                 {{else}}<span class="hint">–</span>{{/if}}
-                {{#if broken}}<span class="chip broken">Broken</span>{{/if}}
               </td>
               {{/if}}
               {{#if ../invTab.showQty}}<td>{{#if isSub}}<span class="hint">{{qty}}</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.qty" value="{{qty}}" aria-label="Quantity">{{/if}}</td>{{/if}}
@@ -239,11 +241,17 @@
               <td><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></td>
               <td class="actions-cell">
                 <div class="actions">
+                {{#if jam}}
+                <button type="button" class="danger resolve-jam" data-action="resolveJam" data-tooltip="Takes a {{jamAction}} to clear">Resolve {{jamLabel}} Malfunction</button>
+                {{else}}{{#if broken}}
+                <button type="button" data-action="markRepaired" data-tooltip="Repairs are done outside of combat. Clears Broken and resets Condition to 0.">Mark repaired</button>
+                {{else}}
                 {{#if dual.ready}}<button type="button" class="primary dual" data-action="dualAttack" data-tooltip="Full attack with both dual wielded weapons">Dual Wield Attack</button>{{/if}}
                 {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{else}}{{#if reloading}}disabled data-tooltip="Mid-reload"{{/if}}{{/if}}>Attack</button>{{/if}}
                 {{#if canReload}}<button type="button" class="reload" data-action="reloadWeapon" {{#if reloadDisabled}}disabled{{/if}} data-tooltip="{{reloadHint}}">Reload</button>{{/if}}
                 {{#if isWeapon}}<button type="button" data-action="openAttachments" data-tooltip="Fit or remove attachments">Mods{{#if attach.count}} ({{attach.count}}){{/if}}</button>{{/if}}
                 {{#if canUnload}}<button type="button" data-action="unloadWeapon" data-tooltip="Take the rounds out and put them back in their stack">Unload</button>{{/if}}
+                {{/if}}{{/if}}
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
                 <button type="button" class="icon" data-action="deleteGear" aria-label="Remove item" data-tooltip="{{#if profile}}Removes the weapon and all of its profiles{{else}}Remove{{/if}}">✕</button>
                 </div>
