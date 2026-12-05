@@ -30,7 +30,7 @@ export function computeModifiers(info, actor, o) {
   if (quick && o.aim === "acc") push("Aim", 2);
   push("Cover", COVER[o.cover] ?? 0);
   if (o.moved && info.unwieldy) push("Unwieldy", -info.unwieldy);
-  if (o.hands === "onehand") push("One-handed", -8);
+  if (o.hands === "onehand") push(info.powered ? "One-handed (Powered)" : "One-handed", info.powered ? -3 : -8);
   if (o.hands === "dualauto" && !quick) push("Dual sidearms", -4);
   if (o.hands === "offhand") push("Off-hand", -4);
   if (o.visibility === "dark") push("Pitch black", -10);
@@ -68,7 +68,7 @@ export function computeModifiers(info, actor, o) {
   return {
     skill, parts, notes, flat: parts.reduce((n, p) => n + p.value, 0),
     mode: rollMode, adv, dis, net, autoMiss, extreme, critThreshold, kindRanged: mode === "ranged",
-    pulls, multishot: info.multishot, recoil: info.recoil * (o.hands === "onehand" ? 2 : 1),
+    pulls, multishot: info.multishot, recoil: o.hands !== "onehand" ? info.recoil : mode === "melee" ? info.recoil : info.powered ? info.recoil + 2 : info.recoil * 2,
     ammoSpent: isTracked(info, mode) ? pulls * info.multishot : 0,
     evasion, pen
   };
@@ -149,18 +149,18 @@ export async function resolveAttack({ info, mods, o, rollNat, rollDamage, rollMa
   return res;
 }
 
-/** Thrown weapons can't be dual wielded. */
-export const canDualWield = info => !info.thrown;
+/** Thrown and Two-Handed weapons can't be dual wielded. */
+export const canDualWield = info => !info.thrown && !info.twoHanded;
 
 const isRanged = i => !i.melee && !i.thrown;
 
 /**
  * The Hands option a weapon should start with in a dual wield full attack (Combat Actions: Dual Wielding).
- * Non-sidearm ranged weapon: one-handed (-8, double recoil). Ranged sidearm beside another ranged sidearm, or beside a melee weapon: -4.
- * Melee weapons carry no penalty. `others` are the other weapons being wielded.
+ * Non-sidearm weapon (ranged or melee): one-handed (-8, double recoil; -3 and +2 recoil with Powered armor). Ranged sidearm beside another ranged sidearm, or beside a melee weapon: -4.
+ * Melee sidearms carry no penalty. `others` are the other weapons being wielded.
  */
 export function dualHands(info, others = []) {
+  if (!info.sidearm) return "onehand"; // any weapon that isn't a sidearm, melee included
   if (!isRanged(info)) return "normal";
-  if (!info.sidearm) return "onehand";
   return others.some(o => (isRanged(o) && o.sidearm) || o.melee) ? "dualauto" : "normal";
 }

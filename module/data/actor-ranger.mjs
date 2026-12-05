@@ -15,6 +15,8 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
       level: int(1, { min: 1, max: RANGER.maxLevel }),
       cash: int(2000),
       extraLoad: int(0),
+      /** Wearing powered armor (the Powered tag): see rules.mjs, weapon.mjs and attack.mjs. */
+      powered: new BooleanField({ initial: false }),
       luck: int(3, { min: 0 }),
       certPoints: int(3, { min: 0 }),
       attrs: new SchemaField(attrs),
