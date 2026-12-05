@@ -1,4 +1,5 @@
 import { parseCapacity } from "../gear/weapon.mjs";
+import { splitChunks } from "../vehicles.mjs";
 
 const { NumberField, StringField, BooleanField, ObjectField, ArrayField } = foundry.data.fields;
 const num = (initial = 0, extra = {}) => new NumberField({ required: true, nullable: false, initial, ...extra });
@@ -61,5 +62,21 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
 export class CertificationData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return { description: str(), cost: num(1, { integer: true, min: 0 }), limit: num(1, { integer: true, min: 0 }) };
+  }
+}
+
+/** A vehicle: gear plus speed, armor rating and its Armor HP split into Light / Medium / Severe chunks. */
+export class VehicleItemData extends GearItemData {
+  static defineSchema() {
+    return {
+      ...super.defineSchema(),
+      speed: num(0, { integer: true, min: 0 }),
+      armorRating: num(0, { integer: true, min: 0 }),
+      tags: str(), weapons: str(),
+      /** { light, medium, severe }, each { value, max } */
+      chunks: new ObjectField({ initial: splitChunks(30) }),
+      /** Complications still on the vehicle (see vehicles.mjs): smoking, tire10, steering, leaking, disabled, destroyed... */
+      complications: new ArrayField(new StringField(), { initial: [] })
+    };
   }
 }

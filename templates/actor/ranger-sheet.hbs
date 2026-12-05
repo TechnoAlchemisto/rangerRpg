@@ -339,6 +339,58 @@
     </fieldset>
     {{/if}}
 
+    {{#if show.vehicles}}
+    <fieldset>
+      <legend>Vehicles</legend>
+      <div class="inv-head">
+        <div class="inv-buttons">
+          <button type="button" class="primary" data-action="openLibrary" data-kind="vehicles">Add from library</button>
+          <button type="button" data-action="addCustom" data-type="vehicle">Add custom vehicle</button>
+        </div>
+      </div>
+      {{#each vehicleRows}}
+      <div class="vehicle {{#if destroyed}}destroyed{{else}}{{#if disabled}}disabled{{/if}}{{/if}}" data-item-id="{{id}}">
+        <div class="vehicle-head">
+          <input type="text" class="vname" data-item-field="name" value="{{name}}" aria-label="Vehicle name">
+          {{#if destroyed}}<span class="chip broken">Destroyed</span>{{else}}{{#if disabled}}<span class="chip broken">Disabled</span>{{/if}}{{/if}}
+          {{#if reinforced}}<span class="chip" data-tooltip="Hits that don't penetrate deal no damage to its Armor HP.">Reinforced</span>{{/if}}
+          <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
+          <button type="button" class="icon" data-action="deleteGear" aria-label="Remove vehicle" data-tooltip="Remove vehicle">✕</button>
+        </div>
+        <div class="vehicle-stats">
+          <label>Speed <input class="mod" type="number" min="0" data-item-field="system.speed" value="{{speed}}"></label>
+          <span class="eff {{#if reduced}}reduced{{/if}}" data-tooltip="Speed after popped tires or treads. 0 means the vehicle can't move.">Now {{effSpeed}}</span>
+          <label>Armor Rating <input class="mod" type="number" min="0" data-item-field="system.armorRating" value="{{armorRating}}"></label>
+          <label>Tags <input type="text" data-item-field="system.tags" value="{{tags}}" placeholder="Reinforced, Enclosed Cabin"></label>
+        </div>
+        <div class="vchunks">
+          {{#each chunks}}
+          <div class="vchunk {{key}}">
+            <span class="vlabel">{{label}}</span>
+            <div class="bar"><span class="fill" style="width: {{pct}}%"></span></div>
+            <span class="vnums"><input class="mod" type="number" data-item-field="system.chunks.{{key}}.value" value="{{value}}" aria-label="{{label}} Armor HP"> / <input class="mod" type="number" min="0" data-item-field="system.chunks.{{key}}.max" value="{{max}}" aria-label="{{label}} max"></span>
+          </div>
+          {{/each}}
+        </div>
+        {{#if complications.length}}
+        <div class="vcomps">
+          {{#each complications}}<span class="chip comp" data-tooltip="{{text}}">{{label}}{{#if clearable}} <button type="button" class="x" data-action="clearComplication" data-key="{{key}}" aria-label="Clear {{label}}" data-tooltip="Repaired: clear this">✕</button>{{/if}}</span>{{/each}}
+        </div>
+        {{/if}}
+        {{#if weapons}}<p class="hint vweapons"><strong>Attached weapons:</strong> {{weapons}}</p>{{/if}}
+        <div class="vactions">
+          <button type="button" class="primary" data-action="vehicleDamage">Take damage</button>
+          <button type="button" data-action="vehicleFieldRepair" data-tooltip="Two hours and a DC 10 Engineering check: fixes Light damage and Light complications.">Field repair</button>
+          <button type="button" data-action="vehicleFacilityRepair" {{#if destroyed}}disabled{{/if}} data-tooltip="A facility with parts, a day, and about $300 per 10 Armor HP.">Facility repair{{#if missing}} (${{repairCost}}){{/if}}</button>
+          <label class="check"><input type="checkbox" data-item-field="system.bought" {{checked bought}}> Counts against cash (${{cost}})</label>
+        </div>
+        {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
+      </div>
+      {{else}}<p class="hint">No vehicles yet. Add one from the library or make your own.</p>{{/each}}
+      <p class="hint">Vehicles can have mounted weapons: add those on the Weapons tab and tick Mounted for superheavy ones. Mounted weapons use the Emplacement Kit's modifiers unless they are superheavy.</p>
+    </fieldset>
+    {{/if}}
+
     {{#if show.certs}}
     <fieldset>
       <legend>Certifications <small>{{derived.certUnspent}} of {{system.certPoints}} points unspent</small></legend>

@@ -9,6 +9,8 @@ import { AttachmentPicker } from "../apps/attachments.mjs";
 import { promptDebug } from "../apps/debug-dialog.mjs";
 import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
+import { clearComplication, vehicleDamage, vehicleFacilityRepair, vehicleFieldRepair, vehicleOf } from "../vehicle-actions.mjs";
+import { COMPLICATIONS, splitChunks, TIERS, TIER_LABEL, effectiveSpeed, isDestroyed, isDisabled, missingHp, repairCost } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponCount, weaponInfo } from "../gear/weapon.mjs";
@@ -26,6 +28,7 @@ const TABS = [
   { id: "weapons", label: "Weapons & ammo" },
   { id: "armor", label: "Armor & shields" },
   { id: "backpack", label: "Backpack & gear" },
+  { id: "vehicles", label: "Vehicles" },
   { id: "certs", label: "Certifications" },
   { id: "notes", label: "Notes" }
 ];
@@ -66,6 +69,10 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openAttachments: RangerSheet.#onOpenAttachments,
       dualAttack: RangerSheet.#onDualAttack,
       resolveJam: RangerSheet.#onResolveJam,
+      vehicleDamage: RangerSheet.#onVehicle.bind(null, vehicleDamage),
+      vehicleFieldRepair: RangerSheet.#onVehicle.bind(null, vehicleFieldRepair),
+      vehicleFacilityRepair: RangerSheet.#onVehicle.bind(null, vehicleFacilityRepair),
+      clearComplication: RangerSheet.#onClearComplication,
       markRepaired: RangerSheet.#onMarkRepaired,
       openDebug: RangerSheet.#onOpenDebug,
       addCustom: RangerSheet.#onAddCustom,
@@ -119,6 +126,16 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         spent: money(items.reduce((n, i) => n + (i.system.bought ? (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.cost : 0) + (i.type === "weapon" ? attachmentTotals(i.system).cost : 0), 0))
       };
     }
+    const vehicleRows = this._tab === "vehicles" ? this.document.items.filter(i => i.type === "vehicle").map(i => {
+      const v = vehicleOf(i), s = i.system;
+      return {
+        id: i.id, name: i.name, speed: s.speed, effSpeed: effectiveSpeed(v), reduced: effectiveSpeed(v) !== s.speed, armorRating: s.armorRating, tags: s.tags, weapons: s.weapons,
+        reinforced: v.reinforced, disabled: isDisabled(v), destroyed: isDestroyed(v), desc: s.stats?.Description ?? s.description ?? "",
+        cost: s.cost, bought: s.bought, note: s.note, missing: missingHp(v), repairCost: repairCost(v),
+        chunks: TIERS.map(k => ({ key: k, label: TIER_LABEL[k], value: s.chunks[k].value, max: s.chunks[k].max, pct: pct(s.chunks[k].value, s.chunks[k].max) })),
+        complications: (s.complications ?? []).map(k => ({ key: k, label: COMPLICATIONS[k]?.label ?? k, text: COMPLICATIONS[k]?.text ?? "", clearable: k !== "destroyed" }))
+      };
+    }) : [];
     const ammoItems = this._tab === "weapons" ? this.document.items.filter(i => i.type === "ammo") : [];
 
     const h = system.health;
@@ -147,7 +164,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, value: system.attrs[key] })),
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key] })),
       skillRows, weaponRows, bars, manualWeapons: manual,
-      invTab, showStats: this._showStats,
+      invTab, vehicleRows, showStats: this._showStats,
       reloading: this.document.items
         .filter(i => i.type === "weapon" && i.system.reloadProgress > 0)
         .map(i => ({ name: i.name, progress: i.system.reloadProgress, need: weaponInfo(i).longReload })),
@@ -312,6 +329,17 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (item) await resolveJam(this.document, item);
   }
 
+  /** Vehicle buttons: find the vehicle item on the clicked block and run the action on it. */
+  static async #onVehicle(fn, event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await fn(this.document, item);
+  }
+
+  static async #onClearComplication(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await clearComplication(this.document, item, target.dataset.key);
+  }
+
   static async #onMarkRepaired(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (item) await markRepaired(this.document, item);
@@ -357,8 +385,9 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static async #onAddCustom(event, target) {
     const type = target.dataset.type;
-    const name = type === "ammo" ? "New ammo" : "New item";
-    await this.document.createEmbeddedDocuments("Item", [{ name, type, system: { bought: false, qty: 1 } }]);
+    const name = type === "ammo" ? "New ammo" : type === "vehicle" ? "New vehicle" : "New item";
+    const extra = type === "vehicle" ? { speed: 30, armorRating: 0, chunks: splitChunks(30) } : {};
+    await this.document.createEmbeddedDocuments("Item", [{ name, type, system: { bought: false, qty: 1, ...extra } }]);
   }
 
   /** Removes an item; for a weapon with several profiles, removes all of them. */

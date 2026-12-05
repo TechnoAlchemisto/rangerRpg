@@ -1,16 +1,18 @@
+import { splitChunks } from "../vehicles.mjs";
 /** Turning catalog entries into Item data, including weapons with several fire modes / profiles. */
 
 import { parseCapacity } from "./weapon.mjs";
 
 export const TABLE_TYPE = {
-  weapons: "weapon", unique: "weapon", ammo: "ammo", armor: "armor", shields: "shield", gear: "gear", mts: "mt"
+  weapons: "weapon", unique: "weapon", ammo: "ammo", armor: "armor", shields: "shield", gear: "gear", mts: "mt", vehicles: "vehicle"
 };
 
 export const LIBRARY_KINDS = {
   weapons: { title: "Weapons", tables: ["weapons", "unique"] },
   ammo: { title: "Ammo", tables: ["ammo"] },
   armor: { title: "Armor and shields", tables: ["armor", "shields"] },
-  backpack: { title: "Backpack and gear", tables: ["gear", "mts"] }
+  backpack: { title: "Backpack and gear", tables: ["gear", "mts"] },
+  vehicles: { title: "Vehicles", tables: ["vehicles"] }
 };
 
 const DASHES = /^-{2,}$/;
@@ -76,6 +78,10 @@ export function itemDocsFor(table, item) {
   if (!type) return [];
   if (type === "ammo") {
     return [{ name: item.name, type, system: { ...baseSystem(table, item, { load: 0 }), container: "Loose", perRound: 0.05, current: 0, max: null, loaded: false } }];
+  }
+  if (type === "vehicle") {
+    const f = item.fields ?? {}, w = String(f.Weapons ?? "").trim();
+    return [{ name: item.name, type, system: { ...baseSystem(table, item, { load: 0 }), speed: Number(f.Speed) || 0, armorRating: Number(f["Armor Rating"]) || 0, tags: String(f.Tags ?? ""), weapons: w === "-" ? "" : w, chunks: splitChunks(f.ArmorHP) } }];
   }
   if (type === "weapon") {
     const group = profileGroup(table.items, item);

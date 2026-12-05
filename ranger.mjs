@@ -1,6 +1,6 @@
 import { RANGER } from "./module/config.mjs";
 import { RangerActorData } from "./module/data/actor-ranger.mjs";
-import { GearItemData, CertificationData } from "./module/data/item-models.mjs";
+import { GearItemData, CertificationData, VehicleItemData } from "./module/data/item-models.mjs";
 import { RangerSheet } from "./module/sheets/ranger-sheet.mjs";
 import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
@@ -15,7 +15,7 @@ Hooks.once("init", () => {
   CONFIG.Actor.dataModels = { ranger: RangerActorData };
   CONFIG.Item.dataModels = {
     weapon: GearItemData, ammo: GearItemData, armor: GearItemData, shield: GearItemData,
-    gear: GearItemData, mt: GearItemData, certification: CertificationData
+    gear: GearItemData, mt: GearItemData, vehicle: VehicleItemData, certification: CertificationData
   };
 
   // GM-only creature tracker used by "Resolve" on attack cards (kept until each creature is marked defeated).
