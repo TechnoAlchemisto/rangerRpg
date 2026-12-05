@@ -1,4 +1,4 @@
-import { COMPLICATIONS, TIERS, TIER_LABEL, effectiveSpeed, planVehicleDamage, reinforcedOf } from "./vehicles.mjs";
+import { COMPLICATIONS, TIERS, TIER_LABEL, effectiveSpeed, planVehicleDamage, reinforcedOf, rollComplication, tableText } from "./vehicles.mjs";
 import { esc } from "./util.mjs";
 
 /** The pure rules want a plain vehicle; this reads one off an Item. */
@@ -24,30 +24,54 @@ async function promptVehicleDamage(name) {
   });
 }
 
-/** Hit a vehicle: update its chunks, roll any complications and post what happened. */
+/** Hit a vehicle: update its chunks and post what happened. Complications are rolled afterwards with the card's buttons. */
 export async function vehicleDamage(actor, item) {
   const o = await promptVehicleDamage(item.name);
   if (!o) return;
   if (!(o.damage > 0)) return ui.notifications.warn("Enter how much damage each hit does.");
   const hits = Array.from({ length: Math.max(1, Math.trunc(o.hits) || 1) }, () => ({ damage: o.damage, pen: o.pen }));
-  const roll = await new Roll(`${hits.length * 6}d4`).evaluate();
-  const queue = roll.dice.flatMap(d => (d.results ?? [d.total]).map(x => (typeof x === "number" ? x : x.result)));
   const v = vehicleOf(item);
   const before = JSON.parse(JSON.stringify(v.chunks));
-  const plan = planVehicleDamage(v, hits, { antiArmor: o.antiArmor }, () => queue.shift() ?? 4);
+  const plan = planVehicleDamage(v, hits, { antiArmor: o.antiArmor });
   await item.update({ "system.chunks": plan.chunks, "system.complications": plan.complications });
+  const events = plan.events.map(e => ({ tier: e.tier, extra: !!e.extra, n: e.n }));
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    content: damageCard({ item, plan, before, o }), rolls: queue.length < roll.dice.length ? [roll] : []
+    content: damageCard({ item, plan, before, o }),
+    flags: { ranger: { vehicle: { actor: actor.id, item: item.id, events, done: {} } } }
+  });
+}
+
+/** The Roll complication button on a damage card: rolls the d4 for that chunk and applies the result. */
+export async function rollComplicationFromMessage(message, button) {
+  const f = message.getFlag("ranger", "vehicle");
+  const i = Number(button.dataset.event);
+  const ev = f?.events?.[i];
+  if (!ev || f.done?.[i]) return;
+  const actor = game.actors.get(f.actor), item = actor?.items.get(f.item);
+  if (!actor || !item) return ui.notifications.warn("That vehicle or character can't be found any more.");
+  if (!game.user.isGM && !actor.isOwner) return;
+  button.disabled = true; // a double click can't roll twice
+  const roll = await new Roll("1d4").evaluate();
+  const res = rollComplication(item.system.complications, ev.tier, roll.total);
+  await message.setFlag("ranger", "vehicle", { ...f, done: { ...f.done, [i]: { roll: res.roll, key: res.key } } });
+  await item.update({ "system.complications": res.complications });
+  button.textContent = `Rolled ${res.roll} on the d4`;
+  const c = COMPLICATIONS[res.key];
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<div class="ranger-resolve-card vehicle-damage"><header><strong>${esc(item.name)}</strong><span>${TIER_LABEL[ev.tier]} complication${ev.extra ? " (extra)" : ""}</span></header>
+      <p class="tohit">d4 rolled <strong>${res.roll}</strong> on the ${TIER_LABEL[ev.tier]} table: <strong>${esc(c.label)}</strong></p>
+      <p>${esc(c.text)}</p></div>`,
+    rolls: [roll]
   });
 }
 
 function damageCard({ item, plan, before, o }) {
+  void before;
   const rows = plan.hits.map(h => `<li><strong>Hit ${h.n}:</strong> ${h.steps.map(esc).join(" ")}</li>`).join("");
-  const events = plan.events.map(e => {
-    const c = COMPLICATIONS[e.key];
-    return `<li><strong>${TIER_LABEL[e.tier]} complication${e.extra ? " (extra, several chunks removed at once)" : ""}</strong> (rolled ${e.roll}): ${esc(c.text)}</li>`;
-  }).join("");
+  const events = plan.events.map((e, i) => `<li><strong>${TIER_LABEL[e.tier]} complication${e.extra ? " (extra, several chunks removed at once)" : ""}</strong>
+    <button type="button" data-ranger-vcomp data-event="${i}" data-tooltip="${esc(`${TIER_LABEL[e.tier]} table (d4) ${tableText(e.tier)}`)}">Roll d4: ${TIER_LABEL[e.tier]} complication</button></li>`).join("");
   const now = TIERS.map(k => `${TIER_LABEL[k]} ${plan.chunks[k].value} / ${plan.chunks[k].max}`).join(" · ");
   return `<div class="ranger-resolve-card vehicle-damage">
     <header><strong>${esc(item.name)} takes damage</strong><span>${plan.hits.length} hit${plan.hits.length === 1 ? "" : "s"} of ${o.damage}, Pen ${o.pen}</span></header>
