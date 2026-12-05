@@ -415,6 +415,29 @@
 
     {{#if show.notes}}
     <fieldset>
+      <legend>Economy</legend>
+      <div class="inv-head">
+        <label class="inline">Starting cash <input class="mod wide-num" type="number" step="any" name="system.cash" value="{{system.cash}}"></label>
+        <div class="readout"><b>{{derived.cashSpentLabel}}</b><span>Spent</span></div>
+        <div class="readout {{#if overBudget}}bad{{/if}}"><b>{{cashLeft}}</b><span>Cash left</span></div>
+      </div>
+      <details class="spending" {{#if spendingOpen}}open{{/if}}>
+        <summary>Spending History</summary>
+        {{#if spending.length}}
+        <table class="spend">
+          <thead><tr><th>Item</th><th>Details</th><th class="num">Cost</th></tr></thead>
+          {{#each spending}}
+          <tbody>
+            <tr class="group"><th colspan="3">{{group}}</th></tr>
+            {{#each rows}}<tr><td>{{name}}</td><td class="hint">{{detail}}</td><td class="num">{{amount}}</td></tr>{{/each}}
+            <tr class="sub"><td colspan="2">{{group}} subtotal</td><td class="num">{{subtotal}}</td></tr>
+          </tbody>
+          {{/each}}
+        </table>
+        {{else}}<p class="hint">Nothing has been bought yet. Items you add count against your cash until you untick Bought.</p>{{/if}}
+      </details>
+    </fieldset>
+    <fieldset>
       <legend>Background</legend>
       <div class="fields two">
         <label>Cultural origin<input type="text" name="system.bio.origin" value="{{system.bio.origin}}"></label>

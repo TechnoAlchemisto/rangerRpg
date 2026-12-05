@@ -10,6 +10,7 @@ import { promptDebug } from "../apps/debug-dialog.mjs";
 import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
 import { clearComplication, vehicleDamage, vehicleFacilityRepair, vehicleFieldRepair, vehicleOf } from "../vehicle-actions.mjs";
+import { groupedSpending } from "../economy.mjs";
 import { COMPLICATIONS, splitChunks, TIERS, TIER_LABEL, effectiveSpeed, isDestroyed, isDisabled, missingHp, repairCost } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
@@ -30,7 +31,7 @@ const TABS = [
   { id: "backpack", label: "Backpack & gear" },
   { id: "vehicles", label: "Vehicles" },
   { id: "certs", label: "Certifications" },
-  { id: "notes", label: "Notes" }
+  { id: "notes", label: "Notes & economy" }
 ];
 
 const signed = n => (n >= 0 ? `+${n}` : `${n}`);
@@ -165,6 +166,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key] })),
       skillRows, weaponRows, bars, manualWeapons: manual,
       invTab, vehicleRows, showStats: this._showStats,
+      spending: this._tab === "notes" ? groupedSpending([...this.document.items]).map(g => ({ ...g, subtotal: money(g.subtotal), rows: g.rows.map(r => ({ ...r, amount: money(r.amount) })) })) : [],
+      spendingOpen: !!this._spendingOpen,
       reloading: this.document.items
         .filter(i => i.type === "weapon" && i.system.reloadProgress > 0)
         .map(i => ({ name: i.name, progress: i.system.reloadProgress, need: weaponInfo(i).longReload })),
@@ -172,7 +175,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ammoLoad: d.ammoLoad,
       ammoSpent: money(ammoItems.reduce((n, i) => n + (i.system.bought ? i.system.cost * i.system.current : 0), 0)),
       debugOn: Object.entries(debugOf(this.document)).filter(([, v]) => v).map(([k]) => ({ malfunction: "next attack malfunctions", crit: "next attack crits", ignoreDualLimit: "no dual wield limit" }[k])).join(", "),
-      cashLeft: money(d.cashLeft), overBudget: d.cashLeft < 0,
+      cashLeft: money(d.cashLeft), cashSpentLabel: money(d.cashSpent), overBudget: d.cashLeft < 0,
       certs: this.document.items.filter(i => i.type === "certification"),
       luckUses: RANGER.luckUses,
       atMaxLevel: system.level >= RANGER.maxLevel,
@@ -189,6 +192,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   async _onRender(context, options) {
     await super._onRender(context, options);
     this.element.querySelectorAll("[data-item-field]").forEach(el => el.addEventListener("change", ev => this.#onItemField(ev)));
+    // the Spending History stays open or closed as you left it, even when the sheet redraws
+    this.element.querySelector("details.spending")?.addEventListener("toggle", ev => { this._spendingOpen = ev.currentTarget.open; });
   }
 
   async #onItemField(event) {

@@ -393,3 +393,12 @@
 .ranger-sheet .chip.comp { background: #f2d24b; color: #2b2300; border: 1px solid #b89a14; }
 .ranger-sheet .chip.comp .x { border: 0; background: transparent; cursor: pointer; padding: 0 2px; font-weight: 700; color: inherit; }
 .ranger-sheet .vactions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+
+/* Spending history */
+.ranger-sheet details.spending { margin-top: 6px; }
+.ranger-sheet details.spending summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.ranger-sheet table.spend { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.ranger-sheet table.spend th.num, .ranger-sheet table.spend td.num { text-align: right; white-space: nowrap; }
+.ranger-sheet table.spend tr.group th { text-align: left; background: var(--paper-2); padding: 3px 6px; }
+.ranger-sheet table.spend td { padding: 2px 6px; border-bottom: 1px solid var(--line); }
+.ranger-sheet table.spend tr.sub td { font-weight: 700; border-bottom: 2px solid var(--line); }
