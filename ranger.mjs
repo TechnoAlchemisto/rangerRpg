@@ -6,6 +6,8 @@ import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
 import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
+import { rollComplicationFromMessage } from "./module/vehicle-actions.mjs";
+import { COMPLICATIONS } from "./module/vehicles.mjs";
 import { rerollDamageWithLuck, rerollWithLuck, rollDriftDamage } from "./module/attack-roll.mjs";
 
 Hooks.once("init", () => {
@@ -48,6 +50,12 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     const pending = message.getFlag("ranger", "pending");
     if (pending?.rolled) { b.disabled = true; b.textContent = "Rolled"; return; }
     b.addEventListener("click", ev => { ev.preventDefault(); rollMalfunctionFromMessage(message, b); });
+  });
+  // the Roll complication buttons on a vehicle damage card: the vehicle's owner or the GM
+  root.querySelectorAll("[data-ranger-vcomp]").forEach(b => {
+    const done = message.getFlag("ranger", "vehicle")?.done?.[b.dataset.event];
+    if (done) { b.disabled = true; b.textContent = `Rolled ${done.roll} on the d4: ${COMPLICATIONS[done.key]?.label ?? ""}`; return; }
+    b.addEventListener("click", ev => { ev.preventDefault(); rollComplicationFromMessage(message, b); });
   });
   // the Reroll with Luck button on a missed attack: only the player who rolled it
   root.querySelectorAll("[data-ranger-reroll]").forEach(b => {

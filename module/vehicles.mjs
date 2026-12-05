@@ -61,7 +61,9 @@ export const isDestroyed = v => (v.complications ?? []).includes("destroyed");
 
 /**
  * Apply hits to a vehicle without changing it. `hits` = [{ damage, pen }], `opts` = { antiArmor, reinforced, rating }.
- * `d4` returns the next 1d4 each time it is called. Returns the new chunks, complications and a log.
+ * `d4` returns the next 1d4 each time it is called. Without `d4`, nothing is rolled: each chunk that broke is listed as a
+ * pending event ({ n, tier, extra, pending: true }) for the player to roll later with rollComplication().
+ * Returns the new chunks, complications and a log.
  */
 export function planVehicleDamage(vehicle, hits, { antiArmor = false } = {}, d4) {
   const chunks = Object.fromEntries(TIERS.map(k => [k, { ...vehicle.chunks[k] }]));
@@ -92,6 +94,7 @@ export function planVehicleDamage(vehicle, hits, { antiArmor = false } = {}, d4)
     out.total += rec.dealt - Math.max(0, left);
 
     for (const tier of rec.broke) {
+      if (!d4) { out.events.push({ n: rec.n, tier, pending: true }); continue; }
       const roll = d4();
       const key = complicationFor(tier, roll);
       addKeys(key);
@@ -99,6 +102,7 @@ export function planVehicleDamage(vehicle, hits, { antiArmor = false } = {}, d4)
     }
     if (rec.broke.length > 1) {
       if (!complications.includes("disabled") && !complications.includes("destroyed")) complications.push("disabled");
+      if (!d4) { out.events.push({ n: rec.n, tier: "medium", extra: true, pending: true }); return; }
       const roll = d4(), key = complicationFor("medium", roll);
       addKeys(key);
       out.events.push({ n: rec.n, tier: "medium", roll, key, extra: true });
@@ -111,3 +115,13 @@ export function planVehicleDamage(vehicle, hits, { antiArmor = false } = {}, d4)
   }
   return out;
 }
+
+/** The result of rolling a d4 on a chunk's table: which complication, and the vehicle's complications with it added. */
+export function rollComplication(complications, tier, d4roll) {
+  const key = complicationFor(tier, d4roll), list = [...(complications ?? [])];
+  for (const k of keptKeys(key)) if (!list.includes(k)) list.push(k);
+  return { key, complications: list, roll: Math.min(4, Math.max(1, Math.trunc(d4roll) || 1)) };
+}
+
+/** "1 Smoking, 2 Crew damage, ..." for a tooltip. */
+export const tableText = tier => [1, 2, 3, 4].map(n => `${n}: ${COMPLICATIONS[TABLES[tier][n]].label}`).join(", ");
