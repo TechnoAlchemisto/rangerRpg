@@ -12,6 +12,7 @@ import { markRepaired, resolveJam } from "../malfunction.mjs";
 import { clearComplication, vehicleDamage, vehicleOf } from "../vehicle-actions.mjs";
 import { groupedSpending } from "../economy.mjs";
 import { editProfile } from "../edit-profile.mjs";
+import { toggleEquipped, unequipForDelete } from "../equip.mjs";
 import { openItemMenu } from "../item-menu.mjs";
 import { COMPLICATIONS, splitChunks, TIERS, TIER_LABEL, effectiveSpeed, isDestroyed, isDisabled } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
@@ -75,6 +76,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       vehicleDamage: RangerSheet.#onVehicle.bind(null, vehicleDamage),
       clearComplication: RangerSheet.#onClearComplication,
       itemMenu: RangerSheet.#onItemMenu,
+      toggleEquip: RangerSheet.#onToggleEquip,
       markRepaired: RangerSheet.#onMarkRepaired,
       openDebug: RangerSheet.#onOpenDebug,
       addCustom: RangerSheet.#onAddCustom,
@@ -341,6 +343,12 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (item) await fn(this.document, item);
   }
 
+  /** Equipped: wear or take off armor / a shield; its numbers fill the overview. */
+  static async #onToggleEquip(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await toggleEquipped(this.document, item);
+  }
+
   /** The ⋮ button: a small menu of the more advanced things you can do with an item. */
   static #onItemMenu(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
@@ -411,6 +419,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!item) return;
     const group = item.system.profile?.group;
     const ids = group ? this.document.items.filter(i => i.system.profile?.group === group).map(i => i.id) : [item.id];
+    await unequipForDelete(this.document, ids.map(id => this.document.items.get(id)).filter(Boolean));
     await this.document.deleteEmbeddedDocuments("Item", ids);
   }
 

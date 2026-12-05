@@ -415,3 +415,5 @@
 .ranger-edit-profile .tag-list { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
 .ranger-edit-profile .tag-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px; align-items: center; }
 .ranger-edit-profile .tag-add { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
+.ranger-edit-profile .tag-new.bad { outline: 2px solid #b33; }
+.inv button.equip.on { font-weight: 700; }

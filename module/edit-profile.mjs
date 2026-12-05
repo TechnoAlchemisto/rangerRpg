@@ -1,18 +1,19 @@
 import { esc } from "./util.mjs";
 import { getCatalog } from "./gear/catalog.mjs";
+import { syncEquipped } from "./equip.mjs";
 
 /**
  * "Edit profile": change an item's basic stats and tags. What can be edited depends on the kind of item.
  * Library values live in item.system.stats (a snapshot with the catalog's own field names), so edits go there.
  */
 const SPEC = {
-  weapon: { tags: "Tags", stats: ["Standard Ammo", "Auto", "Capacity", "Accuracy", "Recoil", "Range", "Damage", "Penetration", "Condition", "Type"] },
-  ammo: { tags: "Tags", stats: ["Accuracy", "Recoil", "Range", "Damage", "Penetration"] },
-  armor: { tags: "Effects & Tags", stats: ["Armor Rating", "Armor Health"] },
-  shield: { tags: "Tags", stats: ["Shield Health"] },
+  weapon: { tags: "Tags", sections: ["Weapons and ammo"], stats: ["Standard Ammo", "Auto", "Capacity", "Accuracy", "Recoil", "Range", "Damage", "Penetration", "Condition", "Type"] },
+  ammo: { tags: "Tags", sections: ["Weapons and ammo"], stats: ["Accuracy", "Recoil", "Range", "Damage", "Penetration"] },
+  armor: { tags: "Effects & Tags", sections: ["Armor"], stats: ["Armor Rating", "Armor Health"] },
+  shield: { tags: "Tags", sections: ["Shields"], stats: ["Shield Health"] },
   mt: { tags: null, stats: ["Effect"] },
   gear: { tags: null, stats: [] },
-  vehicle: { tags: null, stats: [] }
+  vehicle: { tags: "tags", sections: ["Vehicle"], stats: [] }
 };
 
 export const specFor = type => SPEC[type] ?? SPEC.gear;
@@ -46,7 +47,7 @@ export function profileOf(item) {
     fields: isVehicle
       ? [{ key: "speed", label: "Speed", value: s.speed, number: true }, { key: "armorRating", label: "Armor Rating", value: s.armorRating, number: true }, { key: "weapons", label: "Attached weapons", value: s.weapons ?? "" }]
       : spec.stats.map(label => ({ key: statKey(stats, label), label, value: stats[statKey(stats, label)] ?? "" })),
-    tagsKey: isVehicle ? "tags" : tagsKey,
+    tagsKey: isVehicle ? "tags" : tagsKey, sections: spec.sections,
     tags: splitTags(isVehicle ? s.tags : tagsKey ? stats[tagsKey] : "")
   };
 }
@@ -74,14 +75,14 @@ export function profileUpdate(item, v) {
 
 /** A tag row in the dialog: the text, move up / down and remove. */
 const tagRow = (t, effect = "") => `<li class="tag-row" draggable="false">
-  <input type="text" class="tag-text" value="${esc(t)}" ${effect ? `data-tooltip="${esc(effect)}"` : ""} aria-label="Tag">
+  <input type="text" class="tag-text" value="${esc(t)}" data-was="${esc(t)}" ${effect ? `data-tooltip="${esc(effect)}"` : ""} aria-label="Tag">
   <button type="button" class="icon" data-tag="up" aria-label="Move up" data-tooltip="Move up">↑</button>
   <button type="button" class="icon" data-tag="down" aria-label="Move down" data-tooltip="Move down">↓</button>
   <button type="button" class="icon" data-tag="remove" aria-label="Remove tag" data-tooltip="Remove tag">✕</button>
 </li>`;
 
 export function profileHtml(p, catalog) {
-  const dl = catalog.tagNames().map(n => `<option value="${esc(n)}">`).join("");
+  const dl = catalog.tagNames(p.sections).map(n => `<option value="${esc(n)}">`).join("");
   return `<form class="edit-profile">
     <div class="fields two"><label>Name<input type="text" name="name" value="${esc(p.name)}"></label>
       <label>Rarity<input type="number" name="rarity" value="${esc(p.rarity)}" step="1" min="0"></label></div>
@@ -92,18 +93,24 @@ export function profileHtml(p, catalog) {
       <ul class="tag-list">${p.tags.map(t => tagRow(t, catalog.tagEffect(t))).join("")}</ul>
       <div class="tag-add"><input type="text" list="ranger-tag-names" class="tag-new" placeholder="Add a tag, e.g. Crit 18"><button type="button" data-tag="add">Add tag</button></div>
       <datalist id="ranger-tag-names">${dl}</datalist>
-      <p class="hint">Edit a tag's text to change its number (Auto 3, Unreliable 2). Order is only for reading.</p></fieldset>` : ""}
+      <p class="hint">Suggestions are the ${esc(p.sections?.join(" / ") ?? "")} tags from the rules; tags from other kinds of item can't be added. Edit a tag's text to change its number (Auto 3, Unreliable 2). Order is only for reading.</p></fieldset>` : ""}
   </form>`;
 }
 
 /** Wire the tag editor's buttons inside a dialog's form. */
-export function wireTagEditor(root) {
+export function wireTagEditor(root, allowed = () => true) {
   const list = root.querySelector(".tag-list");
   if (!list) return;
   root.querySelector(".tag-new")?.addEventListener("keydown", ev => {
     if (ev.key !== "Enter") return;
     ev.preventDefault();
     root.querySelector('[data-tag="add"]').click();
+  });
+  root.addEventListener("change", ev => { // retyping an existing tag into one from another kind of item puts it back
+    const t = ev.target.closest?.(".tag-text");
+    if (!t) return;
+    if (t.value.trim() && !allowed(t.value)) { globalThis.ui?.notifications?.warn(`"${t.value}" is not a tag for this kind of item.`); t.value = t.dataset.was ?? ""; }
+    else t.dataset.was = t.value;
   });
   root.addEventListener("click", ev => {
     const b = ev.target.closest("[data-tag]");
@@ -116,6 +123,8 @@ export function wireTagEditor(root) {
     else if (kind === "add") {
       const input = root.querySelector(".tag-new"), text = input.value.trim();
       if (!text) return;
+      if (!allowed(text)) { input.classList.add("bad"); globalThis.ui?.notifications?.warn(`"${text}" is not a tag for this kind of item.`); return; }
+      input.classList.remove("bad");
       const tpl = document.createElement("template");
       tpl.innerHTML = tagRow(text).trim();
       list.append(tpl.content.firstElementChild);
@@ -142,7 +151,7 @@ export async function editProfile(item) {
   const result = await foundry.applications.api.DialogV2.wait({
     window: { title: `Edit profile: ${item.name}` }, classes: ["ranger-roll", "ranger-edit-profile"], position: { width: 520 }, rejectClose: false,
     content: profileHtml(p, catalog),
-    render: (event, dialog) => wireTagEditor(dialog.element.querySelector("form")),
+    render: (event, dialog) => wireTagEditor(dialog.element.querySelector("form"), t => catalog.tagAllowed(t, p.sections)),
     buttons: [
       { action: "save", label: "Save", icon: "fa-solid fa-check", default: true, callback: (ev, button) => readProfileForm(button.form) },
       { action: "cancel", label: "Cancel", callback: () => null }
@@ -150,5 +159,6 @@ export async function editProfile(item) {
   });
   if (!result) return false;
   await item.update(profileUpdate(item, result));
+  if (item.system.equipped && item.actor) await syncEquipped(item.actor, item); // worn armor/shield: the sheet follows the new numbers
   return true;
 }
