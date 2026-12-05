@@ -31,6 +31,7 @@ export async function promptAttack(info, ctx) {
 
   const content = `
   <div class="attack-prompt">
+    <h3 class="weapon-title">${esc(info.name)}${ctx.preset?.label ? ` <small>${esc(ctx.preset.label)}</small>` : ""}</h3>
     <div class="wstats">${stat}${info.capMax != null ? `<span><em>Loaded</em> ${info.rounds} / ${info.capMax}</span>` : ""}</div>
     ${ctx.targetName ? `<p class="hint">Target: <strong>${esc(ctx.targetName)}</strong></p>` : ""}
     <label data-for="multi-mode" ${info.modes.length > 1 ? "" : "hidden"}>Attack as

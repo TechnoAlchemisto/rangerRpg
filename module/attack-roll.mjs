@@ -32,7 +32,7 @@ export async function rollWeaponAttack(actor, item, opts = {}) {
 
   const target = game.user.targets.first();
   const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen };
-  const preset = opts.dual ? { title: `Dual wield ${opts.dual.label}: ${info.name}`, hands: opts.dual.hands, attackType: "full" } : null;
+  const preset = opts.dual ? { title: `Dual wield ${opts.dual.label}: ${info.name}`, label: `Dual wield ${opts.dual.label}`, hands: opts.dual.hands, attackType: "full" } : null;
   const o = await promptAttack(info, { actor: actorData, defaultEvasion: target?.actor?.system?.derived?.evasion ?? 10, targetName: target?.name, preset });
   if (!o) return false;
   if (opts.dual) o.dualLabel = opts.dual.label;
