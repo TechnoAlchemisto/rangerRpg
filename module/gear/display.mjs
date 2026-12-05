@@ -68,7 +68,7 @@ export function gearRow(item, catalog, ctx = {}) {
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,
     isSub: !!p && p.index > 0,
-    qty: s.qty, load: s.load, cost: s.cost, bought: s.bought, note: s.note,
+    qty: s.qty, load: s.load, cost: s.cost, note: s.note, ignoreLoad: !!s.ignoreLoad,
     stats, tags, desc, hasDetail: !!(stats.length || tags.length || desc)
   };
 }
@@ -82,7 +82,7 @@ export function ammoRow(item, catalog) {
   const tags = tagList(s.stats, catalog), desc = descOf(s.stats, s.description);
   return {
     id: item.id, name: item.name, container: s.container, perRound: s.perRound, current: s.current, max: s.max,
-    loaded: s.loaded, load: money2(s.perRound * s.current), cost: s.cost, bought: s.bought,
+    loaded: s.loaded, load: money2(s.perRound * s.current), cost: s.cost, ignoreLoad: !!s.ignoreLoad,
     mods, tags, desc, standard: !mods.length && !tags.length, hasDetail: true
   };
 }
@@ -100,7 +100,7 @@ export function attachmentRows(item, items = []) {
     const problems = (issues[a.uid] ?? []).map(i => ({ ...i, icon: i.level === "bad" ? "✗" : "⚠" }));
     return {
       uid: a.uid, name: a.name, code: codeOf(a.name) || baseName(a.name).slice(0, 2).toUpperCase(),
-      ld: attachmentLoad(a), rarity: attachmentRarity(a, base.rarity), cost: attachmentCost(a, base.rarity), bought: !!a.bought,
+      ld: attachmentLoad(a), rarity: attachmentRarity(a, base.rarity), cost: attachmentCost(a, base.rarity),
       effect, changes: describeEffect(parseEffect(a, facts)),
       problems, bad: problems.some(i => i.level === "bad"), manual: problems.some(i => i.level === "manual")
     };

@@ -2,6 +2,7 @@ import { getCatalog } from "../gear/catalog.mjs";
 import { profileGroup } from "../gear/profiles.mjs";
 import { attachmentRows } from "../gear/display.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
+import { purchase } from "../shop.mjs";
 import { attachmentCost, attachmentLoad, attachmentRarity, describeEffect, fitList, parseEffect, toNum, weaponFacts } from "../attachments.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -14,7 +15,7 @@ export class AttachmentPicker extends HandlebarsApplicationMixin(ApplicationV2) 
     classes: ["ranger", "ranger-library-window"],
     position: { width: 940, height: 680 },
     window: { resizable: true },
-    actions: { fit: AttachmentPicker.#onFit, unfit: AttachmentPicker.#onUnfit, toggleBought: AttachmentPicker.#onToggleBought }
+    actions: { fit: AttachmentPicker.#onFit, buyFit: AttachmentPicker.#onBuyFit, unfit: AttachmentPicker.#onUnfit }
   };
 
   static PARTS = { main: { template: "systems/ranger/templates/attachments.hbs" } };
@@ -120,21 +121,29 @@ export class AttachmentPicker extends HandlebarsApplicationMixin(ApplicationV2) 
     this.render();
   }
 
-  static async #onFit(event, target) {
+  /** Fit it for free (found, or handed out). */
+  static async #onFit(event, target) { await this.#fit(target.dataset.id); }
+
+  /** Pay for it (price asked; shift-click uses the listed price), then fit it. */
+  static async #onBuyFit(event, target) {
     const catalog = await getCatalog();
     const item = catalog.findItem(target.dataset.id);
+    if (!item || (this.item.system.attachments ?? []).some(a => a.ref === item.id)) return;
+    const unit = attachmentCost({ stats: item.fields }, this.#context().base.rarity) ?? 0;
+    await purchase(this.actor, { name: item.name, group: "Attachments", unit, shift: event.shiftKey, note: `for ${this.item.name}`, build: () => this.#fit(item.id) });
+  }
+
+  async #fit(id) {
+    const catalog = await getCatalog();
+    const item = catalog.findItem(id);
     if (!item) return;
     const list = [...(this.item.system.attachments ?? [])];
     if (list.some(a => a.ref === item.id)) return;
-    list.push({ uid: foundry.utils.randomID(), ref: item.id, name: item.name, section: item.section ?? "", stats: { ...item.fields }, bought: true });
+    list.push({ uid: foundry.utils.randomID(), ref: item.id, name: item.name, section: item.section ?? "", stats: { ...item.fields } });
     await this.#save(list);
   }
 
   static async #onUnfit(event, target) {
     await this.#save((this.item.system.attachments ?? []).filter(a => a.uid !== target.dataset.uid));
-  }
-
-  static async #onToggleBought(event, target) {
-    await this.#save((this.item.system.attachments ?? []).map(a => (a.uid === target.dataset.uid ? { ...a, bought: !a.bought } : a)));
   }
 }

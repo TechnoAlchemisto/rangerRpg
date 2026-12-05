@@ -2,6 +2,8 @@ import { getCatalog } from "../gear/catalog.mjs";
 import { LIBRARY_KINDS, itemDocsFor, multiModeIds } from "../gear/profiles.mjs";
 import { tagList } from "../gear/display.mjs";
 import { classOfName, weaponAmmoClass } from "../ammo.mjs";
+import { groupOf, money as moneyText } from "../ledger.mjs";
+import { purchase } from "../shop.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -22,8 +24,10 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = { main: { template: "systems/ranger/templates/library.hbs" } };
 
-  constructor(actor, kind, options = {}) {
-    super({ id: `ranger-library-${actor.id}-${kind}`, window: { title: `Gear library: ${LIBRARY_KINDS[kind].title}` }, ...options });
+  /** `shop: true` makes it a shop: items are bought (price asked, charged to the ledger) instead of added for free. */
+  constructor(actor, kind, { shop = false, ...options } = {}) {
+    super({ id: `ranger-${shop ? "shop" : "library"}-${actor.id}-${kind}`, window: { title: `${shop ? "Shop" : "Gear library"}: ${LIBRARY_KINDS[kind].title}` }, ...options });
+    this.shop = shop;
     this.actor = actor;
     this.kind = kind;
     this.tableKey = LIBRARY_KINDS[kind].tables[0];
@@ -59,7 +63,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         text: Object.values(item.fields).join(" ").toLowerCase(),
         sections: secs.join("|"),
         rarity: item.rarity ?? "",
-        addLabel: both.has(item.id) ? "Add both" : "Add",
+        addLabel: this.shop ? (both.has(item.id) ? "Buy both" : "Buy") : both.has(item.id) ? "Add both" : "Add",
         cells: table.columns.map(col => {
           const v = item.fields[col];
           const isTags = /tags/i.test(col);
@@ -81,6 +85,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       rarities: rarities.map(r => ({ value: r, selected: r === maxRarity })),
       anyRarity: maxRarity < 0,
       total: rows.length,
+      shop: this.shop, cash: moneyText(this.actor.system?.cash ?? 0),
       isAmmo, prioritize: this.prioritize, ownedCount: rows.filter(r => r.owned).length
     });
   }
@@ -134,9 +139,34 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     const item = catalog.findItem(id);
     if (!table || !item) return;
     const docs = itemDocsFor(table, item);
+    if (this.shop) return this.#buy(item, docs, table.key, event.shiftKey);
     if (table.key === "ammo") return this.#addAmmo(item, docs[0]);
     await this.actor.createEmbeddedDocuments("Item", docs);
     ui.notifications.info(`Added ${docs.length > 1 ? `${item.name} (${docs.length} profiles)` : item.name} to ${this.actor.name}.`);
+  }
+
+  /** Buy from the shop: ask the price (shift-click skips that), charge the ledger, add the item. */
+  async #buy(item, docs, tableKey, shift) {
+    const first = docs[0], isAmmo = tableKey === "ammo";
+    const unit = Number(first.system.cost ?? item.cost ?? 0) || 0;
+    const countable = isAmmo ? { label: "Rounds", initial: 20, min: 1 }
+      : ["gear", "mt"].includes(first.type) || (first.type === "weapon" && /grenade/i.test(item.name)) ? { label: "Quantity", initial: 1, min: 1 } : null;
+    const ok = await purchase(this.actor, {
+      name: item.name, group: groupOf(first.type), unit, qty: countable, shift,
+      build: async ({ qty, paid }) => {
+        if (isAmmo) {
+          const existing = this.actor.items.find(i => i.type === "ammo" && i.system.ref === item.id);
+          if (existing) {
+            const before = existing.system.paid?.amount ?? 0;
+            return existing.update({ "system.current": (existing.system.current ?? 0) + qty, "system.paid": { amount: Math.round((before + paid.amount) * 100) / 100, t: paid.t } });
+          }
+          return this.actor.createEmbeddedDocuments("Item", [{ ...first, system: { ...first.system, current: qty, paid } }]);
+        }
+        const made = docs.map((d, i) => ({ ...d, system: { ...d.system, ...(countable ? { qty } : {}), ...(i === 0 ? { paid } : {}) } }));
+        return this.actor.createEmbeddedDocuments("Item", made);
+      }
+    });
+    if (ok) this.element?.querySelector("[data-role=cash]")?.replaceChildren(moneyText(this.actor.system.cash));
   }
 
   /** Ammo comes as a stack, so ask how many rounds to start with. Adding more of a stack you already have tops it up. */

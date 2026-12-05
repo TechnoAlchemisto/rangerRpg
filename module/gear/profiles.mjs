@@ -67,7 +67,7 @@ export const multiModeIds = items =>
 const baseSystem = (table, item, over = {}) => ({
   ref: item.id, table: table.label, tableKey: table.key,
   load: item.load ?? 0, cost: item.cost ?? 0, rarity: item.rarity ?? null,
-  stats: { ...item.fields }, qty: 1, bought: true, note: "",
+  stats: { ...item.fields }, qty: 1, note: "",
   rounds: parseCapacity(item.fields?.Capacity)?.max ?? 0, // new weapons start fully loaded
   ...over
 });

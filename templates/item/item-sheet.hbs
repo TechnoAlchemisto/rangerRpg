@@ -19,7 +19,6 @@
         <label>{{#if isAmmo}}Cost per round{{else}}Cost each{{/if}}<input type="number" step="any" name="system.cost" value="{{system.cost}}"></label>
         <label>Rarity<input type="number" name="system.rarity" value="{{system.rarity}}"></label>
       </div>
-      <label class="inline"><input type="checkbox" name="system.bought" {{checked system.bought}}> Counts against cash</label>
       {{#if isAmmo}}
       <div class="fields four">
         <label>Container<input type="text" name="system.container" value="{{system.container}}"></label>

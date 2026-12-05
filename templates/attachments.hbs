@@ -8,7 +8,7 @@
       {{#if unique}}<p class="warn-note">Unique weapons can't take attachments.</p>{{/if}}
       {{#if hasFitted}}
       <table class="inv fitted">
-        <thead><tr><th>Attachment</th><th>Load</th><th>Rarity</th><th>Cost</th><th>Bought</th><th>What it does</th><th></th></tr></thead>
+        <thead><tr><th>Attachment</th><th>Load</th><th>Rarity</th><th>Cost</th><th>What it does</th><th></th></tr></thead>
         <tbody>
           {{#each fitted}}
           <tr>
@@ -18,7 +18,6 @@
             <td>{{#if ld}}{{ld}}{{else}}0{{/if}}</td>
             <td>{{rarity}}</td>
             <td>{{costText}}</td>
-            <td><input type="checkbox" {{#if bought}}checked{{/if}} data-action="toggleBought" data-uid="{{uid}}" aria-label="Bought"></td>
             <td class="cell wrap">{{#if tooltip}}<b>{{tooltip}}</b><br>{{/if}}<span class="hint">{{effect}}</span></td>
             <td><button type="button" class="icon" data-action="unfit" data-uid="{{uid}}" aria-label="Remove {{name}}" data-tooltip="Take off">✕</button></td>
           </tr>
@@ -46,7 +45,7 @@
         <tbody>
           {{#each rows}}
           <tr data-text="{{text}}" data-status="{{status}}" data-section="{{section}}">
-            <td><button type="button" class="primary" data-action="fit" data-id="{{id}}" {{#unless canFit}}disabled{{/unless}}>Fit</button></td>
+            <td class="nowrap"><button type="button" class="primary" data-action="buyFit" data-id="{{id}}" {{#unless canFit}}disabled{{/unless}} data-tooltip="Buy it: you set the price. Shift-click buys at the listed price.">Buy</button> <button type="button" data-action="fit" data-id="{{id}}" {{#unless canFit}}disabled{{/unless}} data-tooltip="Fit it for free">Fit</button></td>
             <td class="cell shrink"><b>{{name}}</b><div class="hint">{{section}}</div></td>
             <td class="cell"><span class="fitstat {{status}}">{{statusText}}</span>{{#each notes}}<div class="issue {{level}}">{{text}}</div>{{/each}}</td>
             <td class="cell">{{ld}}</td>

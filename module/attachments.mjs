@@ -1,7 +1,7 @@
 /**
  * Weapon attachments. Pure functions, no Foundry globals, so they can be tested in Node.
  *
- * An attachment on a weapon is stored as { uid, ref, name, section, stats, bought }, where `stats` is a
+ * An attachment on a weapon is stored as { uid, ref, name, section, stats }, where `stats` is a
  * snapshot of the catalog row (LD, Rarity, Cost, Restriction..., Effect). The weapon's own stats are never
  * rewritten: `applyAttachments` returns a modified copy that the attack rules read.
  */
@@ -206,7 +206,7 @@ export function attachmentCost(att, weaponRarity) {
 
 export const attachmentLoad = att => toNum(att.stats?.LD) ?? 0;
 
-/** Load and cost an item's attachments add to the character. Only bought ones cost money. */
+/** Load and list cost of an item's attachments. */
 export function attachmentTotals(system) {
   const list = system?.attachments ?? [];
   // A weapon with several fire modes keeps its attachments on every profile; count them once, on the first.
@@ -214,7 +214,7 @@ export function attachmentTotals(system) {
   const rarity = system.rarity ?? toNum(system.stats?.Rarity);
   return {
     load: list.reduce((n, a) => n + attachmentLoad(a), 0),
-    cost: list.reduce((n, a) => n + (a.bought ? attachmentCost(a, rarity) ?? 0 : 0), 0)
+    cost: list.reduce((n, a) => n + (attachmentCost(a, rarity) ?? 0), 0)
   };
 }
 
@@ -334,7 +334,7 @@ export function checkFitted(stats, base, attachments) {
 export function fitList(catalogItems, stats, base, attachments) {
   const facts = factsWith(stats, base, attachments);
   return catalogItems.map(item => {
-    const cand = { uid: "__candidate", ref: item.id, name: item.name, section: item.section ?? "", stats: item.fields, bought: true };
+    const cand = { uid: "__candidate", ref: item.id, name: item.name, section: item.section ?? "", stats: item.fields };
     const already = attachments.some(a => a.ref === item.id);
     const issues = already ? [] : checkAttachment(cand, facts, attachments);
     return { id: item.id, item, already, issues, ok: !already && !issues.some(i => i.level === "bad") };
