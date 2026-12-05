@@ -11,6 +11,8 @@ import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
 import { clearComplication, vehicleDamage, vehicleOf } from "../vehicle-actions.mjs";
 import { groupedSpending } from "../economy.mjs";
+import { editProfile } from "../edit-profile.mjs";
+import { openItemMenu } from "../item-menu.mjs";
 import { COMPLICATIONS, splitChunks, TIERS, TIER_LABEL, effectiveSpeed, isDestroyed, isDisabled } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
@@ -72,6 +74,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       resolveJam: RangerSheet.#onResolveJam,
       vehicleDamage: RangerSheet.#onVehicle.bind(null, vehicleDamage),
       clearComplication: RangerSheet.#onClearComplication,
+      itemMenu: RangerSheet.#onItemMenu,
       markRepaired: RangerSheet.#onMarkRepaired,
       openDebug: RangerSheet.#onOpenDebug,
       addCustom: RangerSheet.#onAddCustom,
@@ -336,6 +339,15 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onVehicle(fn, event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (item) await fn(this.document, item);
+  }
+
+  /** The ⋮ button: a small menu of the more advanced things you can do with an item. */
+  static #onItemMenu(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (!item) return;
+    openItemMenu(target, [
+      { label: "Edit profile…", run: () => editProfile(item) }
+    ]);
   }
 
   static async #onClearComplication(event, target) {

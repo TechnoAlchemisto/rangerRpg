@@ -402,3 +402,16 @@
 .ranger-sheet table.spend tr.group th { text-align: left; background: var(--paper-2); padding: 3px 6px; }
 .ranger-sheet table.spend td { padding: 2px 6px; border-bottom: 1px solid var(--line); }
 .ranger-sheet table.spend tr.sub td { font-weight: 700; border-bottom: 2px solid var(--line); }
+
+/* ⋮ menu and the Edit profile dialog */
+.ranger-menu { position: fixed; z-index: 10000; margin: 0; padding: 4px; list-style: none; min-width: 150px; background: var(--paper, #f5efe0); color: var(--ink, #222); border: 1px solid var(--line, #bbb); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.ranger-menu button { display: block; width: 100%; text-align: left; padding: 6px 10px; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: 4px; font: inherit; }
+.ranger-menu button:hover, .ranger-menu button:focus { background: var(--paper-2, #e8dfc8); outline: none; }
+.ranger-edit-profile .edit-profile { display: grid; gap: 8px; }
+.ranger-edit-profile .fields { display: grid; gap: 8px; }
+.ranger-edit-profile .fields.two { grid-template-columns: 1fr 1fr; }
+.ranger-edit-profile .fields.three { grid-template-columns: 1fr 1fr 1fr; }
+.ranger-edit-profile label { display: grid; gap: 2px; font-size: 12px; }
+.ranger-edit-profile .tag-list { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.ranger-edit-profile .tag-row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px; align-items: center; }
+.ranger-edit-profile .tag-add { display: grid; grid-template-columns: 1fr auto; gap: 4px; }

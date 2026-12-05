@@ -256,6 +256,7 @@
                 {{#if isWeapon}}<button type="button" data-action="openAttachments" data-tooltip="Fit or remove attachments">Mods{{#if attach.count}} ({{attach.count}}){{/if}}</button>{{/if}}
                 {{#if canUnload}}<button type="button" data-action="unloadWeapon" data-tooltip="Take the rounds out and put them back in their stack">Unload</button>{{/if}}
                 {{/if}}{{/if}}
+                <button type="button" class="icon meatball" data-action="itemMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions">⋮</button>
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
                 <button type="button" class="icon" data-action="deleteGear" aria-label="Remove item" data-tooltip="{{#if profile}}Removes the weapon and all of its profiles{{else}}Remove{{/if}}">✕</button>
                 </div>
@@ -315,6 +316,7 @@
               <td><input class="mod wide-num" type="number" step="any" min="0" data-item-field="system.cost" value="{{cost}}" aria-label="Cost per round"></td>
               <td><input type="checkbox" data-item-field="system.bought" {{checked bought}} aria-label="Counts against cash"></td>
               <td class="nowrap">
+                <button type="button" class="icon meatball" data-action="itemMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions">⋮</button>
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet">↗</button>
                 <button type="button" class="icon" data-action="deleteGear" aria-label="Remove ammo">✕</button>
               </td>
@@ -355,6 +357,7 @@
           <input type="text" class="vname" data-item-field="name" value="{{name}}" aria-label="Vehicle name">
           {{#if destroyed}}<span class="chip broken">Destroyed</span>{{else}}{{#if disabled}}<span class="chip broken">Disabled</span>{{/if}}{{/if}}
           {{#if reinforced}}<span class="chip" data-tooltip="Hits that don't penetrate deal no damage to its Armor HP.">Reinforced</span>{{/if}}
+          <button type="button" class="icon meatball" data-action="itemMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions">⋮</button>
           <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
           <button type="button" class="icon" data-action="deleteGear" aria-label="Remove vehicle" data-tooltip="Remove vehicle">✕</button>
         </div>
