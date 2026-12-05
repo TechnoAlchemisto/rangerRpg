@@ -21,7 +21,7 @@ function readOpts(form) {
 
 /**
  * Ask how a weapon is being used. Resolves to the chosen options, or null if cancelled.
- * ctx: { actor: { weaponSkills, meleePen }, defaultEvasion, targetName }
+ * ctx: { actor: { weaponSkills, meleePen }, defaultEvasion, targetName, preset?: { title, hands, attackType } }
  */
 export async function promptAttack(info, ctx) {
   const tracked = (mode = info.modes[0]) => isTracked(info, mode);
@@ -57,6 +57,7 @@ export async function promptAttack(info, ctx) {
       <label>Target evasion <input type="number" name="evasion" value="${ctx.defaultEvasion}"></label>
       <label data-for="ranged thrown">Distance (spaces) <input type="number" name="distance" min="0" placeholder="optional"></label>
       <label>Cover <select name="cover"><option value="none">None</option><option value="soft">Soft cover (−3)</option><option value="hard">Hard cover (−6)</option></select></label>
+      <label class="check moved-check" ${info.unwieldy ? "" : "hidden"}><input type="checkbox" name="moved"> Advanced or moved this turn (Unwieldy −${info.unwieldy})</label>
     </div>
 
     <details>
@@ -68,7 +69,6 @@ export async function promptAttack(info, ctx) {
         <label>On a critical hit <select name="critChoice"><option value="double">Double damage</option><option value="armor">Ignore armor</option></select></label>
       </div>
       <label class="check" data-for="ranged"><input type="checkbox" name="inMelee"> Target is in melee (disadvantage)</label>
-      <label class="check" ${info.unwieldy ? "" : "hidden"}><input type="checkbox" name="moved"> Advanced or moved this turn (Unwieldy −${info.unwieldy})</label>
       <label class="check" data-for="melee"><input type="checkbox" name="targetArmed"> Target has a melee or CQB weapon ready (no advantage)</label>
       <label class="check" data-for="melee"><input type="checkbox" name="outnumber"> Outnumbering the target (extra advantage)</label>
       <label class="check" data-for="ranged thrown"><input type="checkbox" name="extreme"> Extreme range shot (GM approved, −10)</label>
@@ -86,7 +86,7 @@ export async function promptAttack(info, ctx) {
   </div>`;
 
   return DialogV2.wait({
-    window: { title: `Attack: ${info.name}` },
+    window: { title: ctx.preset?.title ?? `Attack: ${info.name}` },
     classes: ["ranger-roll", "ranger-attack"],
     position: { width: 470 },
     content, rejectClose: false,
@@ -152,6 +152,11 @@ export async function promptAttack(info, ctx) {
         toggles.forEach(x => x.setAttribute("aria-pressed", String(x.dataset.mode === f.toggle.value)));
         sync();
       }));
+      if (ctx.preset) {
+        if (ctx.preset.hands) f.hands.value = ctx.preset.hands;
+        if (ctx.preset.attackType) set("attackType", ctx.preset.attackType);
+        root.querySelector("details").open = true; // so the hands setting is in view
+      }
       form.addEventListener("input", sync);
       form.addEventListener("change", sync);
       sync();

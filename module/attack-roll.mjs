@@ -19,25 +19,39 @@ const OUTCOME_TEXT = {
   broken: "Weapon broken: it can't be used again until repaired outside combat."
 };
 
-export async function rollWeaponAttack(actor, item) {
+/** Debug switches kept on the actor: next attack malfunctions / crits, and lifting the dual wield limit. */
+export const debugOf = actor => ({ malfunction: false, crit: false, ignoreDualLimit: false, ...(actor.getFlag?.("ranger", "debug") ?? {}) });
+
+/** opts.dual = { label, hands } when this is one half of a dual wield attack. */
+export async function rollWeaponAttack(actor, item, opts = {}) {
   const sys = actor.system, d = sys.derived;
-  if (item.system.broken) return ui.notifications.warn(`${item.name} is broken and must be repaired before it can fire.`);
-  if ((item.system.reloadProgress ?? 0) > 0) return ui.notifications.warn(`${item.name} is mid-reload. Finish reloading before firing.`);
+  if (item.system.broken) { ui.notifications.warn(`${item.name} is broken and must be repaired before it can fire.`); return false; }
+  if ((item.system.reloadProgress ?? 0) > 0) { ui.notifications.warn(`${item.name} is mid-reload. Finish reloading before firing.`); return false; }
   const catalog = await getCatalog();
   const info = weaponInfo(item, { body: sys.attrs.body });
 
   const target = game.user.targets.first();
   const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen };
-  const o = await promptAttack(info, { actor: actorData, defaultEvasion: target?.actor?.system?.derived?.evasion ?? 10, targetName: target?.name });
-  if (!o) return;
+  const preset = opts.dual ? { title: `Dual wield ${opts.dual.label}: ${info.name}`, hands: opts.dual.hands, attackType: "full" } : null;
+  const o = await promptAttack(info, { actor: actorData, defaultEvasion: target?.actor?.system?.derived?.evasion ?? 10, targetName: target?.name, preset });
+  if (!o) return false;
+  if (opts.dual) o.dualLabel = opts.dual.label;
   const mods = computeModifiers(info, actorData, o);
-  if (mods.ammoSpent > info.rounds) return ui.notifications.warn(`${item.name} has only ${info.rounds} round(s) loaded.`);
+  if (mods.ammoSpent > info.rounds) { ui.notifications.warn(`${item.name} has only ${info.rounds} round(s) loaded.`); return false; }
+
+  // Debug: force the natural d20 for this attack, then switch the option off again
+  const dbg = debugOf(actor);
+  const forced = dbg.crit ? 20 : dbg.malfunction ? 1 : null;
+  if (forced !== null) {
+    mods.notes.push(`Debug: natural roll forced to ${forced}.`);
+    await actor.setFlag("ranger", "debug", { ...dbg, crit: false, malfunction: false });
+  }
 
   const rolls = [];
   const evaluate = async formula => { const r = await new Roll(formula).evaluate(); rolls.push(r); return r; };
   const res = await resolveAttack({
     info, mods, o,
-    rollNat: async mode => (await evaluate(mode === "adv" ? "2d20kh" : mode === "dis" ? "2d20kl" : "1d20")).dice[0].total,
+    rollNat: async mode => forced ?? (await evaluate(mode === "adv" ? "2d20kh" : mode === "dis" ? "2d20kl" : "1d20")).dice[0].total,
     rollDamage: async (formula, { rending, advantage }) => {
       const f = rending ? formula.replace(/(\d+)d(\d+)/g, "$1d$2x") : formula; // Rending: max dice explode
       const one = async () => {
@@ -73,6 +87,7 @@ export async function rollWeaponAttack(actor, item) {
     rolls,
     flags: { ranger: { attack: attackRecord({ item, info, mods, o, res, tags, actor }) } }
   });
+  return true;
 }
 
 /** What the GM needs to resolve this attack later. Stored in message flags, never parsed from the HTML. */
@@ -102,7 +117,7 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
 }
 
 function buildCard({ item, info, mods, o, res, tags, left, target }) {
-  const type = o.attackType === "full" ? "Full attack" : "Quick attack";
+  const type = (o.attackType === "full" ? "Full attack" : "Quick attack") + (o.dualLabel ? ` · dual wield ${o.dualLabel}` : "");
   const modeTag = mods.mode === "adv" ? " · advantage" : mods.mode === "dis" ? " · disadvantage" : "";
   const parts = mods.parts.map(p => `${esc(p.label)} ${fmt(p.value)}`).join(", ");
   let html = `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>${type}${o.aim === "acc" ? ", aimed" : o.aim === "dmg" ? ", aimed (damage)" : ""}</span></header>`;
