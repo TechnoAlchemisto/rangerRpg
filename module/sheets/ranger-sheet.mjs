@@ -11,7 +11,7 @@ import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
 import { clearComplication, vehicleDamage, vehicleOf } from "../vehicle-actions.mjs";
 import { money as moneyText, newestFirst, openingBalance, spentByGroup } from "../ledger.mjs";
-import { adjustCash, deleteEntry, deleteWithRefund, sellItem } from "../shop.mjs";
+import { adjustCash, deleteEntry, deleteWithRefund, sellAttachments, sellItem } from "../shop.mjs";
 import { editProfile } from "../edit-profile.mjs";
 import { toggleEquipped } from "../equip.mjs";
 import { openItemMenu } from "../item-menu.mjs";
@@ -369,6 +369,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     openItemMenu(target, [
       { label: "Edit profile…", run: () => editProfile(item) },
       { label: "Sell…", run: () => sellItem(this.document, item) },
+      ...(item.type === "weapon" && item.system.attachments?.length ? [{ label: "Sell attachments…", run: () => sellAttachments(this.document, item) }] : []),
       { label: ignored ? "Count toward Load" : "Ignore Load", run: () => item.update({ "system.ignoreLoad": !ignored }) }
     ]);
   }
