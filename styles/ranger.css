@@ -356,3 +356,5 @@
 .ranger-debug .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
 .ranger-sheet .powered-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .ranger-sheet .powered-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 14px; }
+.ranger-attack .weapon-title { margin: 0 0 6px; font-size: 19px; line-height: 1.2; border: 0; color: var(--ink); }
+.ranger-attack .weapon-title small { font-size: 12px; font-weight: 400; color: var(--ink-soft); margin-left: 6px; }

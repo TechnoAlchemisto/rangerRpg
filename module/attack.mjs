@@ -156,11 +156,12 @@ const isRanged = i => !i.melee && !i.thrown;
 
 /**
  * The Hands option a weapon should start with in a dual wield full attack (Combat Actions: Dual Wielding).
- * Non-sidearm weapon (ranged or melee): one-handed (-8, double recoil; -3 and +2 recoil with Powered armor). Ranged sidearm beside another ranged sidearm, or beside a melee weapon: -4.
+ * Non-sidearm weapon (ranged or melee): one-handed (-8, double recoil; -3 and +2 recoil with Powered armor).
+ * Ranged sidearm beside any other weapon (a sidearm, a non-sidearm or a melee weapon): -4.
  * Melee sidearms carry no penalty. `others` are the other weapons being wielded.
  */
 export function dualHands(info, others = []) {
   if (!info.sidearm) return "onehand"; // any weapon that isn't a sidearm, melee included
   if (!isRanged(info)) return "normal";
-  return others.some(o => (isRanged(o) && o.sidearm) || o.melee) ? "dualauto" : "normal";
+  return others.length ? "dualauto" : "normal"; // firing a sidearm while holding any other weapon: -4
 }

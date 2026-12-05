@@ -239,7 +239,7 @@
               <td><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></td>
               <td class="actions-cell">
                 <div class="actions">
-                {{#if dual.on}}<button type="button" class="primary dual" data-action="dualAttack" data-tooltip="Full attack with both dual wielded weapons">Dual Wield Attack</button>{{/if}}
+                {{#if dual.ready}}<button type="button" class="primary dual" data-action="dualAttack" data-tooltip="Full attack with both dual wielded weapons">Dual Wield Attack</button>{{/if}}
                 {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{else}}{{#if reloading}}disabled data-tooltip="Mid-reload"{{/if}}{{/if}}>Attack</button>{{/if}}
                 {{#if canReload}}<button type="button" class="reload" data-action="reloadWeapon" {{#if reloadDisabled}}disabled{{/if}} data-tooltip="{{reloadHint}}">Reload</button>{{/if}}
                 {{#if isWeapon}}<button type="button" data-action="openAttachments" data-tooltip="Fit or remove attachments">Mods{{#if attach.count}} ({{attach.count}}){{/if}}</button>{{/if}}

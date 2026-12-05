@@ -62,7 +62,7 @@ export function gearRow(item, catalog, ctx = {}) {
   }
   return {
     ...weapon,
-    ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items), dual: { can: !(p?.index > 0) && canDualWield(weaponInfo(item)), on: !!s.dualWield && !(p?.index > 0) } } : {}),
+    ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items), dual: { can: !(p?.index > 0) && canDualWield(weaponInfo(item)), on: !!s.dualWield && !(p?.index > 0), ready: !!s.dualWield && !(p?.index > 0) && (ctx.items ?? []).filter(i => i.type === "weapon" && i.system.dualWield && !(i.system.profile?.index > 0)).length >= 2 } } : {}),
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,
     isSub: !!p && p.index > 0,
