@@ -47,7 +47,7 @@ export function gearRow(item, catalog, ctx = {}) {
     const available = tracked ? compatibleStacks(ctx.items ?? [], info.ammoClass).reduce((n, i) => n + (i.system.current ?? 0), 0) : null;
     const loadedName = s.loadedAmmo?.name ?? (tracked ? standardAmmoName(s.stats) : "");
     weapon = {
-      isWeapon: true, broken: s.broken, jam: s.broken ? "" : (s.jam || ""), jamLabel: s.jam === "major" ? "Major" : "Minor", jamAction: s.jam === "major" ? "Full Action" : "Half Action", condition: s.condition ?? 0,
+      isWeapon: true, broken: s.broken, jam: s.broken ? "" : (s.jam || ""), jamLabel: s.jam === "major" ? "Major" : "Minor", jamAction: s.jam === "major" ? "Full Action" : "Half Action", condition: s.condition ?? 0, wellMaintained: !!s.wellMaintained, canMaintain: !(info.melee || info.thrown),
       hasRounds: capEditable || (!meleeOnly && info.capMax != null),
       capEditable, rounds: s.rounds, capMax: info.capMax, capType: info.capType,
       canReload: !meleeOnly && info.capMax != null && !s.broken,

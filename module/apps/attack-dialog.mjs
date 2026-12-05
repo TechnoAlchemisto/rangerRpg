@@ -103,7 +103,15 @@ export async function promptAttack(info, ctx) {
       const set = (name, val) => { f[name].value = val; };
 
       const sync = () => {
-        const mode = modeNow(), full = f.attackType.value === "full";
+        const mode = modeNow();
+        // a thrown weapon is one throw per turn: no Quick / Full choice (it is always a plain single attack)
+        const thrownNow = mode === "thrown";
+        root.querySelector(".seg").hidden = thrownNow;
+        if (thrownNow) { if (f.attackType.value !== "full") set("attackType", "full"); }
+        else if (form.dataset.wasThrown) set("attackType", info.slow ? "full" : "quick");
+        form.dataset.wasThrown = thrownNow ? "1" : "";
+        if (info.slow) root.querySelector("[data-role=slow]").hidden = thrownNow;
+        const full = f.attackType.value === "full";
         // skills for this mode
         const keep = f.skill.value;
         const opts = skillOptions(mode);

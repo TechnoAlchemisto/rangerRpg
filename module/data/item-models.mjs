@@ -29,6 +29,8 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       broken: new BooleanField({ initial: false }),
       /** A malfunction waiting to be cleared: "minor" (Half Action) or "major" (Full Action), or "" for none. */
       jam: str(),
+      /** Downtime upgrade: negates one malfunction, then wears off. */
+      wellMaintained: new BooleanField({ initial: false }),
       /** Weapon is held in a hand for dual wielding (at most two at a time). */
       dualWield: new BooleanField({ initial: false }),
       /** Reload actions already spent on a Long Reload weapon. */

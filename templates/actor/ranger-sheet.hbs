@@ -213,6 +213,7 @@
                 {{#if jam}}<div class="status-line">⚠ {{jamLabel}} malfunction: jammed</div>{{/if}}
                 {{#if broken}}<div class="status-line">⚠ Broken (needs repair)</div>{{/if}}
                 {{#if condition}}<span class="chip cond" data-tooltip="Weapon Condition is added to malfunction rolls. It drops by 1 with each malfunction.">Condition {{condition}}</span>{{/if}}
+                {{#if canMaintain}}<label class="dual-check" data-tooltip="Downtime upgrade: negates one malfunction, then wears off"><input type="checkbox" data-item-field="system.wellMaintained" {{checked wellMaintained}}> Well maintained</label>{{/if}}
                 {{#if dual.can}}<label class="dual-check" data-tooltip="Hold this weapon in a hand to dual wield (two at a time)"><input type="checkbox" data-item-field="system.dualWield" {{checked dual.on}}> Dual wield</label>{{/if}}
                 {{#if attach.count}}<div class="attach-chips">{{#each attach.rows}}<span class="chip attach {{#if bad}}bad{{else}}{{#if manual}}manual{{/if}}{{/if}}" data-tooltip="{{name}}{{#if changes.length}}: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}{{#each problems}} | {{icon}} {{text}}{{/each}}">{{code}}</span>{{/each}}</div>{{/if}}
               </td>
