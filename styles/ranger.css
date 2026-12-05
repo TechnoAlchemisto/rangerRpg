@@ -417,3 +417,12 @@
 .ranger-edit-profile .tag-add { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
 .ranger-edit-profile .tag-new.bad { outline: 2px solid #b33; }
 .inv button.equip.on { font-weight: 700; }
+
+/* Cash button, shop, ledger */
+.cash-btn { display: inline-flex; gap: 6px; align-items: baseline; cursor: pointer; }
+.cash-btn b { font-weight: 700; }
+.cashline { white-space: nowrap; }
+.spend.ledger td.in { color: #2a7a3a; }
+.spend.ledger td.out { color: #a33; }
+.spend.ledger td.num { text-align: right; white-space: nowrap; }
+.ranger-roll .buy-form label { display: grid; gap: 2px; }

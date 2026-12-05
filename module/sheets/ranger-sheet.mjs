@@ -10,9 +10,10 @@ import { promptDebug } from "../apps/debug-dialog.mjs";
 import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
 import { clearComplication, vehicleDamage, vehicleOf } from "../vehicle-actions.mjs";
-import { groupedSpending } from "../economy.mjs";
+import { money as moneyText, newestFirst, openingBalance, spentByGroup } from "../ledger.mjs";
+import { adjustCash, deleteEntry, deleteWithRefund, sellItem } from "../shop.mjs";
 import { editProfile } from "../edit-profile.mjs";
-import { toggleEquipped, unequipForDelete } from "../equip.mjs";
+import { toggleEquipped } from "../equip.mjs";
 import { openItemMenu } from "../item-menu.mjs";
 import { COMPLICATIONS, splitChunks, TIERS, TIER_LABEL, effectiveSpeed, isDestroyed, isDisabled } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
@@ -42,9 +43,9 @@ const money = n => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { 
 
 /** The three inventory tabs: which item types they list and which library / custom item they offer. */
 const GEAR_TABS = {
-  weapons: { title: "Weapons", types: ["weapon"], library: "weapons", custom: "weapon", customLabel: "Add custom weapon", showQty: false, isWeapons: true, colspan: 8 },
-  armor: { title: "Armor and shields", types: ["armor", "shield"], library: "armor", custom: "armor", customLabel: "Add custom armor", showQty: false, colspan: 6, isArmor: true },
-  backpack: { title: "Backpack and misc. gear", types: ["gear", "mt"], library: "backpack", custom: "gear", customLabel: "Add custom item", showQty: true, colspan: 7 }
+  weapons: { title: "Weapons", types: ["weapon"], library: "weapons", custom: "weapon", customLabel: "Add custom weapon", showQty: false, isWeapons: true, colspan: 7 },
+  armor: { title: "Armor and shields", types: ["armor", "shield"], library: "armor", custom: "armor", customLabel: "Add custom armor", showQty: false, colspan: 5, isArmor: true },
+  backpack: { title: "Backpack and misc. gear", types: ["gear", "mt"], library: "backpack", custom: "gear", customLabel: "Add custom item", showQty: true, colspan: 6 }
 };
 const pct = (v, m) => (m > 0 ? Math.min(100, Math.max(0, Math.round((100 * v) / m))) : 0);
 const shortWeapon = label => label.replace(/^Weapons \((.*)\)$/, "$1");
@@ -76,6 +77,9 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       vehicleDamage(event, target) { return RangerSheet.#onVehicle.call(this, vehicleDamage, event, target); }, // Foundry calls actions with the sheet as this
       clearComplication: RangerSheet.#onClearComplication,
       itemMenu: RangerSheet.#onItemMenu,
+      openShop: RangerSheet.#onOpenShop,
+      cashButton: RangerSheet.#onCash,
+      deleteEntry: RangerSheet.#onDeleteEntry,
       toggleEquip: RangerSheet.#onToggleEquip,
       markRepaired: RangerSheet.#onMarkRepaired,
       openDebug: RangerSheet.#onOpenDebug,
@@ -126,8 +130,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       invTab = {
         ...gearTab,
         rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] })),
-        load: items.reduce((n, i) => n + (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0),
-        spent: money(items.reduce((n, i) => n + (i.system.bought ? (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.cost : 0) + (i.type === "weapon" ? attachmentTotals(i.system).cost : 0), 0))
+        load: items.filter(i => !i.system.ignoreLoad).reduce((n, i) => n + (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0)
       };
     }
     const vehicleRows = this._tab === "vehicles" ? this.document.items.filter(i => i.type === "vehicle").map(i => {
@@ -135,7 +138,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return {
         id: i.id, name: i.name, speed: s.speed, effSpeed: effectiveSpeed(v), reduced: effectiveSpeed(v) !== s.speed, armorRating: s.armorRating, tags: s.tags, weapons: s.weapons,
         reinforced: v.reinforced, disabled: isDisabled(v), destroyed: isDestroyed(v), desc: s.stats?.Description ?? s.description ?? "",
-        cost: s.cost, bought: s.bought, note: s.note,
+        cost: s.cost, note: s.note, ignoreLoad: !!s.ignoreLoad,
         chunks: TIERS.map(k => ({ key: k, label: TIER_LABEL[k], value: s.chunks[k].value, max: s.chunks[k].max, pct: pct(s.chunks[k].value, s.chunks[k].max) })),
         complications: (s.complications ?? []).map(k => ({ key: k, label: COMPLICATIONS[k]?.label ?? k, text: COMPLICATIONS[k]?.text ?? "", clearable: k !== "destroyed" }))
       };
@@ -169,16 +172,15 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key] })),
       skillRows, weaponRows, bars, manualWeapons: manual,
       invTab, vehicleRows, showStats: this._showStats,
-      spending: this._tab === "notes" ? groupedSpending([...this.document.items]).map(g => ({ ...g, subtotal: money(g.subtotal), rows: g.rows.map(r => ({ ...r, amount: money(r.amount) })) })) : [],
+      ...(this._tab === "notes" ? this.#ledgerContext() : { ledger: [], spentGroups: [], opening: "" }),
       spendingOpen: !!this._spendingOpen,
       reloading: this.document.items
         .filter(i => i.type === "weapon" && i.system.reloadProgress > 0)
         .map(i => ({ name: i.name, progress: i.system.reloadProgress, need: weaponInfo(i).longReload })),
       ammoRows: ammoItems.map(i => ammoRow(i, catalog)),
       ammoLoad: d.ammoLoad,
-      ammoSpent: money(ammoItems.reduce((n, i) => n + (i.system.bought ? i.system.cost * i.system.current : 0), 0)),
       debugOn: Object.entries(debugOf(this.document)).filter(([, v]) => v).map(([k]) => ({ malfunction: "next attack malfunctions", crit: "next attack crits", ignoreDualLimit: "no dual wield limit" }[k])).join(", "),
-      cashLeft: money(d.cashLeft), cashSpentLabel: money(d.cashSpent), overBudget: d.cashLeft < 0,
+      cashText: money(d.cashLeft),
       certs: this.document.items.filter(i => i.type === "certification"),
       luckUses: RANGER.luckUses,
       atMaxLevel: system.level >= RANGER.maxLevel,
@@ -189,6 +191,16 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits)
       }
     });
+  }
+
+  /** The ledger shown on the Notes & economy tab. */
+  #ledgerContext() {
+    const sys = this.document.system, signedMoney = n => (n > 0 ? "+" : "") + moneyText(n);
+    return {
+      ledger: newestFirst(sys.ledger).map(e => ({ ...e, date: new Date(e.t ?? 0).toLocaleString(), amountText: signedMoney(e.amount), pos: e.amount > 0, neg: e.amount < 0 })),
+      spentGroups: spentByGroup(sys.ledger).map(g => ({ group: g.group, amount: moneyText(g.amount) })),
+      opening: moneyText(openingBalance(sys.cash, sys.ledger))
+    };
   }
 
   /** Inline edits on inventory rows update the embedded Item directly (those inputs have no form name). */
@@ -353,8 +365,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static #onItemMenu(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (!item) return;
+    const ignored = !!item.system.ignoreLoad;
     openItemMenu(target, [
-      { label: "Edit profile…", run: () => editProfile(item) }
+      { label: "Edit profile…", run: () => editProfile(item) },
+      { label: "Sell…", run: () => sellItem(this.document, item) },
+      { label: ignored ? "Count toward Load" : "Ignore Load", run: () => item.update({ "system.ignoreLoad": !ignored }) }
     ]);
   }
 
@@ -400,6 +415,16 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     (this._libraries[kind] ??= new GearLibrary(this.document, kind)).render({ force: true });
   }
 
+  /** The same catalog as the library, but items are bought: the price is asked and charged to the ledger. */
+  static #onOpenShop(event, target) {
+    const kind = target.dataset.kind;
+    (this._libraries[`shop:${kind}`] ??= new GearLibrary(this.document, kind, { shop: true })).render({ force: true });
+  }
+
+  static async #onCash() { await adjustCash(this.document); }
+
+  static async #onDeleteEntry(event, target) { await deleteEntry(this.document, target.dataset.id); }
+
   static #onOpenAttachments(event, target) {
     const id = target.closest("[data-item-id]")?.dataset.itemId;
     const item = this.document.items.get(id);
@@ -410,7 +435,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const type = target.dataset.type;
     const name = type === "ammo" ? "New ammo" : type === "vehicle" ? "New vehicle" : "New item";
     const extra = type === "vehicle" ? { speed: 30, armorRating: 0, chunks: splitChunks(30) } : {};
-    await this.document.createEmbeddedDocuments("Item", [{ name, type, system: { bought: false, qty: 1, ...extra } }]);
+    await this.document.createEmbeddedDocuments("Item", [{ name, type, system: { qty: 1, ...extra } }]);
   }
 
   /** Removes an item; for a weapon with several profiles, removes all of them. */
@@ -419,8 +444,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (!item) return;
     const group = item.system.profile?.group;
     const ids = group ? this.document.items.filter(i => i.system.profile?.group === group).map(i => i.id) : [item.id];
-    await unequipForDelete(this.document, ids.map(id => this.document.items.get(id)).filter(Boolean));
-    await this.document.deleteEmbeddedDocuments("Item", ids);
+    await deleteWithRefund(this.document, ids.map(id => this.document.items.get(id)).filter(Boolean));
   }
 
   static async #onDeleteItem(event, target) {

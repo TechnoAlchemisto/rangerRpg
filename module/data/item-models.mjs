@@ -17,11 +17,14 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       load: num(0), cost: num(0),
       rarity: new NumberField({ required: false, nullable: true, initial: null }),
       qty: num(1, { integer: true, min: 0 }),
-      bought: new BooleanField({ initial: true }),
+      /** What was paid when it was bought from the shop: { amount, t }. Deleting it soon after offers a refund. */
+      paid: new ObjectField({ required: false, nullable: true, initial: null }),
+      /** Left out of the character's Load (set from the ⋮ menu). */
+      ignoreLoad: new BooleanField({ initial: false }),
       stats: new ObjectField({ initial: {} }),
       /** Set when a weapon has several fire modes: { group, index, count }. */
       profile: new ObjectField({ required: false, nullable: true, initial: null }),
-      /** Fitted attachments: [{ uid, ref, name, section, stats, bought }]. Shared by all profiles of a weapon. */
+      /** Fitted attachments: [{ uid, ref, name, section, stats }]. Shared by all profiles of a weapon. */
       attachments: new ArrayField(new ObjectField(), { initial: [] }),
       // weapons: rounds currently loaded, capacity override (custom weapons), upkeep
       rounds: num(0, { integer: true, min: 0 }),

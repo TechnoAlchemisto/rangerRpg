@@ -4,7 +4,7 @@
     <div class="ident">
       <input class="name" type="text" name="name" value="{{actor.name}}" placeholder="Name or alias">
       <div class="metabar">
-        <label class="cash">Cash $<input type="number" name="system.cash" value="{{system.cash}}"></label>
+        <button type="button" class="cash-btn" data-action="cashButton" data-tooltip="Add or deduct money, with a note for the ledger">Cash <b>{{cashText}}</b></button>
         <span class="lvl">Level {{system.level}}</span>
         <button type="button" data-action="levelUp" {{#if atMaxLevel}}disabled{{/if}}>Level up</button>
         <button type="button" data-action="levelDown" {{#unless canLevelDown}}disabled{{/unless}}>Undo level</button>
@@ -26,7 +26,7 @@
     <div><b>{{derived.initiative}}</b><span>Initiative</span></div>
     <div><b>{{derived.speed}}<small> / {{derived.advance}}</small></b><span>Move / advance</span></div>
     <div class="{{#if derived.overloaded}}bad{{/if}}"><b>{{derived.load}}<small> / {{derived.maxLoad}}</small></b><span>Load</span></div>
-    <div class="{{#if overBudget}}bad{{/if}}"><b>{{cashLeft}}</b><span>Cash left</span></div>
+    <div><b>{{cashText}}</b><span>Cash</span></div>
   </section>
 
   {{#if reloading.length}}
@@ -194,9 +194,9 @@
       {{/if}}
       <div class="inv-head">
         <div class="readout"><b>{{invTab.load}}</b><span>Load here</span></div>
-        <div class="readout"><b>{{invTab.spent}}</b><span>Spent here</span></div>
         <div class="inv-buttons">
-          <button type="button" class="primary" data-action="openLibrary" data-kind="{{invTab.library}}">Add from library</button>
+          <button type="button" class="primary" data-action="openShop" data-kind="{{invTab.library}}" data-tooltip="Buy items: you set the price and it comes out of your cash">Shop</button>
+          <button type="button" data-action="openLibrary" data-kind="{{invTab.library}}" data-tooltip="Add items for free (loot, rewards, starting kit)">Add from library</button>
           <button type="button" data-action="addCustom" data-type="{{invTab.custom}}">{{invTab.customLabel}}</button>
           <button type="button" data-action="toggleStats">{{#if showStats}}Hide{{else}}Show{{/if}} item stats</button>
         </div>
@@ -204,13 +204,14 @@
       {{#if invTab.rows.length}}
       <div class="scroll">
         <table class="inv">
-          <thead><tr><th>Item</th>{{#if invTab.isWeapons}}<th>Rounds</th>{{/if}}{{#if invTab.showQty}}<th>Qty</th>{{/if}}<th>Load each</th>{{#if invTab.isWeapons}}<th>Condition</th>{{/if}}<th>Cost each</th><th>Bought</th><th>Note</th><th></th></tr></thead>
+          <thead><tr><th>Item</th>{{#if invTab.isWeapons}}<th>Rounds</th>{{/if}}{{#if invTab.showQty}}<th>Qty</th>{{/if}}<th>Load each</th>{{#if invTab.isWeapons}}<th>Condition</th>{{/if}}<th>Cost each</th><th>Note</th><th></th></tr></thead>
           <tbody>
             {{#each invTab.rows}}
             <tr data-item-id="{{id}}" class="{{#if isSub}}sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}">
               <td>
                 <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
                 <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
+                {{#if ignoreLoad}}<span class="chip" data-tooltip="Not counted toward your Load. Change it in the ⋮ menu.">Load ignored</span>{{/if}}
                 {{#if depleted}}<span class="chip comp" data-tooltip="No grenades left. Raise the quantity to throw it again.">Depleted</span>{{/if}}
                 {{#if jam}}<div class="status-line">⚠ {{jamLabel}} malfunction: jammed</div>{{/if}}
                 {{#if broken}}<div class="status-line">⚠ Broken (needs repair)</div>{{/if}}
@@ -241,7 +242,6 @@
               <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod" type="number" step="any" data-item-field="system.load" value="{{load}}" aria-label="Load each">{{/if}}</td>
               {{#if ../invTab.isWeapons}}<td>{{#if canMaintain}}<input class="mod" type="number" step="1" data-item-field="system.condition" value="{{condition}}" aria-label="Condition" data-tooltip="Weapon Condition. Added to malfunction rolls and lowered by each malfunction. -3 or lower is broken.">{{else}}<span class="hint">–</span>{{/if}}</td>{{/if}}
               <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod wide-num" type="number" step="any" data-item-field="system.cost" value="{{cost}}" aria-label="Cost each">{{/if}}</td>
-              <td>{{#unless isSub}}<input type="checkbox" data-item-field="system.bought" {{checked bought}} aria-label="Counts against cash">{{/unless}}</td>
               <td><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></td>
               <td class="actions-cell">
                 <div class="actions">
@@ -285,17 +285,17 @@
       <legend>Ammo</legend>
       <div class="inv-head">
         <div class="readout"><b>{{ammoLoad}}</b><span>Ammo load</span></div>
-        <div class="readout"><b>{{ammoSpent}}</b><span>Spent on ammo</span></div>
         <p class="hint grow">Each stack's load is load per round × rounds. The total is rounded down, so fewer than 20 loose rounds weighs nothing.</p>
         <div class="inv-buttons">
-          <button type="button" class="primary" data-action="openLibrary" data-kind="ammo">Add from ammo library</button>
+          <button type="button" class="primary" data-action="openShop" data-kind="ammo" data-tooltip="Buy ammo: you set the price and it comes out of your cash">Shop</button>
+          <button type="button" data-action="openLibrary" data-kind="ammo" data-tooltip="Add ammo for free">Add from ammo library</button>
           <button type="button" data-action="addCustom" data-type="ammo">Add custom stack</button>
         </div>
       </div>
       {{#if ammoRows.length}}
       <div class="scroll">
         <table class="inv">
-          <thead><tr><th>Container</th><th>Ammo type</th><th>Load per round</th><th>Rounds</th><th>Max</th><th>Load</th><th>Cost per round</th><th>Bought</th><th></th></tr></thead>
+          <thead><tr><th>Container</th><th>Ammo type</th><th>Load per round</th><th>Rounds</th><th>Max</th><th>Load</th><th>Cost per round</th><th></th></tr></thead>
           <tbody>
             {{#each ammoRows}}
             <tr data-item-id="{{id}}">
@@ -315,7 +315,6 @@
               <td><input class="mod" type="number" min="0" data-item-field="system.max" value="{{max}}" placeholder="–" aria-label="Max rounds"></td>
               <td class="total">{{load}}</td>
               <td><input class="mod wide-num" type="number" step="any" min="0" data-item-field="system.cost" value="{{cost}}" aria-label="Cost per round"></td>
-              <td><input type="checkbox" data-item-field="system.bought" {{checked bought}} aria-label="Counts against cash"></td>
               <td class="nowrap">
                 <button type="button" class="icon meatball" data-action="itemMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions">⋮</button>
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet">↗</button>
@@ -324,7 +323,7 @@
             </tr>
             {{#if ../showStats}}
             <tr class="detail">
-              <td colspan="10">
+              <td colspan="9">
                 {{#if standard}}<p class="hint nomargin">Standard ammo. It uses the weapon's own stats.</p>
                 {{else}}
                 <p class="hint nomargin">Changes to the weapon it's fired from:</p>
@@ -348,7 +347,8 @@
       <legend>Vehicles</legend>
       <div class="inv-head">
         <div class="inv-buttons">
-          <button type="button" class="primary" data-action="openLibrary" data-kind="vehicles">Add from library</button>
+          <button type="button" class="primary" data-action="openShop" data-kind="vehicles" data-tooltip="Buy a vehicle: you set the price and it comes out of your cash">Shop</button>
+          <button type="button" data-action="openLibrary" data-kind="vehicles" data-tooltip="Add a vehicle for free">Add from library</button>
           <button type="button" data-action="addCustom" data-type="vehicle">Add custom vehicle</button>
         </div>
       </div>
@@ -385,7 +385,6 @@
         {{#if weapons}}<p class="hint vweapons"><strong>Attached weapons:</strong> {{weapons}}</p>{{/if}}
         <div class="vactions">
           <button type="button" class="primary" data-action="vehicleDamage">Take damage</button>
-          <label class="check"><input type="checkbox" data-item-field="system.bought" {{checked bought}}> Counts against cash (${{cost}})</label>
         </div>
         {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
       </div>
@@ -420,24 +419,26 @@
     <fieldset>
       <legend>Economy</legend>
       <div class="inv-head">
-        <label class="inline">Starting cash <input class="mod wide-num" type="number" step="any" name="system.cash" value="{{system.cash}}"></label>
-        <div class="readout"><b>{{derived.cashSpentLabel}}</b><span>Spent</span></div>
-        <div class="readout {{#if overBudget}}bad{{/if}}"><b>{{cashLeft}}</b><span>Cash left</span></div>
+        <div class="readout"><b>{{cashText}}</b><span>Cash</span></div>
+        <button type="button" class="primary" data-action="cashButton">Add or deduct cash</button>
+        <p class="hint grow">Cash changes only when something is written in the ledger: the Cash button, buying in a Shop, selling, or a refund. Using up ammo or grenades never changes it.</p>
       </div>
       <details class="spending" {{#if spendingOpen}}open{{/if}}>
-        <summary>Spending History</summary>
-        {{#if spending.length}}
-        <table class="spend">
-          <thead><tr><th>Item</th><th>Details</th><th class="num">Cost</th></tr></thead>
-          {{#each spending}}
+        <summary>Ledger</summary>
+        <table class="spend ledger">
+          <thead><tr><th>When</th><th>What</th><th class="num">Amount</th><th></th></tr></thead>
           <tbody>
-            <tr class="group"><th colspan="3">{{group}}</th></tr>
-            {{#each rows}}<tr><td>{{name}}</td><td class="hint">{{detail}}</td><td class="num">{{amount}}</td></tr>{{/each}}
-            <tr class="sub"><td colspan="2">{{group}} subtotal</td><td class="num">{{subtotal}}</td></tr>
+            {{#each ledger}}
+            <tr class="{{kind}}"><td class="hint nowrap">{{date}}</td><td>{{label}}{{#if note}}<div class="hint">{{note}}</div>{{/if}}</td><td class="num {{#if pos}}in{{/if}}{{#if neg}}out{{/if}}">{{amountText}}</td>
+              <td><button type="button" class="icon" data-action="deleteEntry" data-id="{{id}}" aria-label="Delete entry" data-tooltip="Delete this entry">✕</button></td></tr>
+            {{/each}}
+            <tr class="sub"><td></td><td>Opening balance (what you had before the ledger)</td><td class="num">{{opening}}</td><td></td></tr>
           </tbody>
-          {{/each}}
         </table>
-        {{else}}<p class="hint">Nothing has been bought yet. Items you add count against your cash until you untick Bought.</p>{{/if}}
+        {{#if spentGroups.length}}
+        <p class="hint">Spent so far:
+          {{#each spentGroups}}<span class="chip">{{group}} {{amount}}</span> {{/each}}</p>
+        {{/if}}
       </details>
     </fieldset>
     <fieldset>

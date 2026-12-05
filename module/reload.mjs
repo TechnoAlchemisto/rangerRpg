@@ -111,7 +111,7 @@ async function returnRounds(actor, name, cls, n, catalog) {
   const stack = compatibleStacks(actor.items, cls).find(s => sameAmmo(s.name, name));
   if (stack) return stack.update({ "system.current": stack.system.current + n });
   const entry = catalog.table("ammo")?.items.find(i => sameAmmo(i.name, name));
-  const doc = entry ? itemDocsFor(catalog.table("ammo"), entry)[0] : { name, type: "ammo", system: { container: "Loose", perRound: 0.05, current: 0, bought: false } };
+  const doc = entry ? itemDocsFor(catalog.table("ammo"), entry)[0] : { name, type: "ammo", system: { container: "Loose", perRound: 0.05, current: 0 } };
   doc.system.current = n;
   await actor.createEmbeddedDocuments("Item", [doc]);
 }

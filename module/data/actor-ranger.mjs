@@ -2,7 +2,6 @@ import { RANGER } from "../config.mjs";
 import { deriveStats, weaponSkillValue } from "../rules.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponCount } from "../gear/weapon.mjs";
-import { totalSpent } from "../economy.mjs";
 
 const { SchemaField, NumberField, StringField, BooleanField } = foundry.data.fields;
 const int = (initial = 0, extra = {}) => new NumberField({ required: true, nullable: false, integer: true, initial, ...extra });
@@ -15,7 +14,9 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     for (const k of Object.keys(RANGER.bonusStats)) bonus[k] = int();
     return {
       level: int(1, { min: 1, max: RANGER.maxLevel }),
-      cash: int(2000),
+      /** Cash on hand. It only changes through the ledger (the Cash button, the shop, selling). */
+      cash: new foundry.data.fields.NumberField({ required: true, nullable: false, initial: 2000 }),
+      ledger: new foundry.data.fields.ArrayField(new foundry.data.fields.ObjectField(), { initial: [] }),
       extraLoad: int(0),
       /** Wearing powered armor (the Powered tag): see rules.mjs, weapon.mjs and attack.mjs. */
       powered: new BooleanField({ initial: false }),
@@ -60,10 +61,11 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     const d = deriveStats(this);
     this.health.hp.max = d.maxHP; // lets token bars read value/max
 
-    let gearLoad = 0, ammoLoad = 0, spent = 0, certSpent = 0;
+    let gearLoad = 0, ammoLoad = 0, certSpent = 0;
     for (const item of this.parent?.items ?? []) {
       const s = item.system;
       if (item.type === "certification") certSpent += s.cost ?? 0;
+      else if (s.ignoreLoad) continue; // flagged to not count toward Load
       else if (item.type === "ammo") {
         ammoLoad += (s.perRound ?? 0) * (s.current ?? 0);
       } else {
@@ -72,13 +74,11 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
         if (item.type === "weapon") gearLoad += attachmentTotals(s).load;
       }
     }
-    spent = totalSpent([...(this.parent?.items ?? [])]);
     d.gearLoad = gearLoad;
     d.ammoLoad = Math.trunc(Math.round(ammoLoad * 1e6) / 1e6); // rounded down, like the web app
     d.load = this.extraLoad + gearLoad + d.ammoLoad;
     d.overloaded = d.load > d.maxLoad;
-    d.cashSpent = Math.round(spent * 100) / 100;
-    d.cashLeft = Math.round((this.cash - spent) * 100) / 100;
+    d.cashLeft = Math.round(this.cash * 100) / 100;
     d.certSpent = certSpent;
     d.certUnspent = this.certPoints - certSpent;
 
