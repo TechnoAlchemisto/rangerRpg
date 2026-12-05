@@ -3,7 +3,7 @@ import { conditionOf, isBroken } from "./condition.mjs";
 import { reloadHint } from "../reload.mjs";
 import { compatibleStacks, standardAmmoName } from "../ammo.mjs";
 import { canDualWield } from "../attack.mjs";
-import { attachmentCost, attachmentLoad, attachmentRarity, baseName, checkFitted, codeOf, describeEffect, parseEffect, toNum, weaponFacts } from "../attachments.mjs";
+import { attachmentCost, attachmentLoad, attachmentRarity, baseName, checkFitted, codeOf, describeEffect, isLooseAttachment, parseEffect, toNum, weaponFacts } from "../attachments.mjs";
 import { profileGroup } from "./profiles.mjs";
 
 /** Turns Items into plain rows for the sheet templates. */
@@ -64,6 +64,7 @@ export function gearRow(item, catalog, ctx = {}) {
   return {
     ...weapon,
     ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items), dual: { can: !(p?.index > 0) && canDualWield(weaponInfo(item)), on: !!s.dualWield && !(p?.index > 0), ready: !!s.dualWield && !(p?.index > 0) && (ctx.items ?? []).filter(i => i.type === "weapon" && i.system.dualWield && !(i.system.profile?.index > 0)).length >= 2 } } : {}),
+    canFitAttachment: isLooseAttachment(item),
     canEquip: item.type === "armor" || item.type === "shield", equipped: !!s.equipped,
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,

@@ -13,6 +13,7 @@ import { clearComplication, vehicleDamage, vehicleOf } from "../vehicle-actions.
 import { money as moneyText, newestFirst, openingBalance, spentByGroup } from "../ledger.mjs";
 import { adjustCash, deleteEntry, deleteWithRefund, sellAttachments, sellItem } from "../shop.mjs";
 import { editProfile } from "../edit-profile.mjs";
+import { fitLooseAttachment } from "../fit-loose.mjs";
 import { toggleEquipped } from "../equip.mjs";
 import { openItemMenu } from "../item-menu.mjs";
 import { COMPLICATIONS, splitChunks, TIERS, TIER_LABEL, effectiveSpeed, isDestroyed, isDisabled } from "../vehicles.mjs";
@@ -81,6 +82,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       cashButton: RangerSheet.#onCash,
       deleteEntry: RangerSheet.#onDeleteEntry,
       toggleEquip: RangerSheet.#onToggleEquip,
+      fitLoose: RangerSheet.#onFitLoose,
       markRepaired: RangerSheet.#onMarkRepaired,
       openDebug: RangerSheet.#onOpenDebug,
       addCustom: RangerSheet.#onAddCustom,
@@ -353,6 +355,12 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onVehicle(fn, event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (item) await fn(this.document, item);
+  }
+
+  /** Fit a loose attachment (gear) to a compatible weapon. */
+  static async #onFitLoose(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await fitLooseAttachment(this.document, item);
   }
 
   /** Equipped: wear or take off armor / a shield; its numbers fill the overview. */
