@@ -32,6 +32,10 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       jam: str(),
       /** A superheavy weapon set up on a mount or emplacement. */
       mounted: new BooleanField({ initial: false }),
+      /** Armor or a shield being worn: its numbers fill in the character's Armor HP, Shield HP, Armor rating, Resist and Suit. */
+      equipped: new BooleanField({ initial: false }),
+      /** HP left on armor/shield while it is not equipped, so swapping back does not repair it. */
+      hpLeft: new NumberField({ required: false, nullable: true, integer: true, initial: null }),
       /** Downtime upgrade: negates one malfunction, then wears off. */
       wellMaintained: new BooleanField({ initial: false }),
       /** Weapon is held in a hand for dual wielding (at most two at a time). */

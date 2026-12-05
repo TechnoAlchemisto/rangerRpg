@@ -11,13 +11,20 @@ const tagKey = n =>
 export class Catalog {
   constructor(data) {
     this.tables = data.tables ?? [];
-    this._names = (data.tags ?? []).map(t => t.name);
+    this._tagList = (data.tags ?? []).map(t => ({ name: t.name, section: t.section ?? "" }));
+    this._sections = new Map();
+    for (const t of this._tagList) { const k = tagKey(t.name); (this._sections.get(k) ?? this._sections.set(k, new Set()).get(k)).add(t.section); }
     this._tags = new Map((data.tags ?? []).map(t => [tagKey(t.name), t.effect]));
   }
   table(key) { return this.tables.find(t => t.key === key); }
   findItem(id) { return this.table(String(id).split(":")[0])?.items.find(i => i.id === id); }
-  /** Every tag name the rules define, for suggestions (e.g. "Crit X"). */
-  tagNames() { return [...this._names]; }
+  /** Tag names the rules define, for suggestions (e.g. "Crit X"). Pass sections to keep to those pages of the rules. */
+  tagNames(sections) { return this._tagList.filter(t => !sections || sections.includes(t.section)).map(t => t.name); }
+  /** Can this tag go on an item whose tags come from these rule sections? Tags the rules don't know (custom ones) are always fine. */
+  tagAllowed(name, sections) {
+    const known = this._sections.get(tagKey(name));
+    return !known || !sections || sections.some(s => known.has(s));
+  }
   /** Rules text for a tag such as "Crit 18" or "Unreliable 2". Empty string if unknown. */
   tagEffect(name) { return this._tags.get(tagKey(name)) ?? ""; }
 }
