@@ -426,3 +426,4 @@
 .spend.ledger td.out { color: #a33; }
 .spend.ledger td.num { text-align: right; white-space: nowrap; }
 .ranger-roll .buy-form label { display: grid; gap: 2px; }
+.ranger-roll .sell-att { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
