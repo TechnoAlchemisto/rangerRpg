@@ -1,6 +1,6 @@
 import { getCatalog } from "./gear/catalog.mjs";
 import { tagList } from "./gear/display.mjs";
-import { spendGrenade } from "./grenade.mjs";
+import { isDepleted, spendGrenade } from "./grenade.mjs";
 import { isBroken } from "./gear/condition.mjs";
 import { weaponInfo } from "./gear/weapon.mjs";
 import { computeModifiers, resolveAttack } from "./attack.mjs";
@@ -23,6 +23,7 @@ export async function rollWeaponAttack(actor, item, opts = {}) {
   const sys = actor.system, d = sys.derived;
   if (isBroken(item)) { ui.notifications.warn(`${item.name} is broken and must be repaired before it can fire.`); return false; }
   if (item.system.jam) { ui.notifications.warn(`${item.name} is jammed. Resolve the ${item.system.jam} malfunction first.`); return false; }
+  if (isDepleted(info0(item, sys), item)) { ui.notifications.warn(`${item.name} is depleted. Set its quantity above 0 to throw it again.`); return false; }
   if ((item.system.reloadProgress ?? 0) > 0) { ui.notifications.warn(`${item.name} is mid-reload. Finish reloading before firing.`); return false; }
   const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
 
@@ -34,6 +35,8 @@ export async function rollWeaponAttack(actor, item, opts = {}) {
   if (opts.dual) o.dualLabel = opts.dual.label;
   return executeAttack(actor, item, o, { targetName: target?.name });
 }
+
+const info0 = (item, sys) => weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
 
 /** After a malfunction roll of 8+ ("no malfunction"), the attack carries on with the same natural rolls. */
 export async function resumeAttack(actor, item, pending) {
@@ -102,6 +105,7 @@ async function executeAttack(actor, item, o, { targetName = null, resume = null,
   const missed = !res.autoMiss && !res.slots.some(s => s.shots.some(x => x.hit));
   const canReroll = missed;
   if (canReroll) ranger.reroll = { actor: actor.id, item: item.id, o, targetName, user: game.user.id, used: false };
+  if (res.drift && info.damage) ranger.drift = { rolled: false, pen: mods.pen };
   if (res.malfunction?.pending) ranger.pending = { actor: actor.id, item: item.id, o, nats: res.malfunction.nats, targetName, rolled: false };
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
@@ -151,6 +155,7 @@ function buildCard({ item, info, mods, o, res, tags, left, target, resumed = fal
   if (info.ammo?.changes) html += `<p class="ammo-line">Ammo: <strong>${esc(info.ammo.name)}</strong></p>`;
 
   if (res.autoMiss) html += `<p class="banner miss">Automatic miss: ${esc(res.autoMiss)}.</p>`;
+  if (res.autoMiss && res.drift && info.damage) html += `<div class="drift-row"><button type="button" data-ranger-drift-damage data-tooltip="It still blows up where it lands: roll its damage.">Roll explosion damage</button></div>`;
   if (res.autoMiss && res.drift) html += `<p class="banner miss">It drifts ${res.drift.spaces} space${res.drift.spaces === 1 ? "" : "s"} ${res.drift.direction === 1 ? "past the target" : "short of the target"}, then explodes.</p>`;
   if (res.dud) html += `<p class="banner miss">Dud: it malfunctioned and does not explode.</p>`;
   if (rerolled) html += `<p class="banner note">Rerolled with Luck.</p>`;
@@ -183,6 +188,7 @@ function buildCard({ item, info, mods, o, res, tags, left, target, resumed = fal
     html += `</tbody></table>`;
     const hits = res.slots.flatMap(s => s.shots).filter(s => s.hit).length;
     html += `<p class="sum">${hits} hit${hits === 1 ? "" : "s"}${info.damage ? `, <strong>${total}</strong> total damage` : ""}. Damage goes to Shield, then Armor, then HP, and Penetration is checked against Armor Rating.</p>`;
+    if (res.drift && info.damage) html += `<div class="drift-row"><button type="button" data-ranger-drift-damage data-tooltip="It still blows up where it lands: roll its damage.">Roll explosion damage</button></div>`;
     if (res.drift) html += `<p class="banner miss">Missed: it drifts ${res.drift.spaces} space${res.drift.spaces === 1 ? "" : "s"} ${res.drift.direction === 1 ? "past the target" : "short of the target"}, then explodes.</p>`;
   }
   if (tags.length) html += `<div class="tags">${tags.map(t => `<span class="chip" data-tooltip="${esc(t.effect)}">${esc(t.name)}</span>`).join("")}</div>`;
@@ -221,8 +227,8 @@ export async function rerollWithLuck(message, button) {
 }
 
 /** The card for a rerolled damage roll: one hit, with its own Resolve button. */
-function damageRerollCard({ item, info, n, shot }) {
-  return `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>Damage reroll (hit ${n})</span></header>
+function damageRerollCard({ item, info, n, shot, label = null }) {
+  return `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>${label ?? `Damage reroll (hit ${n})`}</span></header>
     <table><thead><tr><th>Damage</th><th>Pen</th></tr></thead><tbody><tr><td><strong>${shot.damage.final}</strong>${breakdownHtml(damageBreakdown(shot.damage, { critBonus: shot.critBonus, rending: info.rending, sources: info.damageSources }))}${rerollDamageButton(1)}</td><td>${shot.pen}</td></tr></tbody></table>
     <div class="gm-only resolve-row"><button type="button" data-ranger-resolve>Resolve privately (GM)</button></div></div>`;
 }
@@ -262,5 +268,30 @@ export async function rerollDamageWithLuck(message, n, button) {
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     content: `<p><strong>${esc(actor.name)}</strong> spends a Luck to reroll the damage of hit ${n} with <em>${esc(item.name)}</em> (${shot.damage} → ${damage.final}). Luck: ${luck - 1}.</p>`
+  });
+}
+
+/** "Roll explosion damage" on a drifting grenade: it still blows up, so roll its damage as a hit. */
+export async function rollDriftDamage(message, button) {
+  const d = message.getFlag("ranger", "drift"), data = message.getFlag("ranger", "attack");
+  if (!d || d.rolled || !data) return;
+  const actor = game.actors.get(data.actorId), item = actor?.items.get(data.item);
+  if (!actor || !item) return ui.notifications.warn("That weapon or character can't be found any more.");
+  if (!game.user.isGM && !actor.isOwner) return;
+  await message.setFlag("ranger", "drift", { ...d, rolled: true });
+  if (button) { button.disabled = true; button.textContent = "Rolled"; }
+
+  const sys = actor.system, info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
+  const rolls = [];
+  const evaluate = async f => { const r = await new Roll(f).evaluate(); rolls.push(r); return r; };
+  const dmg = await damageRoller(evaluate)(info.damage, { rending: info.rending, advantage: false });
+  const damage = { ...dmg, final: dmg.total };
+  const shot = { n: 1, hit: true, damage: damage.final, pen: d.pen, bodyPen: 0, ignoreArmor: false, critBonus: null, aimed: false, rerolled: false,
+    source: damageBreakdown(damage, { critBonus: null, rending: info.rending, sources: info.damageSources }) };
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: damageRerollCard({ item, info, n: 1, label: "Explosion damage", shot: { damage, pen: d.pen, critBonus: null } }),
+    rolls,
+    flags: { ranger: { attack: { ...data, user: game.user.id, shots: [shot] } } }
   });
 }

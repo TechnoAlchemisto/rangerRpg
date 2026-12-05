@@ -6,7 +6,7 @@ import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
 import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
-import { rerollDamageWithLuck, rerollWithLuck } from "./module/attack-roll.mjs";
+import { rerollDamageWithLuck, rerollWithLuck, rollDriftDamage } from "./module/attack-roll.mjs";
 
 Hooks.once("init", () => {
   console.log("RANGER | Initializing system");
@@ -63,6 +63,11 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     const done = !shot || shot.rerolled || (message.getFlag("ranger", "applied") ?? {})[n];
     if (done || data.user !== game.user.id) { b.disabled = true; if (shot?.rerolled) b.textContent = "Rerolled"; return; }
     b.addEventListener("click", ev => { ev.preventDefault(); rerollDamageWithLuck(message, n, b); });
+  });
+  // a grenade that drifted still explodes: the Roll explosion damage button
+  root.querySelectorAll("[data-ranger-drift-damage]").forEach(b => {
+    if (message.getFlag("ranger", "drift")?.rolled) { b.disabled = true; b.textContent = "Rolled"; return; }
+    b.addEventListener("click", ev => { ev.preventDefault(); rollDriftDamage(message, b); });
   });
   if (!game.user.isGM) { root.querySelectorAll(".gm-only").forEach(el => el.remove()); return; }
   root.querySelector("[data-ranger-resolve]")?.addEventListener("click", ev => { ev.preventDefault(); resolveFromMessage(message); });
