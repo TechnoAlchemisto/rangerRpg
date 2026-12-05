@@ -40,6 +40,22 @@ export async function resumeAttack(actor, item, pending) {
   return executeAttack(actor, item, pending.o, { targetName: pending.targetName, resume: { nats: pending.nats } });
 }
 
+/** Rolls a weapon's damage dice (Rending explodes max dice; Aim damage rolls twice and keeps the best). */
+function damageRoller(evaluate) {
+  return async (formula, { rending, advantage }) => {
+    const f = rending ? formula.replace(/(\d+)d(\d+)/g, "$1d$2x") : formula;
+    const one = async () => {
+      const r = await evaluate(f);
+      const dice = r.dice.flatMap(d => (d.results ?? [d.total]).map(x => (typeof x === "number" ? x : x.result)));
+      return { formula, dice, flat: r.total - dice.reduce((n, x) => n + x, 0), total: r.total };
+    };
+    const rolls = [await one()];
+    if (advantage) rolls.push(await one());
+    const best = Math.max(...rolls.map(r => r.total));
+    return { total: Math.max(0, best), clamped: best < 0, rolls, detail: rolls.map(r => r.total).join(" / ") };
+  };
+}
+
 async function executeAttack(actor, item, o, { targetName = null, resume = null, reroll = false } = {}) {
   const free = !!(resume || reroll); // ammo and grenades were already paid for
   const sys = actor.system, d = sys.derived;
@@ -66,18 +82,7 @@ async function executeAttack(actor, item, o, { targetName = null, resume = null,
   const res = await resolveAttack({
     info, mods, o, resume,
     rollNat: async mode => forced ?? (await evaluate(mode === "adv" ? "2d20kh" : mode === "dis" ? "2d20kl" : "1d20")).dice[0].total,
-    rollDamage: async (formula, { rending, advantage }) => {
-      const f = rending ? formula.replace(/(\d+)d(\d+)/g, "$1d$2x") : formula; // Rending: max dice explode
-      const one = async () => {
-        const r = await evaluate(f);
-        const dice = r.dice.flatMap(d => (d.results ?? [d.total]).map(x => (typeof x === "number" ? x : x.result)));
-        return { formula, dice, flat: r.total - dice.reduce((n, x) => n + x, 0), total: r.total };
-      };
-      const rolls = [await one()];
-      if (advantage) rolls.push(await one());
-      const best = Math.max(...rolls.map(r => r.total));
-      return { total: Math.max(0, best), clamped: best < 0, rolls, detail: rolls.map(r => r.total).join(" / ") };
-    },
+    rollDamage: damageRoller(evaluate),
     rollDrift: async () => {
       const dir = (await evaluate("1d2")).total, spaces = (await evaluate("2d4")).total;
       return { direction: dir, spaces };
@@ -118,13 +123,13 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
       const s = slot.shots[k];
       n++;
       shots.push({
-        n, hit: !!s.hit, damage: s.hit && s.damage ? s.damage.final : null, pen: s.pen ?? 0, bodyPen: o.mode === "melee" && !info.finesse ? Math.max(0, mods.pen - info.pen) : 0, ignoreArmor: s.critBonus === "armor",
+        n, hit: !!s.hit, damage: s.hit && s.damage ? s.damage.final : null, pen: s.pen ?? 0, critBonus: s.critBonus ?? null, aimed: (s.damage?.rolls?.length ?? 1) > 1, rerolled: false, bodyPen: o.mode === "melee" && !info.finesse ? Math.max(0, mods.pen - info.pen) : 0, ignoreArmor: s.critBonus === "armor",
         source: s.hit && s.damage ? damageBreakdown(s.damage, { critBonus: s.critBonus, rending: info.rending, sources: info.damageSources }) : []
       });
     });
   }
   return {
-    item: item.id, actor: actor.name,
+    item: item.id, actor: actor.name, actorId: actor.id, user: game.user.id,
     weapon: {
       name: item.name, melee: o.mode === "melee",
       antiPersonnel: info.antiPersonnel, antiArmor: info.antiArmor, disrupting: info.disrupting, flame: info.flame, shallow: info.shallow, rupture: info.rupture,
@@ -133,6 +138,8 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
     shots
   };
 }
+
+const rerollDamageButton = n => ` <button type="button" class="reroll-dmg" data-ranger-reroll-damage data-shot="${n}" data-tooltip="Spend 1 Luck to reroll this damage roll. Only the player who made the attack can.">⟳</button>`;
 
 function buildCard({ item, info, mods, o, res, tags, left, target, resumed = false, rerolled = false, canReroll = false }) {
   const type = (o.attackType === "full" ? "Full attack" : "Quick attack") + (o.dualLabel ? ` · dual wield ${o.dualLabel}` : "");
@@ -168,7 +175,7 @@ function buildCard({ item, info, mods, o, res, tags, left, target, resumed = fal
         let dmg = "–";
         if (s.hit && s.damage) {
           total += s.damage.final;
-          dmg = `<strong>${s.damage.final}</strong>${breakdownHtml(damageBreakdown(s.damage, { critBonus: s.critBonus, rending: info.rending, sources: info.damageSources }))}`;
+          dmg = `<strong>${s.damage.final}</strong>${breakdownHtml(damageBreakdown(s.damage, { critBonus: s.critBonus, rending: info.rending, sources: info.damageSources }))}${rerollDamageButton(n)}`;
         }
         html += `<tr><td>${n}</td><td>${roll}</td><td>${badge}</td><td>${dmg}</td><td>${s.hit ? s.pen : "–"}</td></tr>`;
       });
@@ -211,4 +218,49 @@ export async function rerollWithLuck(message, button) {
     await actor.update({ "system.luck": luck });
     await message.setFlag("ranger", "reroll", { ...r, used: false });
   }
+}
+
+/** The card for a rerolled damage roll: one hit, with its own Resolve button. */
+function damageRerollCard({ item, info, n, shot }) {
+  return `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>Damage reroll (hit ${n})</span></header>
+    <table><thead><tr><th>Damage</th><th>Pen</th></tr></thead><tbody><tr><td><strong>${shot.damage.final}</strong>${breakdownHtml(damageBreakdown(shot.damage, { critBonus: shot.critBonus, rending: info.rending, sources: info.damageSources }))}${rerollDamageButton(1)}</td><td>${shot.pen}</td></tr></tbody></table>
+    <div class="gm-only resolve-row"><button type="button" data-ranger-resolve>Resolve privately (GM)</button></div></div>`;
+}
+
+/** "⟳" on one hit's damage: spend 1 Luck and roll that damage again. Only the player who made the attack. */
+export async function rerollDamageWithLuck(message, n, button) {
+  const data = message.getFlag("ranger", "attack");
+  const shot = data?.shots?.find(s => s.n === n);
+  if (!shot || shot.rerolled || !shot.hit || shot.damage == null) return;
+  if (game.user.id !== data.user) return ui.notifications.warn("Only the player who made this attack can reroll its damage.");
+  if ((message.getFlag("ranger", "applied") ?? {})[n]) return ui.notifications.warn("That hit has already been resolved against a creature.");
+  const actor = game.actors.get(data.actorId), item = actor?.items.get(data.item);
+  if (!actor || !item) return ui.notifications.warn("That weapon or character can't be found any more.");
+  const luck = actor.system.luck ?? 0;
+  if (luck < 1) return ui.notifications.warn(`${actor.name} has no Luck left.`);
+
+  // lock the old hit first so a double click can't spend twice
+  const mark = v => data.shots.map(s => (s.n === n ? { ...s, rerolled: v } : s));
+  await message.setFlag("ranger", "attack", { ...data, shots: mark(true) });
+  if (button) { button.disabled = true; button.textContent = "Rerolled"; }
+  await actor.update({ "system.luck": luck - 1 });
+
+  const sys = actor.system;
+  const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
+  const rolls = [];
+  const evaluate = async f => { const r = await new Roll(f).evaluate(); rolls.push(r); return r; };
+  const dmg = await damageRoller(evaluate)(info.damage, { rending: info.rending, advantage: !!shot.aimed });
+  const damage = { ...dmg, final: shot.critBonus === "double" ? dmg.total * 2 : dmg.total };
+  const fresh = { n: 1, hit: true, damage: damage.final, pen: shot.pen, bodyPen: shot.bodyPen, ignoreArmor: shot.ignoreArmor, critBonus: shot.critBonus, aimed: shot.aimed, rerolled: false,
+    source: damageBreakdown(damage, { critBonus: shot.critBonus, rending: info.rending, sources: info.damageSources }) };
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: damageRerollCard({ item, info, n, shot: { damage, pen: shot.pen, critBonus: shot.critBonus } }),
+    rolls,
+    flags: { ranger: { attack: { ...data, shots: [fresh] } } }
+  });
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<p><strong>${esc(actor.name)}</strong> spends a Luck to reroll the damage of hit ${n} with <em>${esc(item.name)}</em> (${shot.damage} → ${damage.final}). Luck: ${luck - 1}.</p>`
+  });
 }

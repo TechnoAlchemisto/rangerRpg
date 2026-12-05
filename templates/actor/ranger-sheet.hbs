@@ -380,8 +380,6 @@
         {{#if weapons}}<p class="hint vweapons"><strong>Attached weapons:</strong> {{weapons}}</p>{{/if}}
         <div class="vactions">
           <button type="button" class="primary" data-action="vehicleDamage">Take damage</button>
-          <button type="button" data-action="vehicleFieldRepair" data-tooltip="Two hours and a DC 10 Engineering check: fixes Light damage and Light complications.">Field repair</button>
-          <button type="button" data-action="vehicleFacilityRepair" {{#if destroyed}}disabled{{/if}} data-tooltip="A facility with parts, a day, and about $300 per 10 Armor HP.">Facility repair{{#if missing}} (${{repairCost}}){{/if}}</button>
           <label class="check"><input type="checkbox" data-item-field="system.bought" {{checked bought}}> Counts against cash (${{cost}})</label>
         </div>
         {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
