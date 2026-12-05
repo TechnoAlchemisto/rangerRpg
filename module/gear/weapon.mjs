@@ -86,7 +86,7 @@ export function weaponInfo(item, { body = 0, powered = false } = {}) {
     sidearm: tags.has("sidearm"), cqb: tags.has("cqb"), slow: tags.has("slow"), finesse: tags.has("finesse"),
     explosive: tags.has("explosive"), rending: tags.has("rending"),
     partial: tv("partialreload"), longReload: tv("longreload"),
-    powerAttack: tags.has("powerattack"), antiPersonnel: tags.has("antipersonnel"), antiArmor: tags.has("antiarmor"), disrupting: tags.has("disrupting"),
+    powerAttack: tags.has("powerattack"), overcharge: tags.has("overcharge"), minDist: tv("mindist") || tv("mindistance"), antiPersonnel: tags.has("antipersonnel"), antiArmor: tags.has("antiarmor"), disrupting: tags.has("disrupting"),
     flame: tags.has("flame"), shallow: tags.has("shallow"), rupture: tv("rupture"),
     reloadProgress: item.system.reloadProgress ?? 0,
     powered, twoHanded: tags.has("twohanded"),

@@ -31,9 +31,12 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
         wounds: int(0, { min: 0 }),
         hp: new SchemaField({ value: int(10) }),
         armorHp: new SchemaField({ value: int(0), max: int(0, { min: 0 }) }),
-        shieldHp: new SchemaField({ value: int(0), max: int(0, { min: 0 }) }),
+        shieldHp: new SchemaField({ value: int(0), max: int(0, { min: 0 }), mitigation: int(0, { min: 0 }) }),
+        /** Ablative plating (Ablative X armor): uses left / total. Only shown while such armor is worn. */
+        ablative: new SchemaField({ value: int(0), max: int(0, { min: 0 }) }),
         armorRating: int(0),
-        resist: int(0)
+        resist: int(0),
+        deflect: int(0, { min: 0 })
       }),
       weapons: new SchemaField({
         main: new StringField({ initial: "" }),

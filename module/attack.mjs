@@ -30,6 +30,9 @@ export function computeModifiers(info, actor, o) {
   if (quick && o.aim === "acc") push("Aim", 2);
   push("Cover", COVER[o.cover] ?? 0);
   if (o.moved && info.unwieldy) push("Unwieldy", -info.unwieldy);
+  const overcharged = !quick && !!o.overcharge && info.overcharge;
+  if (overcharged) notes.push(`Overcharge: uses 1 extra round and the attack is Anti-Personnel. When you hit, it arcs to another target within range 7 of the last one hit (roll that by hand, with accuracy only and no Weapons skill).`);
+  if (info.minDist) notes.push(`Min. Distance ${info.minDist}: check by hand that the target is at least ${info.minDist} away. If it is closer, it does 1d6 damage with Pen 0 instead.`);
   if (!quick && info.powerAttack && !info.antiPersonnel) notes.push("Power Attack: this full attack counts as Anti-Personnel (double damage to HP).");
   if (o.hands === "onehand") push(info.powered ? "One-handed (Powered)" : "One-handed", info.powered ? -3 : -8);
   if (o.hands === "dualauto" && !quick) {
@@ -76,7 +79,7 @@ export function computeModifiers(info, actor, o) {
     skill, parts, notes, flat: parts.reduce((n, p) => n + p.value, 0),
     mode: rollMode, adv, dis, net, autoMiss, extreme, critThreshold, kindRanged: mode === "ranged",
     pulls, multishot: info.multishot, recoil: (unmounted ? 4 : 0) + (o.hands !== "onehand" ? info.recoil : mode === "melee" ? info.recoil : info.powered ? info.recoil + 2 : info.recoil * 2),
-    ammoSpent: isTracked(info, mode) ? pulls * info.multishot : 0,
+    ammoSpent: isTracked(info, mode) ? pulls * info.multishot + (overcharged ? 1 : 0) : 0, overcharged,
     evasion, pen
   };
 }

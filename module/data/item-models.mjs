@@ -39,6 +39,8 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       equipped: new BooleanField({ initial: false }),
       /** HP left on armor/shield while it is not equipped, so swapping back does not repair it. */
       hpLeft: new NumberField({ required: false, nullable: true, integer: true, initial: null }),
+      /** Ablative uses left while not worn. */
+      usesLeft: new NumberField({ required: false, nullable: true, integer: true, initial: null }),
       /** Downtime upgrade: negates one malfunction, then wears off. */
       wellMaintained: new BooleanField({ initial: false }),
       /** Weapon is held in a hand for dual wielding (at most two at a time). */

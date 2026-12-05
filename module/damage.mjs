@@ -27,7 +27,7 @@ export function normalizeCreature(c = {}) {
   return {
     id: c.id, name: c.name ?? "", defeated: !!c.defeated,
     shield: pool(c.shield, ["mitigation"]),
-    armor: { ...pool(c.armor, ["rating", "resist"]), suit: !!c.armor?.suit },
+    armor: { ...pool(c.armor, ["rating", "resist", "deflect"]), suit: !!c.armor?.suit, ablative: pool(c.armor?.ablative) },
     hp: { value: Math.trunc(Number(c.hp?.value)) || 0, max: Math.max(num(c.hp?.max), num(c.hp?.value)), resist: num(c.hp?.resist) }
   };
 }
@@ -35,12 +35,12 @@ export function normalizeCreature(c = {}) {
 /** Apply one hit. `shot` = { n, damage, pen, ignoreArmor }, `w` = weapon flags. Mutates and returns the creature plus a report. */
 export function resolveHit(t, shot, w = {}) {
   const D = num(shot.damage);
-  const r = { n: shot.n, damage: D, pen: num(shot.pen), shield: 0, armor: 0, hp: 0, penDamage: 0, rupture: 0, penetrated: false, steps: [] };
+  const r = { n: shot.n, damage: D, pen: num(shot.pen), shield: 0, armor: 0, ablative: 0, hp: 0, penDamage: 0, rupture: 0, penetrated: false, steps: [] };
   const log = s => r.steps.push(s);
   if (!D) { log("No damage rolled."); return r; }
 
   const shieldUp = !w.melee && t.shield.value > 0;
-  const armorUp = t.armor.value > 0;
+  const armorUp = t.armor.value > 0 || t.armor.ablative.value > 0; // ablative plating still counts as armor
 
   if (w.shallow && (shieldUp || armorUp)) {
     log("Shallow: it can't damage shields or armor, so nothing happens.");
@@ -84,17 +84,29 @@ export function resolveHit(t, shot, w = {}) {
     } else if (!shieldHit) log(`Pen ${r.pen} does not beat Armor Rating ${t.armor.rating}.`);
 
     let toArmor = remaining;
-    if (!r.penetrated && t.armor.resist) {
-      toArmor = Math.max(0, remaining - t.armor.resist);
-      log(`Armor Resist ${t.armor.resist}: ${remaining} becomes ${toArmor}.`);
-    }
     const mult = w.antiArmor ? 2 : 1;
-    const dealt = toArmor * mult;
-    const taken = Math.min(dealt, t.armor.value);
-    t.armor.value -= taken; r.armor = taken;
-    hpBase = mult === 1 ? dealt - taken : Math.ceil((dealt - taken) / mult);
-    log(`Armor takes ${taken}${mult > 1 ? ` (Anti-Armor doubles ${toArmor})` : ""}${t.armor.value === 0 ? ", and breaks" : ""}.`);
-    if (hpBase > 0) log(`${hpBase} overflows to HP.`);
+    if (t.armor.ablative.value > 0) {
+      // Ablative plating takes the hit first: one use, or two if the damage is over 12. Nothing reaches the armor HP.
+      const uses = Math.min(t.armor.ablative.value, toArmor * mult > 12 ? 2 : 1);
+      t.armor.ablative.value -= uses; r.ablative = uses;
+      log(`Ablative plating takes the hit (${uses} use${uses === 1 ? "" : "s"}${toArmor * mult > 12 ? ", since it is over 12 damage" : ""}), ${t.armor.ablative.value} left${t.armor.ablative.value === 0 ? ", and it is spent" : ""}.`);
+      toArmor = 0; hpBase = 0;
+    } else {
+      if (!r.penetrated && t.armor.deflect && t.armor.value > 0 && toArmor < t.armor.deflect) {
+        log(`Deflect ${t.armor.deflect}: ${toArmor} is under ${t.armor.deflect} and does not penetrate, so it is ignored.`);
+        toArmor = 0;
+      } else if (!r.penetrated && t.armor.resist) {
+        const before = toArmor;
+        toArmor = Math.max(0, remaining - t.armor.resist);
+        log(`Armor Resist ${t.armor.resist}: ${before} becomes ${toArmor}.`);
+      }
+      const dealt = toArmor * mult;
+      const taken = Math.min(dealt, t.armor.value);
+      t.armor.value -= taken; r.armor = taken;
+      hpBase = mult === 1 ? dealt - taken : Math.ceil((dealt - taken) / mult);
+      log(`Armor takes ${taken}${mult > 1 ? ` (Anti-Armor doubles ${toArmor})` : ""}${t.armor.value === 0 ? ", and breaks" : ""}.`);
+      if (hpBase > 0) log(`${hpBase} overflows to HP.`);
+    }
   } else if (armorUp && ignoresArmor) {
     log(flame ? "Flame ignores armor." : "Critical hit ignores armor.");
   }
@@ -129,7 +141,7 @@ export function resolveShots(creature, shots, weapon = {}) {
   const sum = k => hits.reduce((n, h) => n + h[k], 0);
   return {
     creature: t, hits,
-    totals: { shield: sum("shield"), armor: sum("armor"), hp: sum("hp") },
+    totals: { shield: sum("shield"), armor: sum("armor"), ablative: sum("ablative"), hp: sum("hp") },
     staggered: sum("hp") > 0,
     lostHalfAction: hits.some(h => h.penetrated),
     down: t.hp.value <= 0

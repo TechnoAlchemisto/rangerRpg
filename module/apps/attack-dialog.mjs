@@ -15,7 +15,7 @@ function readOpts(form) {
     evasion: Number(v("evasion")) || 0, distance: distance === "" || distance == null ? null : Number(distance),
     cover: v("cover"), visibility: v("visibility"), hands: v("hands"), stealth: v("stealth"), critChoice: v("critChoice"),
     inMelee: chk("inMelee"), moved: chk("moved"), targetArmed: chk("targetArmed"), outnumber: chk("outnumber"), extreme: chk("extreme"),
-    bonus: Math.trunc(Number(v("bonus"))) || 0, toggle: v("toggle")
+    overcharge: chk("overcharge"), bonus: Math.trunc(Number(v("bonus"))) || 0, toggle: v("toggle")
   };
 }
 
@@ -47,6 +47,8 @@ export async function promptAttack(info, ctx) {
     </div>
     <input type="hidden" name="attackType" value="quick">
     <p class="hint" data-role="slow" hidden>Slow weapons cannot make Quick attacks.</p>
+    ${info.minDist ? `<p class="hint" data-role="mindist">Min. Distance ${info.minDist}: check by hand that the target is at least ${info.minDist} away. If it is closer, it does 1d6 damage, Pen 0.</p>` : ""}
+    ${info.overcharge ? `<label class="check" data-role="overcharge" hidden><input type="checkbox" name="overcharge"> Overcharge: use 1 extra round, attack is Anti-Personnel (full attack only)</label>` : ""}
 
     <label data-role="shots">Shots <small data-role="shots-hint"></small>
       <span class="stepper"><button type="button" data-step="-1" data-target="pulls" aria-label="Fewer shots">−</button><input type="number" name="pulls" value="1" min="1"><button type="button" data-step="1" data-target="pulls" aria-label="More shots">+</button></span>
@@ -122,6 +124,9 @@ export async function promptAttack(info, ctx) {
         else if (justSwitched) f.pulls.value = Math.max(1, pullsMax); // a Full attack defaults to the weapon's Auto value
         else f.pulls.value = Math.min(Math.max(1, Number(f.pulls.value) || 1), Math.max(1, pullsMax));
         root.querySelector("[data-role=shots-hint]").textContent = `(up to Auto ${info.auto}${tracked(mode) ? `, ${info.rounds} loaded` : ""})`;
+        // Overcharge is a full attack option
+        const oc = root.querySelector("[data-role=overcharge]");
+        if (oc) { oc.hidden = !full; if (!full) f.overcharge.checked = false; }
         // aim only helps quick attacks
         f.aim.disabled = full;
         if (full) f.aim.value = "none";
