@@ -10,6 +10,7 @@
  *  - Anti-Personnel doubles damage to health, Anti-Armor doubles damage to armor, Flame and crit "ignore armor" skip armor.
  *  - Disrupting doubles damage to the shield (after mitigation).
  *  - Explosive: what gets past the shield hits armor AND HP in full. Penetration is worked out as normal.
+ *  - Suit armor: Flame and Explosive no longer bypass it unless the hit penetrates, and melee Pen gets no bonus from Body against it.
  *  - Rupture adds direct HP damage when the hit penetrated or the target is unarmored (capped at the rolled damage).
  *  - HP Resist (an assumption, see README): flat reduction to the HP damage of each hit.
  */
@@ -26,7 +27,7 @@ export function normalizeCreature(c = {}) {
   return {
     id: c.id, name: c.name ?? "", defeated: !!c.defeated,
     shield: pool(c.shield, ["mitigation"]),
-    armor: pool(c.armor, ["rating", "resist"]),
+    armor: { ...pool(c.armor, ["rating", "resist"]), suit: !!c.armor?.suit },
     hp: { value: Math.trunc(Number(c.hp?.value)) || 0, max: Math.max(num(c.hp?.max), num(c.hp?.value)), resist: num(c.hp?.resist) }
   };
 }
@@ -61,8 +62,19 @@ export function resolveHit(t, shot, w = {}) {
 
   if (remaining <= 0) return r;
 
+  // Suit armor
+  let flame = !!w.flame, explosive = !!w.explosive;
+  if (t.armor.suit && armorUp) {
+    const body = num(shot.bodyPen);
+    if (w.melee && body) { r.pen = Math.max(0, r.pen - body); log(`Suit armor: melee Pen gets no bonus from Body (−${body}), so Pen is ${r.pen}.`); }
+    if ((flame || explosive) && !shot.ignoreArmor) {
+      if (!shieldHit && r.pen > t.armor.rating) log(`Suit armor: Pen ${r.pen} beats Armor Rating ${t.armor.rating}, so the armor does nothing against ${flame ? "flame" : "the blast"}.`);
+      else { log(`Suit armor: ${flame ? "flame" : "the blast"} doesn't bypass it unless it penetrates, so it is treated as an ordinary hit.`); flame = false; explosive = false; }
+    }
+  }
+
   // 2. Armor
-  const ignoresArmor = !!(w.flame || shot.ignoreArmor);
+  const ignoresArmor = !!(flame || shot.ignoreArmor);
   let hpBase = remaining;
   if (armorUp && !ignoresArmor) {
     if (!shieldHit && r.pen > t.armor.rating) {
@@ -84,11 +96,11 @@ export function resolveHit(t, shot, w = {}) {
     log(`Armor takes ${taken}${mult > 1 ? ` (Anti-Armor doubles ${toArmor})` : ""}${t.armor.value === 0 ? ", and breaks" : ""}.`);
     if (hpBase > 0) log(`${hpBase} overflows to HP.`);
   } else if (armorUp && ignoresArmor) {
-    log(w.flame ? "Flame ignores armor." : "Critical hit ignores armor.");
+    log(flame ? "Flame ignores armor." : "Critical hit ignores armor.");
   }
 
   // 3. HP. Explosives hit HP with everything that got past the shield, on top of what armor takes.
-  if (w.explosive && armorUp && !ignoresArmor) {
+  if (explosive && armorUp && !ignoresArmor) {
     hpBase = remaining;
     log(`Explosive: the full ${remaining} also hits HP.`);
   }

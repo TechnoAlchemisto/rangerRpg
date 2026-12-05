@@ -10,7 +10,7 @@ export function targetFromActor(actor) {
   return {
     name: actor.name,
     shield: { value: h.shieldHp.value, max: h.shieldHp.max, mitigation: 0 },
-    armor: { value: h.armorHp.value, max: h.armorHp.max, rating: h.armorRating, resist: h.resist },
+    armor: { value: h.armorHp.value, max: h.armorHp.max, rating: h.armorRating, resist: h.resist, suit: !!actor.system.suit },
     hp: { value: h.hp.value, max: d.maxHP ?? h.hp.max ?? h.hp.value, resist: 0 }
   };
 }

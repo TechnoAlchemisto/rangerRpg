@@ -26,7 +26,7 @@ export function creatureFromFields(f, existing = null) {
     name: f.name?.trim() || existing?.name || nextName(),
     defeated: false,
     shield: { value: num(f.shield), max: prior?.shield.max ?? 0, mitigation: num(f.mitigation) },
-    armor: { value: num(f.armor), max: prior?.armor.max ?? 0, rating: num(f.rating), resist: num(f.resist) },
+    armor: { value: num(f.armor), max: prior?.armor.max ?? 0, rating: num(f.rating), resist: num(f.resist), suit: !!f.suit },
     hp: { value: hpValue, max: prior?.hp.max ?? 0, resist: num(f.hpResist) }
   };
   return normalizeCreature(raw);

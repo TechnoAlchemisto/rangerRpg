@@ -40,18 +40,19 @@ export async function resumeAttack(actor, item, pending) {
   return executeAttack(actor, item, pending.o, { targetName: pending.targetName, resume: { nats: pending.nats } });
 }
 
-async function executeAttack(actor, item, o, { targetName = null, resume = null } = {}) {
+async function executeAttack(actor, item, o, { targetName = null, resume = null, reroll = false } = {}) {
+  const free = !!(resume || reroll); // ammo and grenades were already paid for
   const sys = actor.system, d = sys.derived;
   const catalog = await getCatalog();
   const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
   const target = targetName ? { name: targetName } : null;
   const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen };
   const mods = computeModifiers(info, actorData, o);
-  if (!resume && mods.ammoSpent > info.rounds) { ui.notifications.warn(`${item.name} has only ${info.rounds} round(s) loaded.`); return false; }
+  if (!free && mods.ammoSpent > info.rounds) { ui.notifications.warn(`${item.name} has only ${info.rounds} round(s) loaded.`); return false; }
 
   // Debug: force the natural d20 for this attack, then switch the option off again
   let forced = null;
-  if (!resume) {
+  if (!free) {
     const dbg = debugOf(actor);
     forced = dbg.crit ? 20 : dbg.malfunction ? 1 : null;
     if (forced !== null) {
@@ -85,21 +86,25 @@ async function executeAttack(actor, item, o, { targetName = null, resume = null 
 
   // Ammo is spent when the attack is made (a malfunction loses all of it too). A resumed attack already paid.
   let left = info.rounds;
-  if (!resume && res.ammoSpent) {
+  if (!free && res.ammoSpent) {
     left = Math.max(0, info.rounds - res.ammoSpent);
     await item.update({ "system.rounds": left });
   }
 
   const tags = tagList(info.stats, catalog).filter(t => CARD_TAGS.has(t.name.toLowerCase().replace(/[^a-z]/g, "")));
   const ranger = { attack: attackRecord({ item, info, mods, o, res, tags, actor }) };
+  // A missed attack can be rerolled by spending a Luck point, by whoever made it
+  const missed = !res.autoMiss && !res.slots.some(s => s.shots.some(x => x.hit));
+  const canReroll = missed;
+  if (canReroll) ranger.reroll = { actor: actor.id, item: item.id, o, targetName, user: game.user.id, used: false };
   if (res.malfunction?.pending) ranger.pending = { actor: actor.id, item: item.id, o, nats: res.malfunction.nats, targetName, rolled: false };
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    content: buildCard({ item, info, mods, o, res, tags, left, target, resumed: !!resume }),
+    content: buildCard({ item, info, mods, o, res, tags, left, target, resumed: !!resume, rerolled: reroll, canReroll }),
     rolls,
     flags: { ranger }
   });
-  if (o.mode === "thrown" && info.grenade && !resume) await spendGrenade(actor, item);
+  if (o.mode === "thrown" && info.grenade && !free) await spendGrenade(actor, item);
   return true;
 }
 
@@ -113,7 +118,7 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
       const s = slot.shots[k];
       n++;
       shots.push({
-        n, hit: !!s.hit, damage: s.hit && s.damage ? s.damage.final : null, pen: s.pen ?? 0, ignoreArmor: s.critBonus === "armor",
+        n, hit: !!s.hit, damage: s.hit && s.damage ? s.damage.final : null, pen: s.pen ?? 0, bodyPen: o.mode === "melee" && !info.finesse ? Math.max(0, mods.pen - info.pen) : 0, ignoreArmor: s.critBonus === "armor",
         source: s.hit && s.damage ? damageBreakdown(s.damage, { critBonus: s.critBonus, rending: info.rending, sources: info.damageSources }) : []
       });
     });
@@ -129,7 +134,7 @@ function attackRecord({ item, info, mods, o, res, tags, actor }) {
   };
 }
 
-function buildCard({ item, info, mods, o, res, tags, left, target, resumed = false }) {
+function buildCard({ item, info, mods, o, res, tags, left, target, resumed = false, rerolled = false, canReroll = false }) {
   const type = (o.attackType === "full" ? "Full attack" : "Quick attack") + (o.dualLabel ? ` · dual wield ${o.dualLabel}` : "");
   const modeTag = mods.mode === "adv" ? " · advantage" : mods.mode === "dis" ? " · disadvantage" : "";
   const parts = mods.parts.map(p => `${esc(p.label)} ${fmt(p.value)}`).join(", ");
@@ -141,6 +146,8 @@ function buildCard({ item, info, mods, o, res, tags, left, target, resumed = fal
   if (res.autoMiss) html += `<p class="banner miss">Automatic miss: ${esc(res.autoMiss)}.</p>`;
   if (res.autoMiss && res.drift) html += `<p class="banner miss">It drifts ${res.drift.spaces} space${res.drift.spaces === 1 ? "" : "s"} ${res.drift.direction === 1 ? "past the target" : "short of the target"}, then explodes.</p>`;
   if (res.dud) html += `<p class="banner miss">Dud: it malfunctioned and does not explode.</p>`;
+  if (rerolled) html += `<p class="banner note">Rerolled with Luck.</p>`;
+  if (canReroll) html += `<div class="reroll-row"><button type="button" data-ranger-reroll data-tooltip="Spend 1 Luck to reroll this missed attack. Only the player who made it can.">Reroll with Luck</button></div>`;
   if (resumed) html += `<p class="banner note">No malfunction: the attack goes ahead.</p>`;
   if (res.malfunction?.pending) {
     const m = res.malfunction;
@@ -177,4 +184,31 @@ function buildCard({ item, info, mods, o, res, tags, left, target, resumed = fal
     html += `<div class="gm-only resolve-row"><button type="button" data-ranger-resolve>Resolve privately (GM)</button></div>`;
   }
   return html + "</div>";
+}
+
+/** "Reroll with Luck" on a missed attack card: only the one who rolled it, and it costs 1 Luck. */
+export async function rerollWithLuck(message, button) {
+  const r = message.getFlag("ranger", "reroll");
+  if (!r || r.used) return;
+  if (game.user.id !== r.user) return ui.notifications.warn("Only the player who made this attack can reroll it.");
+  const actor = game.actors.get(r.actor), item = actor?.items.get(r.item);
+  if (!actor || !item) return ui.notifications.warn("That weapon or character can't be found any more.");
+  const luck = actor.system.luck ?? 0;
+  if (luck < 1) return ui.notifications.warn(`${actor.name} has no Luck left.`);
+
+  // lock the old card first so a double click can't spend twice
+  await message.setFlag("ranger", "reroll", { ...r, used: true });
+  const p = message.getFlag("ranger", "pending");
+  if (p && !p.rolled) await message.setFlag("ranger", "pending", { ...p, rolled: true });
+  if (button) { button.disabled = true; button.textContent = "Rerolled"; }
+  await actor.update({ "system.luck": luck - 1 });
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<p><strong>${esc(actor.name)}</strong> spends a Luck to reroll the missed attack with <em>${esc(item.name)}</em>. Luck: ${luck - 1}.</p>`
+  });
+  const ok = await executeAttack(actor, item, r.o, { targetName: r.targetName, reroll: true });
+  if (ok === false) { // couldn't roll again (jammed, broken...): give the Luck back
+    await actor.update({ "system.luck": luck });
+    await message.setFlag("ranger", "reroll", { ...r, used: false });
+  }
 }
