@@ -28,7 +28,7 @@ export async function rollWeaponAttack(actor, item, opts = {}) {
   if (item.system.broken) { ui.notifications.warn(`${item.name} is broken and must be repaired before it can fire.`); return false; }
   if ((item.system.reloadProgress ?? 0) > 0) { ui.notifications.warn(`${item.name} is mid-reload. Finish reloading before firing.`); return false; }
   const catalog = await getCatalog();
-  const info = weaponInfo(item, { body: sys.attrs.body });
+  const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
 
   const target = game.user.targets.first();
   const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen };

@@ -11,10 +11,10 @@ export const skillBudget = (level, wits) =>
   4 + 2 * Math.floor(Math.max(0, wits) / 2) + 2 * Math.floor(level / 2) + (level >= RANGER.maxLevel ? 4 : 0);
 
 /** Derived stats from attributes, level and manual bonuses. */
-export function deriveStats({ attrs, level, bonus }) {
+export function deriveStats({ attrs, level, bonus, powered = false }) {
   const { agi, body, ego, wits } = attrs;
   const max = level >= RANGER.maxLevel;
-  const speed = roundAway(6 + agi / 2) + bonus.speed;
+  const speed = roundAway(6 + agi / 2) + bonus.speed + (powered ? 2 : 0); // Powered armor: movement +2
   return {
     maxWounds: 2 + Math.trunc(body / 3) + bonus.maxWounds + (max ? 1 : 0),
     maxHP: 10 + body + bonus.maxHP,
@@ -22,7 +22,7 @@ export function deriveStats({ attrs, level, bonus }) {
     initiative: roundAway(agi + wits) + bonus.initiative + (max ? 2 : 0),
     speed,
     advance: Math.trunc(speed / 2) + bonus.advance,
-    maxLoad: 26 + 3 * body + bonus.maxLoad,
+    maxLoad: 26 + 3 * body + bonus.maxLoad + (powered ? 30 : 0), // Powered armor: load limit +30
     pres: roundAway(ego / 2),
     meleePen: roundAway(body / 2)
   };

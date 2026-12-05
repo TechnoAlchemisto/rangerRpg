@@ -354,3 +354,5 @@
 .ranger-attack .moved-check { align-self: end; }
 .ranger-resolve-card .report-buttons { display: flex; gap: 6px; margin-top: 6px; }
 .ranger-debug .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.ranger-sheet .powered-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.ranger-sheet .powered-check { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 14px; }

@@ -185,6 +185,12 @@
     {{#if invTab}}
     <fieldset>
       <legend>{{invTab.title}}</legend>
+      {{#if invTab.isArmor}}
+      <div class="powered-row">
+        <label class="check powered-check" data-tooltip="Powered armor: Unwieldy -4, load limit +30, movement +2, advantage on Body checks, recoil -1, superheavy weapons without mounting, and dual wielding non-sidearms costs only -3 accuracy and +2 recoil."><input type="checkbox" name="system.powered" {{checked system.powered}}> <strong>Powered</strong></label>
+        <span class="hint">Wearing powered armor. Applies the Powered tag to this character.</span>
+      </div>
+      {{/if}}
       <div class="inv-head">
         <div class="readout"><b>{{invTab.load}}</b><span>Load here</span></div>
         <div class="readout"><b>{{invTab.spent}}</b><span>Spent here</span></div>

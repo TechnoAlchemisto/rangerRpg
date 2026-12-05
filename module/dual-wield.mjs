@@ -11,14 +11,14 @@ const flagged = actor => actor.items.filter(i => i.type === "weapon" && i.system
 export async function setDualWield(actor, item, on) {
   if (!on) { await item.update({ "system.dualWield": false }); return true; }
   const info = weaponInfo(item);
-  if (!canDualWield(info)) { ui.notifications.warn(`${item.name} is a Thrown weapon and can't be dual wielded.`); return false; }
+  if (!canDualWield(info)) { ui.notifications.warn(`${item.name} is a ${info.twoHanded ? "Two-Handed" : "Thrown"} weapon and can't be dual wielded.`); return false; }
   const others = flagged(actor).filter(i => i.id !== item.id);
   if (others.length >= MAX_DUAL && !debugOf(actor).ignoreDualLimit) {
     ui.notifications.warn(`Only two weapons can be dual wielded at a time. Untick ${others.map(i => i.name).join(" or ")} first.`);
     return false;
   }
-  // A ranged weapon that isn't a sidearm is awkward in one hand: make the player confirm
-  if (!info.sidearm && !info.melee) {
+  // A weapon that isn't a sidearm is awkward in one hand: make the player confirm (Powered armor takes the sting out of it)
+  if (!info.sidearm && !actor.system?.powered) {
     const go = await foundry.applications.api.DialogV2.confirm({
       window: { title: "Dual wield" },
       content: "<p>This weapon is not a sidearm, and has severe penalties for being used with one hand.</p>",

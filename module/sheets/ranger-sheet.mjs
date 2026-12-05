@@ -35,7 +35,7 @@ const money = n => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { 
 /** The three inventory tabs: which item types they list and which library / custom item they offer. */
 const GEAR_TABS = {
   weapons: { title: "Weapons", types: ["weapon"], library: "weapons", custom: "weapon", customLabel: "Add custom weapon", showQty: false, isWeapons: true, colspan: 7 },
-  armor: { title: "Armor and shields", types: ["armor", "shield"], library: "armor", custom: "armor", customLabel: "Add custom armor", showQty: false, colspan: 6 },
+  armor: { title: "Armor and shields", types: ["armor", "shield"], library: "armor", custom: "armor", customLabel: "Add custom armor", showQty: false, colspan: 6, isArmor: true },
   backpack: { title: "Backpack and misc. gear", types: ["gear", "mt"], library: "backpack", custom: "gear", customLabel: "Add custom item", showQty: true, colspan: 7 }
 };
 const pct = (v, m) => (m > 0 ? Math.min(100, Math.max(0, Math.round((100 * v) / m))) : 0);
@@ -228,7 +228,9 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const key = target.dataset.attr;
     const label = RANGER.attributes[key];
     const base = this.document.system.attrs[key];
-    const r = await promptRoll({ title: `${label} check`, base });
+    // Powered armor gives advantage on Body checks (the player can still switch it off in the dialog)
+    const poweredBody = key === "body" && this.document.system.powered;
+    const r = await promptRoll({ title: `${label} check`, base, mode: poweredBody ? "adv" : "normal", hint: poweredBody ? "Powered armor: advantage on Body checks." : "" });
     if (r) await dice.check(this.document, { label, mod: base, bonus: r.bonus, mode: r.mode });
   }
 

@@ -44,7 +44,7 @@ export function parseDamage(v) {
   return /\d/.test(s) && /^[\dd+\-*\s()]+$/i.test(s) ? s : null;
 }
 
-export function weaponInfo(item, { body = 0 } = {}) {
+export function weaponInfo(item, { body = 0, powered = false } = {}) {
   const rawStats = item.system.stats ?? {};
   // Fitted attachments change the weapon's numbers and tags before anything else is read from it
   const atts = item.system.attachments ?? [];
@@ -80,7 +80,7 @@ export function weaponInfo(item, { body = 0 } = {}) {
     /** Where the damage formula comes from, for the damage breakdown on attack cards. */
     damageSources: baseDamage ? [{ label: "Weapon", value: baseDamage }, ...(fx.dmg ? [{ label: loaded.name, value: fx.dmgText }] : [])] : [],
     modes, melee, thrown, typeSkills,
-    acc: num(st.Accuracy) + fx.acc, recoil: Math.max(0, num(st.Recoil) + fx.recoil),
+    acc: num(st.Accuracy) + fx.acc, recoil: Math.max(0, num(st.Recoil) + fx.recoil - (powered ? 1 : 0)), // Powered: recoil -1
     auto: autoStat >= 1 ? autoStat : tv("auto") || 1,
     range: baseRange > 0 ? Math.max(1, baseRange + fx.range) : baseRange, damage, pen: Math.max(0, num(st.Penetration) + fx.pen),
     sidearm: tags.has("sidearm"), cqb: tags.has("cqb"), slow: tags.has("slow"), finesse: tags.has("finesse"),
@@ -89,7 +89,8 @@ export function weaponInfo(item, { body = 0 } = {}) {
     antiPersonnel: tags.has("antipersonnel"), antiArmor: tags.has("antiarmor"), disrupting: tags.has("disrupting"),
     flame: tags.has("flame"), shallow: tags.has("shallow"), rupture: tv("rupture"),
     reloadProgress: item.system.reloadProgress ?? 0,
-    unwieldy: tv("unwieldy"), unreliable: tv("unreliable"), reliable: tv("reliable"),
+    powered, twoHanded: tags.has("twohanded"),
+    unwieldy: Math.max(0, tv("unwieldy") - (powered ? 4 : 0)), // Powered: Unwieldy -4 unreliable: tv("unreliable"), reliable: tv("reliable"),
     critX: tv("crit") || 20, multishot: tv("multishot") || 1,
     capMax: item.system.capacityMax != null ? item.system.capacityMax + (fitted?.capDelta ?? 0) : cap?.max ?? null, capType: cap?.type ?? "",
     rounds: item.system.rounds ?? 0, condition: item.system.condition ?? 0
