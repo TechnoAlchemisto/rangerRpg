@@ -23,6 +23,7 @@
           {{#each rarities}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}} or lower</option>{{/each}}
         </select>
       </label>
+      {{#if isAmmo}}<label class="check-hand" data-tooltip="Ammo for weapons this character owns is listed first ({{ownedCount}} here)"><input type="checkbox" data-role="prioritize" {{#if prioritize}}checked{{/if}}> Prioritize owned weapons</label>{{/if}}
       <span class="hint count" data-role="count">{{total}} of {{total}}</span>
     </div>
     <div class="scroll tall">
@@ -31,7 +32,7 @@
         <tbody>
           {{#each rows}}
           <tr data-text="{{text}}" data-section="{{sections}}" data-rarity="{{rarity}}">
-            <td><button type="button" class="primary" data-action="addItem" data-id="{{id}}">{{addLabel}}</button></td>
+            <td><button type="button" class="primary" data-action="addItem" data-id="{{id}}">{{addLabel}}</button>{{#if owned}}<div class="hint owned-tag">Owned</div>{{/if}}</td>
             {{#each cells}}
             <td class="cell {{#if wrap}}wrap{{/if}} {{#if shrink}}shrink{{/if}}">{{#if isTags}}{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}{{else}}{{text}}{{/if}}</td>
             {{/each}}

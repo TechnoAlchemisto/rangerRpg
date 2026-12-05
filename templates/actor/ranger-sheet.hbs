@@ -73,11 +73,13 @@
           <div class="bar-track"><div class="bar-fill" style="width: {{pct}}%"></div></div>
           {{/if}}
         </div>
-        {{/each}}
-        <div class="fields two">
-          <label>Armor rating<input type="number" name="system.health.armorRating" value="{{system.health.armorRating}}"></label>
-          <label>Resist<input type="number" name="system.health.resist" value="{{system.health.resist}}"></label>
+        {{#if armorFields}}
+        <div class="fields two armor-fields">
+          <label>Armor rating<input type="number" name="system.health.armorRating" value="{{../system.health.armorRating}}"></label>
+          <label>Resist<input type="number" name="system.health.resist" value="{{../system.health.resist}}"></label>
         </div>
+        {{/if}}
+        {{/each}}
         <div class="damage-row"><button type="button" class="danger" data-action="takeDamage" data-tooltip="Enter a hit's damage, penetration and tags to see how it's dealt and update your health">Take damage</button></div>
       </fieldset>
     </div>
