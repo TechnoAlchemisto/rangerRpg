@@ -204,6 +204,7 @@
               <td>
                 <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
                 <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
+                {{#if dual.can}}<label class="dual-check" data-tooltip="Hold this weapon in a hand to dual wield (two at a time)"><input type="checkbox" data-item-field="system.dualWield" {{checked dual.on}}> Dual wield</label>{{/if}}
                 {{#if attach.count}}<div class="attach-chips">{{#each attach.rows}}<span class="chip attach {{#if bad}}bad{{else}}{{#if manual}}manual{{/if}}{{/if}}" data-tooltip="{{name}}{{#if changes.length}}: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}{{#each problems}} | {{icon}} {{text}}{{/each}}">{{code}}</span>{{/each}}</div>{{/if}}
               </td>
               {{#if ../invTab.isWeapons}}
@@ -232,6 +233,7 @@
               <td><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></td>
               <td class="actions-cell">
                 <div class="actions">
+                {{#if dual.on}}<button type="button" class="primary dual" data-action="dualAttack" data-tooltip="Full attack with both dual wielded weapons">Dual Wield Attack</button>{{/if}}
                 {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{else}}{{#if reloading}}disabled data-tooltip="Mid-reload"{{/if}}{{/if}}>Attack</button>{{/if}}
                 {{#if canReload}}<button type="button" class="reload" data-action="reloadWeapon" {{#if reloadDisabled}}disabled{{/if}} data-tooltip="{{reloadHint}}">Reload</button>{{/if}}
                 {{#if isWeapon}}<button type="button" data-action="openAttachments" data-tooltip="Fit or remove attachments">Mods{{#if attach.count}} ({{attach.count}}){{/if}}</button>{{/if}}
@@ -351,6 +353,7 @@
         <label>Languages<input type="text" name="system.bio.languages" value="{{system.bio.languages}}"></label>
       </div>
       <label>Notes<textarea name="system.bio.notes" rows="10">{{system.bio.notes}}</textarea></label>
+      <div class="debug-row"><button type="button" class="small" data-action="openDebug" data-tooltip="Testing switches: force a malfunction or crit, lift the dual wield limit">Debug settings</button>{{#if debugOn}}<span class="hint">Active: {{debugOn}}</span>{{/if}}</div>
     </fieldset>
     {{/if}}
   </section>

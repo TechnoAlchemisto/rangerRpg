@@ -42,6 +42,11 @@ export async function saveCreature(creature) {
   return plain;
 }
 
+/** Delete a creature (used when a resolve that created it is undone). */
+export async function removeCreature(id) {
+  await save(allCreatures().filter(c => c.id !== id));
+}
+
 export async function markDefeated(id, defeated = true) {
   const list = allCreatures();
   const c = list.find(x => x.id === id);

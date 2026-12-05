@@ -343,3 +343,14 @@
 
 .ranger-sheet .armor-fields { margin: 2px 0 10px; }
 .ranger-library .owned-tag { font-size: 11px; text-align: center; color: var(--pine); font-weight: 600; }
+
+/* Dual wield, debug, resolve undo */
+.ranger-sheet .dual-check { display: flex; flex-direction: row; align-items: center; gap: 4px; font-size: 11px; margin-top: 2px; white-space: nowrap; width: max-content; }
+.ranger-sheet button.dual { font-size: 12px; padding: 3px 6px; }
+.ranger-sheet .dual-check input { margin: 0; }
+.ranger-sheet button.dual { background: var(--flag); border-color: var(--flag); color: #fff; }
+.ranger-sheet .debug-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.ranger-sheet button.small { font-size: 11px; padding: 1px 8px; }
+.ranger-attack .moved-check { align-self: end; }
+.ranger-resolve-card .report-buttons { display: flex; gap: 6px; margin-top: 6px; }
+.ranger-debug .check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }

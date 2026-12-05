@@ -6,6 +6,9 @@ import { getCatalog } from "../gear/catalog.mjs";
 import { gearRow, ammoRow } from "../gear/display.mjs";
 import { GearLibrary } from "../apps/library.mjs";
 import { AttachmentPicker } from "../apps/attachments.mjs";
+import { promptDebug } from "../apps/debug-dialog.mjs";
+import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
+import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
 import { rollWeaponAttack } from "../attack-roll.mjs";
@@ -60,6 +63,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       toggleStats: RangerSheet.#onToggleStats,
       openLibrary: RangerSheet.#onOpenLibrary,
       openAttachments: RangerSheet.#onOpenAttachments,
+      dualAttack: RangerSheet.#onDualAttack,
+      openDebug: RangerSheet.#onOpenDebug,
       addCustom: RangerSheet.#onAddCustom,
       rollAttack: RangerSheet.#onRollAttack,
       reloadWeapon: RangerSheet.#onReload,
@@ -146,6 +151,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ammoRows: ammoItems.map(i => ammoRow(i, catalog)),
       ammoLoad: d.ammoLoad,
       ammoSpent: money(ammoItems.reduce((n, i) => n + (i.system.bought ? i.system.cost * i.system.current : 0), 0)),
+      debugOn: Object.entries(debugOf(this.document)).filter(([, v]) => v).map(([k]) => ({ malfunction: "next attack malfunctions", crit: "next attack crits", ignoreDualLimit: "no dual wield limit" }[k])).join(", "),
       cashLeft: money(d.cashLeft), overBudget: d.cashLeft < 0,
       certs: this.document.items.filter(i => i.type === "certification"),
       luckUses: RANGER.luckUses,
@@ -186,6 +192,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         value = Math.max(0, cap != null ? Math.min(value, cap) : value);
       }
     } else value = el.value;
+
+    if (field === "system.dualWield") {
+      if (!(await setDualWield(this.document, item, !!value))) this.render(); // refused: put the checkbox back
+      return;
+    }
 
     // Several fire modes of one weapon share a quantity.
     const group = item.system.profile?.group;
@@ -279,6 +290,13 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onRollAttack(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (item) await rollWeaponAttack(this.document, item);
+  }
+
+  static async #onDualAttack() { await dualWieldAttack(this.document); }
+
+  static async #onOpenDebug() {
+    const next = await promptDebug(debugOf(this.document));
+    if (next) await this.document.setFlag("ranger", "debug", next);
   }
 
   static async #onReload(event, target) {

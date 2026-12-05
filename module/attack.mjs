@@ -148,3 +148,19 @@ export async function resolveAttack({ info, mods, o, rollNat, rollDamage, rollMa
   if (!res.slots.some(s => s.shots[0].hit) && o.mode === "thrown" && info.explosive) res.drift = await rollDrift();
   return res;
 }
+
+/** Thrown weapons can't be dual wielded. */
+export const canDualWield = info => !info.thrown;
+
+const isRanged = i => !i.melee && !i.thrown;
+
+/**
+ * The Hands option a weapon should start with in a dual wield full attack (Combat Actions: Dual Wielding).
+ * Non-sidearm ranged weapon: one-handed (-8, double recoil). Ranged sidearm beside another ranged sidearm, or beside a melee weapon: -4.
+ * Melee weapons carry no penalty. `others` are the other weapons being wielded.
+ */
+export function dualHands(info, others = []) {
+  if (!isRanged(info)) return "normal";
+  if (!info.sidearm) return "onehand";
+  return others.some(o => (isRanged(o) && o.sidearm) || o.melee) ? "dualauto" : "normal";
+}

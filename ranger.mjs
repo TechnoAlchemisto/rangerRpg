@@ -3,7 +3,7 @@ import { RangerActorData } from "./module/data/actor-ranger.mjs";
 import { GearItemData, CertificationData } from "./module/data/item-models.mjs";
 import { RangerSheet } from "./module/sheets/ranger-sheet.mjs";
 import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
-import { resolveFromMessage, defeatFromCard, announceDefeat } from "./module/resolve.mjs";
+import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
 
 Hooks.once("init", () => {
@@ -46,6 +46,14 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
   root.querySelectorAll("[data-ranger-announce]").forEach(b => {
     if (message.getFlag("ranger", "announced")) { b.disabled = true; b.textContent = "Announced"; return; }
     b.addEventListener("click", ev => { ev.preventDefault(); announceDefeat(b.dataset.name, message, b); });
+  });
+  root.querySelectorAll("[data-ranger-undo-resolve]").forEach(b => {
+    if (message.getFlag("ranger", "resolve")?.undone) {
+      b.disabled = true; b.textContent = "Undone";
+      root.querySelectorAll("[data-ranger-defeat]").forEach(d => { d.disabled = true; });
+      return;
+    }
+    b.addEventListener("click", ev => { ev.preventDefault(); undoResolve(message, b); });
   });
   root.querySelectorAll("[data-ranger-defeat]").forEach(b => b.addEventListener("click", ev => { ev.preventDefault(); defeatFromCard(b.dataset.rangerDefeat, b); }));
 });

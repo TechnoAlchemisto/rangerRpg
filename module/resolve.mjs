@@ -1,5 +1,5 @@
 import { promptResolve } from "./apps/resolve-dialog.mjs";
-import { activeCreatures, allCreatures, creatureFromFields, markDefeated, nextName, saveCreature } from "./creatures.mjs";
+import { activeCreatures, allCreatures, creatureFromFields, markDefeated, nextName, removeCreature, saveCreature } from "./creatures.mjs";
 import { resolveShots } from "./damage.mjs";
 import { esc } from "./util.mjs";
 
@@ -24,6 +24,7 @@ export async function resolveFromMessage(message) {
   if (!chosen.length) return ui.notifications.warn("No shots were selected.");
 
   const existing = r.creatureId ? allCreatures().find(c => c.id === r.creatureId) : null;
+  const snapshot = existing ? JSON.parse(JSON.stringify(existing)) : null; // for Undo
   const before = creatureFromFields(r, existing);
   const result = resolveShots(before, chosen, data.weapon);
   const saved = await saveCreature({ ...result.creature, id: before.id, name: before.name });
@@ -35,8 +36,39 @@ export async function resolveFromMessage(message) {
     whisper: game.users.filter(u => u.isGM).map(u => u.id),
     speaker: { alias: "RANGER" },
     content: reportHtml({ data, saved, result, chosen }),
-    flags: { ranger: { creature: saved.id } }
+    flags: { ranger: {
+      creature: saved.id,
+      resolve: { attack: message.id, creatureId: saved.id, before: snapshot, after: JSON.parse(JSON.stringify(saved)), shots: chosen.map(h => h.n), prior: Object.fromEntries(chosen.filter(h => applied[h.n]).map(h => [h.n, applied[h.n]])) }
+    } }
   });
+}
+
+const sameCreature = (a, b) => !!a && !!b && JSON.stringify([a.shield, a.armor, a.hp, !!a.defeated]) === JSON.stringify([b.shield, b.armor, b.hp, !!b.defeated]);
+
+/**
+ * Undo a resolve: put the creature back as it was (or remove it if that resolve created it) and free the shots
+ * on the attack card so they can be resolved again. Refused if the creature has changed since.
+ */
+export async function undoResolve(message, button) {
+  if (!game.user.isGM) return;
+  const r = message.getFlag("ranger", "resolve");
+  if (!r || r.undone) return;
+  const current = allCreatures().find(c => c.id === r.creatureId);
+  if (current && !sameCreature(current, r.after)) {
+    return ui.notifications.warn(`${current.name} has changed since this resolve (another attack or edit), so it can't be undone automatically.`);
+  }
+  if (r.before) await saveCreature(r.before);
+  else if (current) await removeCreature(r.creatureId);
+  const attackMsg = game.messages.get(r.attack);
+  if (attackMsg) {
+    const applied = { ...(attackMsg.getFlag("ranger", "applied") ?? {}) };
+    for (const n of r.shots) { if (r.prior?.[n]) applied[n] = r.prior[n]; else delete applied[n]; }
+    await attackMsg.unsetFlag("ranger", "applied");
+    if (Object.keys(applied).length) await attackMsg.setFlag("ranger", "applied", applied);
+  }
+  await message.setFlag("ranger", "resolve", { ...r, undone: true });
+  if (button) { button.disabled = true; button.textContent = "Undone"; }
+  ui.notifications.info(r.before ? `Restored ${r.before.name} to how it was.` : `Removed ${r.after.name} (this resolve created it).`);
 }
 
 function reportHtml({ data, saved, result, chosen }) {
@@ -60,7 +92,10 @@ function reportHtml({ data, saved, result, chosen }) {
     <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)} · Armor ${pool(c.armor.value, c.armor.max)} · HP ${pool(c.hp.value, c.hp.max)}</p>
     ${flags.map(f => `<p class="flag">${esc(f)}</p>`).join("")}
     ${check}
-    ${result.down ? `<button type="button" data-ranger-defeat="${esc(saved.id)}">Mark defeated</button>` : ""}
+    <div class="report-buttons">
+      ${result.down ? `<button type="button" data-ranger-defeat="${esc(saved.id)}">Mark defeated</button>` : ""}
+      <button type="button" data-ranger-undo-resolve>Undo</button>
+    </div>
   </div>`;
 }
 

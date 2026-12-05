@@ -1,6 +1,7 @@
 import { weaponInfo } from "./weapon.mjs";
 import { reloadHint } from "../reload.mjs";
 import { compatibleStacks, standardAmmoName } from "../ammo.mjs";
+import { canDualWield } from "../attack.mjs";
 import { attachmentCost, attachmentLoad, attachmentRarity, baseName, checkFitted, codeOf, describeEffect, parseEffect, toNum, weaponFacts } from "../attachments.mjs";
 import { profileGroup } from "./profiles.mjs";
 
@@ -61,7 +62,7 @@ export function gearRow(item, catalog, ctx = {}) {
   }
   return {
     ...weapon,
-    ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items) } : {}),
+    ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items), dual: { can: !(p?.index > 0) && canDualWield(weaponInfo(item)), on: !!s.dualWield && !(p?.index > 0) } } : {}),
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,
     isSub: !!p && p.index > 0,
