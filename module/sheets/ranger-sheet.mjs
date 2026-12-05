@@ -9,6 +9,7 @@ import { AttachmentPicker } from "../apps/attachments.mjs";
 import { promptDebug } from "../apps/debug-dialog.mjs";
 import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
+import { resolveUsedGrenade } from "../grenade.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
@@ -66,6 +67,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openAttachments: RangerSheet.#onOpenAttachments,
       dualAttack: RangerSheet.#onDualAttack,
       resolveJam: RangerSheet.#onResolveJam,
+      usedGrenade: RangerSheet.#onUsedGrenade,
       markRepaired: RangerSheet.#onMarkRepaired,
       openDebug: RangerSheet.#onOpenDebug,
       addCustom: RangerSheet.#onAddCustom,
@@ -310,6 +312,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onResolveJam(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (item) await resolveJam(this.document, item);
+  }
+
+  static async #onUsedGrenade(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await resolveUsedGrenade(this.document, item);
   }
 
   static async #onMarkRepaired(event, target) {
