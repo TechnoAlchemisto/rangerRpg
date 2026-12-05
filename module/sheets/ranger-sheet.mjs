@@ -35,7 +35,7 @@ const money = n => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { 
 
 /** The three inventory tabs: which item types they list and which library / custom item they offer. */
 const GEAR_TABS = {
-  weapons: { title: "Weapons", types: ["weapon"], library: "weapons", custom: "weapon", customLabel: "Add custom weapon", showQty: false, isWeapons: true, colspan: 7 },
+  weapons: { title: "Weapons", types: ["weapon"], library: "weapons", custom: "weapon", customLabel: "Add custom weapon", showQty: false, isWeapons: true, colspan: 8 },
   armor: { title: "Armor and shields", types: ["armor", "shield"], library: "armor", custom: "armor", customLabel: "Add custom armor", showQty: false, colspan: 6, isArmor: true },
   backpack: { title: "Backpack and misc. gear", types: ["gear", "mt"], library: "backpack", custom: "gear", customLabel: "Add custom item", showQty: true, colspan: 7 }
 };
@@ -199,6 +199,14 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (field === "system.dualWield") {
       if (!(await setDualWield(this.document, item, !!value))) this.render(); // refused: put the checkbox back
       return;
+    }
+
+    // Condition belongs to the weapon, so its other fire modes follow it. At -3 or lower it is broken and any jam is moot.
+    if (field === "system.condition") {
+      const g = item.system.profile?.group;
+      const upd = { "system.condition": value, ...(value <= -3 ? { "system.jam": "" } : {}) };
+      const same = g ? this.document.items.filter(i => i.system.profile?.group === g) : [item];
+      return this.document.updateEmbeddedDocuments("Item", same.map(i => ({ _id: i.id, ...upd })));
     }
 
     // Several fire modes of one weapon share a quantity.

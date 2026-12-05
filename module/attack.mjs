@@ -26,7 +26,7 @@ export function computeModifiers(info, actor, o) {
   parts.push({ label: "Skill", value: actor.weaponSkills[skill] ?? 0 });
   push("Weapon ACC", info.acc);
 
-  const quick = o.attackType === "quick" && o.mode !== "thrown";
+  const quick = o.attackType === "quick";
   if (quick && o.aim === "acc") push("Aim", 2);
   push("Cover", COVER[o.cover] ?? 0);
   if (o.moved && info.unwieldy) push("Unwieldy", -info.unwieldy);
@@ -98,7 +98,7 @@ export async function resolveAttack({ info, mods, o, rollNat, rollDamage, rollDr
   const res = { ammoSpent: mods.ammoSpent, slots: [], malfunction: null, dud: false, autoMiss: mods.autoMiss, drift: null, crit: false };
   if (mods.autoMiss) {
     // a thrown explosive that can't reach its target still lands somewhere
-    if (o.mode === "thrown" && info.explosive) res.drift = await rollDrift();
+    if (o.mode === "thrown" && info.grenade) res.drift = await rollDrift();
     return res;
   }
 
@@ -145,7 +145,7 @@ export async function resolveAttack({ info, mods, o, rollNat, rollDamage, rollDr
     for (const slot of res.slots) {
       const shot = slot.shots[k];
       if (!shot.hit || !info.damage) continue;
-      const aimed = firstHit && o.attackType === "quick" && o.mode !== "thrown" && o.aim === "dmg";
+      const aimed = firstHit && o.attackType === "quick" && o.aim === "dmg";
       const dmg = await rollDamage(info.damage, { rending: info.rending, advantage: aimed });
       shot.damage = { ...dmg, final: dmg.total };
       firstHit = false;
@@ -155,7 +155,7 @@ export async function resolveAttack({ info, mods, o, rollNat, rollDamage, rollDr
       }
     }
   }
-  if (!res.slots.some(s => s.shots[0].hit) && o.mode === "thrown" && info.explosive) res.drift = await rollDrift();
+  if (!res.slots.some(s => s.shots[0].hit) && o.mode === "thrown" && info.grenade) res.drift = await rollDrift();
   return res;
 }
 

@@ -90,6 +90,8 @@ export function weaponInfo(item, { body = 0, powered = false } = {}) {
     flame: tags.has("flame"), shallow: tags.has("shallow"), rupture: tv("rupture"),
     reloadProgress: item.system.reloadProgress ?? 0,
     powered, twoHanded: tags.has("twohanded"),
+    /** Grenades (any thrown weapon whose ammo is "Grenade") drift when they miss, whether or not they explode. */
+    grenade: thrown && (/grenade/i.test(ammoStr) || /grenade/i.test(item.name ?? "")),
     unwieldy: Math.max(0, tv("unwieldy") - (powered ? 4 : 0)), // Powered: Unwieldy -4
     unreliable: tv("unreliable"), reliable: tv("reliable"),
     critX: tv("crit") || 20, multishot: tv("multishot") || 1,

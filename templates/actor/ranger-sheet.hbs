@@ -203,7 +203,7 @@
       {{#if invTab.rows.length}}
       <div class="scroll">
         <table class="inv">
-          <thead><tr><th>Item</th>{{#if invTab.isWeapons}}<th>Rounds</th>{{/if}}{{#if invTab.showQty}}<th>Qty</th>{{/if}}<th>Load each</th><th>Cost each</th><th>Bought</th><th>Note</th><th></th></tr></thead>
+          <thead><tr><th>Item</th>{{#if invTab.isWeapons}}<th>Rounds</th>{{/if}}{{#if invTab.showQty}}<th>Qty</th>{{/if}}<th>Load each</th>{{#if invTab.isWeapons}}<th>Condition</th>{{/if}}<th>Cost each</th><th>Bought</th><th>Note</th><th></th></tr></thead>
           <tbody>
             {{#each invTab.rows}}
             <tr data-item-id="{{id}}" class="{{#if isSub}}sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}">
@@ -212,7 +212,6 @@
                 <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
                 {{#if jam}}<div class="status-line">⚠ {{jamLabel}} malfunction: jammed</div>{{/if}}
                 {{#if broken}}<div class="status-line">⚠ Broken (needs repair)</div>{{/if}}
-                {{#if condition}}<span class="chip cond" data-tooltip="Weapon Condition is added to malfunction rolls. It drops by 1 with each malfunction.">Condition {{condition}}</span>{{/if}}
                 {{#if canMaintain}}<label class="dual-check" data-tooltip="Downtime upgrade: negates one malfunction, then wears off"><input type="checkbox" data-item-field="system.wellMaintained" {{checked wellMaintained}}> Well maintained</label>{{/if}}
                 {{#if dual.can}}<label class="dual-check" data-tooltip="Hold this weapon in a hand to dual wield (two at a time)"><input type="checkbox" data-item-field="system.dualWield" {{checked dual.on}}> Dual wield</label>{{/if}}
                 {{#if attach.count}}<div class="attach-chips">{{#each attach.rows}}<span class="chip attach {{#if bad}}bad{{else}}{{#if manual}}manual{{/if}}{{/if}}" data-tooltip="{{name}}{{#if changes.length}}: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}{{#each problems}} | {{icon}} {{text}}{{/each}}">{{code}}</span>{{/each}}</div>{{/if}}
@@ -237,6 +236,7 @@
               {{/if}}
               {{#if ../invTab.showQty}}<td>{{#if isSub}}<span class="hint">{{qty}}</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.qty" value="{{qty}}" aria-label="Quantity">{{/if}}</td>{{/if}}
               <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod" type="number" step="any" data-item-field="system.load" value="{{load}}" aria-label="Load each">{{/if}}</td>
+              {{#if ../invTab.isWeapons}}<td>{{#if canMaintain}}<input class="mod" type="number" step="1" data-item-field="system.condition" value="{{condition}}" aria-label="Condition" data-tooltip="Weapon Condition. Added to malfunction rolls and lowered by each malfunction. -3 or lower is broken.">{{else}}<span class="hint">–</span>{{/if}}</td>{{/if}}
               <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod wide-num" type="number" step="any" data-item-field="system.cost" value="{{cost}}" aria-label="Cost each">{{/if}}</td>
               <td>{{#unless isSub}}<input type="checkbox" data-item-field="system.bought" {{checked bought}} aria-label="Counts against cash">{{/unless}}</td>
               <td><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></td>
@@ -245,7 +245,7 @@
                 {{#if jam}}
                 <button type="button" class="danger resolve-jam" data-action="resolveJam" data-tooltip="Takes a {{jamAction}} to clear">Resolve {{jamLabel}} Malfunction</button>
                 {{else}}{{#if broken}}
-                <button type="button" data-action="markRepaired" data-tooltip="Repairs are done outside of combat. Clears Broken and resets Condition to 0.">Mark repaired</button>
+                <button type="button" data-action="markRepaired" data-tooltip="Repairs are done outside of combat. Brings Condition to -2.">Repair</button>
                 {{else}}
                 {{#if dual.ready}}<button type="button" class="primary dual" data-action="dualAttack" data-tooltip="Full attack with both dual wielded weapons">Dual Wield Attack</button>{{/if}}
                 {{#if isWeapon}}<button type="button" class="primary attack" data-action="rollAttack" {{#if broken}}disabled{{else}}{{#if reloading}}disabled data-tooltip="Mid-reload"{{/if}}{{/if}}>Attack</button>{{/if}}
