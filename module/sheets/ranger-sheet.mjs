@@ -45,9 +45,11 @@ const money = n => `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { 
 /** The three inventory tabs: which item types they list and which library / custom item they offer. */
 const GEAR_TABS = {
   weapons: { title: "Weapons", types: ["weapon"], library: "weapons", custom: "weapon", customLabel: "Add custom weapon", showQty: false, isWeapons: true, colspan: 7 },
-  armor: { title: "Armor and shields", types: ["armor", "shield"], library: "armor", custom: "armor", customLabel: "Add custom armor", showQty: false, colspan: 5, isArmor: true },
+  armor: { title: "Armor", types: ["armor"], library: "armor", table: "armor", custom: "armor", customLabel: "Add custom armor", showQty: false, colspan: 5, isArmor: true },
+  shields: { title: "Shields", types: ["shield"], library: "armor", table: "shields", custom: "shield", customLabel: "Add custom shield", showQty: false, colspan: 5 },
   backpack: { title: "Backpack and misc. gear", types: ["gear", "mt"], library: "backpack", custom: "gear", customLabel: "Add custom item", showQty: true, colspan: 6 }
 };
+const SECTIONS = { weapons: ["weapons"], armor: ["armor", "shields"], backpack: ["backpack"] };
 const pct = (v, m) => (m > 0 ? Math.min(100, Math.max(0, Math.round((100 * v) / m))) : 0);
 const shortWeapon = label => label.replace(/^Weapons \((.*)\)$/, "$1");
 
@@ -125,16 +127,16 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       isSecondary: !manual && system.weapons.secondary === key
     })).map(r => ({ ...r, hasRole: r.isMain || r.isSecondary }));
     const catalog = await getCatalog();
-    const gearTab = GEAR_TABS[this._tab];
-    let invTab = null;
-    if (gearTab) {
+    // the Armor tab holds two sections (armor, then shields); the others hold one
+    const invSections = (SECTIONS[this._tab] ?? []).map(key => {
+      const gearTab = GEAR_TABS[key];
       const items = this.document.items.filter(i => gearTab.types.includes(i.type));
-      invTab = {
+      return {
         ...gearTab,
         rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] })),
         load: items.filter(i => !i.system.ignoreLoad).reduce((n, i) => n + (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0)
       };
-    }
+    });
     const vehicleRows = this._tab === "vehicles" ? this.document.items.filter(i => i.type === "vehicle").map(i => {
       const v = vehicleOf(i), s = i.system;
       return {
@@ -175,7 +177,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, value: system.attrs[key] })),
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key] })),
       skillRows, weaponRows, bars, manualWeapons: manual,
-      invTab, vehicleRows, showStats: this._showStats,
+      invSections, vehicleRows, showStats: this._showStats,
       ...(this._tab === "notes" ? this.#ledgerContext() : { ledger: [], spentGroups: [], opening: "" }),
       spendingOpen: !!this._spendingOpen,
       reloading: this.document.items
@@ -423,13 +425,17 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static #onOpenLibrary(event, target) {
     const kind = target.dataset.kind;
-    (this._libraries[kind] ??= new GearLibrary(this.document, kind)).render({ force: true });
+    const lib = (this._libraries[kind] ??= new GearLibrary(this.document, kind));
+    if (target.dataset.table) lib.tableKey = target.dataset.table; // the Shields section opens on the shields list
+    lib.render({ force: true });
   }
 
   /** The same catalog as the library, but items are bought: the price is asked and charged to the ledger. */
   static #onOpenShop(event, target) {
     const kind = target.dataset.kind;
-    (this._libraries[`shop:${kind}`] ??= new GearLibrary(this.document, kind, { shop: true })).render({ force: true });
+    const lib = (this._libraries[`shop:${kind}`] ??= new GearLibrary(this.document, kind, { shop: true }));
+    if (target.dataset.table) lib.tableKey = target.dataset.table;
+    lib.render({ force: true });
   }
 
   static async #onCash() { await adjustCash(this.document); }

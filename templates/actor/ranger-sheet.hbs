@@ -77,7 +77,7 @@
         <div class="fields two armor-fields">
           <label>Armor rating<input type="number" name="system.health.armorRating" value="{{../system.health.armorRating}}"></label>
           <label>Resist<input type="number" name="system.health.resist" value="{{../system.health.resist}}"></label>
-          <label data-tooltip="Hits under this that don't penetrate are ignored while you still have Armor HP">Deflect<input type="number" name="system.health.deflect" value="{{../system.health.deflect}}" min="0"></label>
+          {{#if ../system.health.deflect}}<label data-tooltip="Hits under this that don't penetrate are ignored while you still have Armor HP">Deflect<input type="number" name="system.health.deflect" value="{{../system.health.deflect}}" min="0"></label>{{/if}}
         </div>
         {{/if}}
         {{#if shieldFields}}
@@ -188,31 +188,31 @@
     </fieldset>
     {{/if}}
 
-    {{#if invTab}}
+    {{#each invSections as |sec|}}
     <fieldset>
-      <legend>{{invTab.title}}</legend>
-      {{#if invTab.isArmor}}
+      <legend>{{sec.title}}</legend>
+      {{#if sec.isArmor}}
       <div class="powered-row">
-        <label class="check powered-check" data-tooltip="Powered armor: Unwieldy -4, load limit +30, movement +2, advantage on Body checks, recoil -1, superheavy weapons without mounting, and dual wielding non-sidearms costs only -3 accuracy and +2 recoil."><input type="checkbox" name="system.powered" {{checked system.powered}}> <strong>Powered</strong></label>
+        <label class="check powered-check" data-tooltip="Powered armor: Unwieldy -4, load limit +30, movement +2, advantage on Body checks, recoil -1, superheavy weapons without mounting, and dual wielding non-sidearms costs only -3 accuracy and +2 recoil."><input type="checkbox" name="system.powered" {{checked @root.system.powered}}> <strong>Powered</strong></label>
         <span class="hint">Wearing powered armor. Applies the Powered tag to this character.</span>
-        <label class="check powered-check" data-tooltip="Suit armor: flame and explosives don't bypass your armor unless they penetrate it, and melee Pen gets no Body bonus against it. Used when you take damage."><input type="checkbox" name="system.suit" {{checked system.suit}}> <strong>Suit</strong></label>
+        <label class="check powered-check" data-tooltip="Suit armor: flame and explosives don't bypass your armor unless they penetrate it, and melee Pen gets no Body bonus against it. Used when you take damage."><input type="checkbox" name="system.suit" {{checked @root.system.suit}}> <strong>Suit</strong></label>
       </div>
       {{/if}}
       <div class="inv-head">
-        <div class="readout"><b>{{invTab.load}}</b><span>Load here</span></div>
+        <div class="readout"><b>{{sec.load}}</b><span>Load here</span></div>
         <div class="inv-buttons">
-          <button type="button" class="primary" data-action="openShop" data-kind="{{invTab.library}}" data-tooltip="Buy items: you set the price and it comes out of your cash">Shop</button>
-          <button type="button" data-action="openLibrary" data-kind="{{invTab.library}}" data-tooltip="Add items for free (loot, rewards, starting kit)">Add from library</button>
-          <button type="button" data-action="addCustom" data-type="{{invTab.custom}}">{{invTab.customLabel}}</button>
-          <button type="button" data-action="toggleStats">{{#if showStats}}Hide{{else}}Show{{/if}} item stats</button>
+          <button type="button" class="primary" data-action="openShop" data-kind="{{sec.library}}" data-table="{{sec.table}}" data-tooltip="Buy items: you set the price and it comes out of your cash">Shop</button>
+          <button type="button" data-action="openLibrary" data-kind="{{sec.library}}" data-table="{{sec.table}}" data-tooltip="Add items for free (loot, rewards, starting kit)">Add from library</button>
+          <button type="button" data-action="addCustom" data-type="{{sec.custom}}">{{sec.customLabel}}</button>
+          <button type="button" data-action="toggleStats">{{#if @root.showStats}}Hide{{else}}Show{{/if}} item stats</button>
         </div>
       </div>
-      {{#if invTab.rows.length}}
+      {{#if sec.rows.length}}
       <div class="scroll">
         <table class="inv">
-          <thead><tr><th>Item</th>{{#if invTab.isWeapons}}<th>Rounds</th>{{/if}}{{#if invTab.showQty}}<th>Qty</th>{{/if}}<th>Load each</th>{{#if invTab.isWeapons}}<th>Condition</th>{{/if}}<th>Cost each</th><th>Note</th><th></th></tr></thead>
+          <thead><tr><th>Item</th>{{#if sec.isWeapons}}<th>Rounds</th>{{/if}}{{#if sec.showQty}}<th>Qty</th>{{/if}}<th>Load each</th>{{#if sec.isWeapons}}<th>Condition</th>{{/if}}<th>Cost each</th><th>Note</th><th></th></tr></thead>
           <tbody>
-            {{#each invTab.rows}}
+            {{#each sec.rows}}
             <tr data-item-id="{{id}}" class="{{#if isSub}}sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}">
               <td>
                 <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
@@ -226,7 +226,7 @@
                 {{#if dual.can}}<label class="dual-check" data-tooltip="Hold this weapon in a hand to dual wield (two at a time)"><input type="checkbox" data-item-field="system.dualWield" {{checked dual.on}}> Dual wield</label>{{/if}}
                 {{#if attach.count}}<div class="attach-chips">{{#each attach.rows}}<span class="chip attach {{#if bad}}bad{{else}}{{#if manual}}manual{{/if}}{{/if}}" data-tooltip="{{name}}{{#if changes.length}}: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}{{#each problems}} | {{icon}} {{text}}{{/each}}">{{code}}</span>{{/each}}</div>{{/if}}
               </td>
-              {{#if ../invTab.isWeapons}}
+              {{#if sec.isWeapons}}
               <td class="nowrap">
                 {{#if hasRounds}}
                 <input class="mod" type="number" min="0" data-item-field="system.rounds" value="{{rounds}}" aria-label="Rounds loaded">
@@ -244,9 +244,9 @@
                 {{else}}{{#if isGrenade}}<span class="qty-wrap">Qty <input class="mod" type="number" min="0" step="1" data-item-field="system.qty" value="{{qty}}" aria-label="Grenades carried"></span>{{else}}<span class="hint">–</span>{{/if}}{{/if}}
               </td>
               {{/if}}
-              {{#if ../invTab.showQty}}<td>{{#if isSub}}<span class="hint">{{qty}}</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.qty" value="{{qty}}" aria-label="Quantity">{{/if}}</td>{{/if}}
+              {{#if sec.showQty}}<td>{{#if isSub}}<span class="hint">{{qty}}</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.qty" value="{{qty}}" aria-label="Quantity">{{/if}}</td>{{/if}}
               <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod" type="number" step="any" data-item-field="system.load" value="{{load}}" aria-label="Load each">{{/if}}</td>
-              {{#if ../invTab.isWeapons}}<td>{{#if canMaintain}}<input class="mod" type="number" step="1" data-item-field="system.condition" value="{{condition}}" aria-label="Condition" data-tooltip="Weapon Condition. Added to malfunction rolls and lowered by each malfunction. -3 or lower is broken.">{{else}}<span class="hint">–</span>{{/if}}</td>{{/if}}
+              {{#if sec.isWeapons}}<td>{{#if canMaintain}}<input class="mod" type="number" step="1" data-item-field="system.condition" value="{{condition}}" aria-label="Condition" data-tooltip="Weapon Condition. Added to malfunction rolls and lowered by each malfunction. -3 or lower is broken.">{{else}}<span class="hint">–</span>{{/if}}</td>{{/if}}
               <td>{{#if isSub}}<span class="hint">same weapon</span>{{else}}<input class="mod wide-num" type="number" step="any" data-item-field="system.cost" value="{{cost}}" aria-label="Cost each">{{/if}}</td>
               <td><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></td>
               <td class="actions-cell">
@@ -270,9 +270,9 @@
                 </div>
               </td>
             </tr>
-            {{#if ../showStats}}{{#if hasDetail}}
+            {{#if @root.showStats}}{{#if hasDetail}}
             <tr class="detail">
-              <td colspan="{{../invTab.colspan}}">
+              <td colspan="{{sec.colspan}}">
                 {{#if stats.length}}<dl class="stats">{{#each stats}}<div><dt>{{name}}</dt><dd>{{value}}</dd></div>{{/each}}</dl>{{/if}}
                 {{#if tags.length}}<div class="tagrow">{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}</div>{{/if}}
                 {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
@@ -285,7 +285,7 @@
       </div>
       {{else}}<p class="hint">Nothing here yet. Add items from the library or enter your own.</p>{{/if}}
     </fieldset>
-    {{/if}}
+    {{/each}}
 
     {{#if show.weapons}}
     <fieldset>
