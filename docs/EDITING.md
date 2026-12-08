@@ -191,3 +191,22 @@ The enemies in the Compendium sidebar ("Enemies") come from plain JSON files in 
 - The easiest way to author one: build it on the NPC sheet in Foundry, then copy the numbers into a JSON file (right-click the actor → Export Data gives its JSON).
 - Changing a file does not change enemies already dragged into a world; those are copies.
 - Test a build locally: `npm i @foundryvtt/foundryvtt-cli` then `node scripts/build-packs.mjs`.
+
+### NPC gear from the gear list
+
+- **On the sheet:** in **Edit stat block**, the *Equipment from the gear list* section adds weapons, armor, shields and ammo from the same library characters use (free, no cash). They are ordinary items on the NPC, so special ammo (**Reload** draws from the NPC's ammo stacks), attachments (**Mods**) and tags all work as they do for characters. Tick an item to put it in the loadout shown above; armor and shields in a loadout are worn when that loadout is picked, and their numbers replace the typed ones. A weapon you add joins the loadout in use and starts loaded.
+- **Skill mod:** each weapon has a *Skill mod*, what that NPC adds to the attack roll in place of a weapon skill. The weapon's own Accuracy (with attachments and ammo) is added to it. It lives on the item as `system.npcHit` (`module/data/item-models.mjs`).
+- **Typed attacks still work** alongside catalog weapons, for creatures like the Deer.
+- **In a compendium entry,** instead of copying items you can name catalog gear. Put this in the actor's source JSON (`packs/_source/enemies/*.json`) as `"flags": { "ranger": { "gearPlan": { ... } } }`:
+
+```json
+"gearPlan": {
+  "items": [
+    { "key": "gun", "id": "weapons:six-six-compact", "npcHit": 6 },
+    { "key": "vest", "id": "armor:steel-vest" }
+  ],
+  "loadouts": { "<a loadout id>": ["gun", "vest"] }
+}
+```
+
+  When that enemy is created in a world, the items are made from the catalog, loaded, and added to the named loadouts, then the plan is removed. Ids are the catalog ids in `data/catalog.json`. An id that isn't in the catalog is skipped with a console warning.

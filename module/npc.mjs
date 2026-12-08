@@ -66,3 +66,24 @@ export function eliteNotes(system) {
   const top = Object.entries({ Agility: a.agi, Body: a.body, Ego: a.ego, Wits: a.wits }).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k]) => k);
   return [`Elite: a second turn each round at initiative ${Math.trunc((system.initiative ?? 0) / 2)}.`, `Advantage on saves to ${top.join(" and ")}.`];
 }
+
+/** A loadout's gear: the ids of the actor's items (weapons, armor, shields) that belong to it. */
+export const gearIds = loadout => new Set(loadout?.gear ?? []);
+
+/**
+ * The same shape as `attackInfo`, for a catalog weapon an NPC carries. `w` is `weaponInfo(item)`, so fitted attachments
+ * and loaded ammo are already in the numbers. The NPC's own skill modifier replaces a character's weapon skill.
+ */
+export function itemAttackInfo(w, npcHit = 0) {
+  const melee = !!w.melee && !w.thrown;
+  const tracked = w.capMax != null && w.capMax > 0 && !melee;
+  return {
+    name: w.name, hit: n0(npcHit) + n0(w.acc), damage: String(w.damage ?? "").trim(), pen: pos(w.pen),
+    auto: Math.max(1, pos(w.auto) || 1), recoil: pos(w.recoil), range: pos(w.range), critX: w.critX || 20, multishot: w.multishot || 1, melee,
+    flags: {
+      melee, antiPersonnel: !!w.antiPersonnel, antiArmor: !!w.antiArmor, disrupting: !!w.disrupting,
+      rupture: w.rupture || 0, flame: !!w.flame, explosive: !!w.explosive, shallow: !!w.shallow
+    },
+    ammoMax: tracked ? w.capMax : 0, ammo: tracked ? pos(w.rounds) : 0
+  };
+}
