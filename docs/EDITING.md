@@ -1,0 +1,175 @@
+# Editing RANGER by hand
+
+Where to change rules, text and numbers without touching the sheet code. Paths are from the repo root.
+After any edit: bump `version` in `system.json`, merge to `main`, and the release workflow publishes it (Forge then offers the update).
+
+Two kinds of edit:
+
+- **Data edits** (`data/catalog.json`, `lang/en.json`): plain JSON. No code knowledge needed, but one missing comma breaks the whole file, so paste it into a JSON checker first. If `catalog.json` fails to load, the library and tag tooltips are empty and the console says "could not load the gear catalog".
+- **Rules edits** (`module/*.mjs`): small JavaScript constants and formulas. Each is named below.
+
+Existing characters keep their own copies of items. Editing the catalog changes what you add **from now on**; it does not change items already on a sheet.
+
+---
+
+## 1. Weapons, armor, gear, ammo, vehicles (`data/catalog.json`)
+
+The file has `version`, `source`, `updated`, `tables` and `tags`.
+
+`tables` is a list; each table has a `key` and an `items` list:
+
+| key | what it is | item type created |
+|---|---|---|
+| `weapons`, `unique` | guns, melee, thrown | weapon |
+| `ammo` | ammo stacks | ammo |
+| `attachments` | weapon attachments | (fitted to weapons) |
+| `armor` | armor | armor |
+| `shields` | shields | shield |
+| `gear`, `mts` | backpack gear, mission-tools | gear / mt |
+| `vehicles` | vehicles | vehicle |
+
+(The key-to-type mapping is `TABLE_TYPE` in `module/gear/profiles.mjs`.)
+
+One item looks like this:
+
+```json
+{
+  "id": "weapons:wrist-breaker",
+  "name": "Wrist Breaker",
+  "section": "",
+  "load": 2, "rarity": 2, "cost": 150,
+  "fields": {
+    "LD": 2, "Name": "Wrist Breaker", "Standard Ammo": "12 Gauge (Buckshot)",
+    "Tags": "Anti-Personnel, CQB, Concealable, Sidearm",
+    "Auto": 1, "Capacity": "1 s", "Accuracy": -2, "Recoil": 0, "Range": 6,
+    "Damage": "1d6 + 5", "Penetration": 0, "Condition": "-", "Type": "Pistol",
+    "Rarity": 2, "Cost": 150, "Description": "..."
+  }
+}
+```
+
+Tips:
+
+- **Stats the sheet reads come from `fields`** (Accuracy, Recoil, Range, Damage, Penetration, Auto, Capacity, Tags, Type, Standard Ammo, Condition). `load`, `cost` and `rarity` at the top level are the numbers used for Load and the shop price; keep them in step with `LD` / `Cost`.
+- **`id`** must be unique and stay the same once characters own the item (it is how "Fit to weapon", ammo matching and the shop find things). Format is `<table key>:<slug>`.
+- **Tags** are one comma-separated string in `fields.Tags` (armor and shields use `Effects & Tags` / `Tags`). A number after a tag is its value: `Crit 18`, `Auto 3`, `Unreliable 2`, `Shock 14`, `Deflect 3`, `Ablative 3`, `Mitigation 2`.
+- **Capacity** is `"<number> <letter>"` (e.g. `"1 s"`). The parser is `parseCapacity` in `module/gear/weapon.mjs`.
+- **Type** decides which weapon skill is used (Pistol, Shotgun, Longarm, Carbine, Heavy, Ordnance, Exotic, Melee). The map is `TYPE_SKILL` at the top of `module/gear/weapon.mjs`.
+- **Several fire modes in one weapon:** put one line per mode in each field (same number of lines). The sheet splits them into profiles (`splitProfiles` in `module/gear/profiles.mjs`).
+- **Ammo class matching** (which stack a gun draws from) is by the `Ammo Class` / `Standard Ammo` text. Aliases such as `.44` → `.44 Magnum` are in `CLASS_ALIAS` in `module/ammo.mjs`.
+- **Armor / shield numbers** that Equip fills in are read from the fields named `Armor Rating`, `Armor Health`, `Shield Health` and from tags (`Resist`, `Deflect`, `Ablative`, `Mitigation`). See `wornNumbers` in `module/equip.mjs`. Armor with no rating, Armor Health or Ablative (the Poncho) counts as an "accessory" worn on top of the main armor.
+- The catalog was exported from `RANGER Gear (Production).xlsx` (`source` field). **There is no importer in this repo**, so a catalog regenerated from the spreadsheet needs the export script that produced it; hand edits here will be overwritten if you re-export. Pick one source of truth.
+
+You can also change a single item on a character without touching the catalog: the **⋮ menu → Edit profile** on any row edits its stats and tags.
+
+## 2. Tags (rules text and which tags exist)
+
+Also in `data/catalog.json`, under `tags`:
+
+```json
+{ "name": "Shock X", "effect": "…text shown in the tooltip and on cards…", "section": "Weapons and ammo" }
+```
+
+- `name` ends in ` X` for tags with a number. `X` in `effect` is replaced by the actual number on the sheet tooltip (`withValue` in `module/gear/display.mjs`).
+- `section` is one of **Weapons and ammo**, **Armor**, **Shields**, **Vehicle**. It controls which tags the ⋮ → Edit profile editor offers for each kind of item, and blocks (e.g.) weapon tags on armor.
+- Matching ignores case, a trailing number, and anything in parentheses (`tagKey` in `module/gear/catalog.mjs`). `Min. Dist` is treated as `Min. Distance`.
+- **Changing the text of a tag only changes the tooltip.** What a tag *does* in a roll is code, and only some tags are automated:
+
+| Tag | Where it acts |
+|---|---|
+| Crit X, Multi-Shot, Auto, Unwieldy, Reliable, Unreliable, Finesse, Sidearm, CQB, Slow, Two-Handed, Superheavy, Powered, Partial/Long Reload, Rupture, Shallow, Flame, Anti-Personnel, Anti-Armor, Rending, Explosive, Power-Attack, Overcharge, Min. Dist | read in `weaponInfo` (`module/gear/weapon.mjs`), used by `module/attack.mjs` and `module/attack-roll.mjs` |
+| Anti-Personnel, Anti-Armor, Deflect, Resist, Ablative, Mitigation, Suit, Disrupting | damage maths in `module/damage.mjs` |
+| Shock, Sleep, Incendiary, Knockback | shown as a line on the attack card (wording in `HIT_EFFECTS`, `module/attack-roll.mjs`); you resolve them by hand |
+| Reinforced | vehicles (`reinforcedOf`, `module/vehicles.mjs`) |
+
+A brand-new tag name is fine: it shows its tooltip and does nothing else. Giving it behaviour needs a code change in the places above.
+
+## 3. Skill names, descriptions, attributes, max level (`module/config.mjs`)
+
+`RANGER` in `module/config.mjs` holds:
+
+- `maxLevel` (default 10; the level cap and the max-level bonuses key off it).
+- `attributes` (Agility, Body, Ego, Wits): display names.
+- `skills`: label, description, and flags. `pres: true` adds Presence to the roll; `rep: true` adds "+Rep" to its note.
+- `weaponSkills`: label and description.
+- `luckUses`: the list shown under Luck.
+- `bonusStats`: labels for the manual bonus fields.
+
+**Renaming the label or description is safe.** Do not change the *keys* (`knowledgeSurvival`, `longarm`, …): characters store their skill points under those keys, so a changed key orphans the saved points. Adding a skill means adding it here and it appears on the sheet; points are stored for it automatically (`defineSchema` in `module/data/actor-ranger.mjs` loops over this list).
+
+Some sheet wording (tab names, labels) lives in the templates under `templates/`, and `lang/en.json` holds the system's name and item type names.
+
+## 4. Level-up logic and budgets (`module/rules.mjs`)
+
+All the point rules are one-liners at the top of this file:
+
+| Rule | Function | Current |
+|---|---|---|
+| Main weapon skill | `mainWeaponSkill(level)` | level + 1 |
+| Secondary weapon skill | `secondaryWeaponSkill(level)` | floor((level + 1) / 2) |
+| Certification points gained at a level | `certPointsForLevel(level)` | 2 on odd levels, 1 on even |
+| Attribute points to spend | `attributeBudget(level)` | 7 + (level − 1) |
+| General skill points to spend | `skillBudget(level, wits)` | 4 + 2×floor(Wits/2) + 2×floor(level/2), +4 at max level |
+
+`levelUp(system)` produces the Level up button's changes and the messages it shows (cert points, "+1 attribute point", the max-level extras: +1 Luck, +1 Wound, +2 Initiative). `levelDown` reverses the cert points and Luck. The "Spent / budget" counters on the sheet only *display* these budgets; nothing stops a player going over.
+
+Change `maxLevel` in `config.mjs` and the max-level bonuses in `deriveStats` / `levelUp` together.
+
+## 5. Derived stats and formulas (`module/rules.mjs`, `deriveStats`)
+
+| Stat | Current formula |
+|---|---|
+| Max Wounds | 2 + floor(Body / 3) + bonus, +1 at max level |
+| Max HP | 10 + Body + bonus |
+| Evasion | 8 + bonus |
+| Initiative | round(Agility + Wits) + bonus, +2 at max level |
+| Speed | round(6 + Agility / 2) + bonus, +2 if Powered |
+| Advance | floor(Speed / 2) + bonus |
+| Max Load | 26 + 3 × Body + bonus, +30 if Powered |
+| Presence (PRES) | round(Ego / 2) |
+| Melee Penetration bonus | round(Body / 2) |
+
+`roundAway` rounds halves away from zero. The "bonus" values are the manual boxes on the sheet.
+
+Where those results are used:
+
+- **Presence** is added to Commerce, Charm, Empathy and Intimidate because they have `pres: true` in `config.mjs`.
+- **Melee Penetration** is added to a melee weapon's Pen in `computeModifiers` (`module/attack.mjs`: `const pen = …`), except for Finesse weapons. Suit armor removes the bonus against suit-armored targets (`module/damage.mjs`).
+- **Powered armor** effects: Speed/Load above, plus Unwieldy −4 (`weaponInfo`), one-handed −3 instead of −8 and superheavy mounting waived (`module/attack.mjs`).
+
+### Load (`prepareDerivedData` in `module/data/actor-ranger.mjs`)
+
+- Weapons: weapon count × `load`, plus attachment load.
+- Armor and shields: 1 × `load` each (worn or not).
+- Gear and everything else: quantity × `load`.
+- Ammo: load per round × rounds, summed over all stacks, then **rounded down**. Less than 20 loose rounds (0.05 each) weighs nothing.
+- Items flagged **Ignore Load** (⋮ menu) are skipped. Plus the manual "extra load" box.
+- Overloaded = Load > Max Load (only a warning).
+
+## 6. Combat numbers (`module/attack.mjs`, `module/attack-roll.mjs`, `module/damage.mjs`)
+
+**To hit** (`computeModifiers`): Skill + weapon Accuracy + Aim (+2 on a quick attack) + Cover (`COVER`: soft −3, hard −6) + Unwieldy, one-handed, off-hand −4, dual auto −4, superheavy unmounted −6, pitch black −10, extreme range −10, + manual modifier.
+Advantage/disadvantage cancel one-for-one; each extra net advantage adds +3 (`3 * (net - 1)`); net −2 is an automatic miss. Low light, outside range, and a target in melee are each a disadvantage; beyond double range is an automatic miss unless "extreme range" is ticked.
+A hit needs the natural d20 + modifiers ≥ the target's Evasion (default 10; 10 for thrown explosives). A natural roll at or above **Crit X** (default 20; stealth lowers it by 4, minimum 2) is a critical hit.
+
+**Malfunctions** (`malfunctionOutcome` in `module/attack.mjs`): roll 1d8 + weapon Condition + Reliable. 8+ nothing, 4–7 minor jam (Half Action to clear), 1–3 major jam (Full Action), 0 or less broken. Condition −1 per jam; **Broken at −3** and **repair resets to −2** (`BROKEN_AT`, `REPAIRED_TO` in `module/gear/condition.mjs`). The jam threshold (which natural rolls trigger the table) is the weapon's Unreliable value (1 if none), +1 once 3 or more shots are fired; it is set in `resolveAttack` in `module/attack.mjs`.
+
+**Damage order** (`resolveHit` in `module/damage.mjs`): Shield (minus Mitigation) → Armor (Deflect check, then Armor Rating vs Penetration, then Resist) → HP. Ablative plating is hit before Armor HP: 1 use per hit, 2 if the damage (after Anti-Armor doubling) is over 12. Anti-Personnel doubles HP damage; Anti-Armor doubles armor damage; Disrupting doubles shield damage. Two assumptions are noted in the README: Deflect is checked before Resist, and HP Resist is a flat reduction per hit.
+
+**Vehicles** (`module/vehicles.mjs`): the `TABLES` object maps each chunk (Light / Medium / Severe) and d4 result to a complication; `COMPLICATIONS` holds the label, effect text, whether it stays on the vehicle, and any speed change (−10 / −20). Armor HP is split into three chunks by `splitChunks`.
+
+**Money** (`module/ledger.mjs`): `RECENT_MS` (2 hours) is how recently an item must have been bought for a delete to offer a refund. `GROUPS` are the spending categories.
+
+**Dice**: attribute and skill checks are 3d6 + modifier (`module/dice.mjs`); weapon skill rolls are 1d20 (2d20 keep high/low for advantage/disadvantage, in `module/attack-roll.mjs`).
+
+## 7. Looks
+
+`styles/ranger.css` holds all colours (CSS variables near the top) and layout. Templates are in `templates/` (`actor/ranger-sheet.hbs` is the character sheet).
+
+## 8. Checking your change
+
+There is no build step. After editing:
+
+1. Validate JSON edits (any JSON validator).
+2. Bump `version` in `system.json` and merge to `main`; wait about a minute for the release, then update the system on Forge and reload the world.
+3. If the sheet goes blank or items stop loading, open the browser console (F12). The error names the file and line; reverting your last edit fixes it.

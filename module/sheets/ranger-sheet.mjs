@@ -162,7 +162,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       pct: pct(b.value, b.max),
       armorFields: b.cls === "armor", shieldFields: b.cls === "shield",
       // Wounds are counted one at a time, so they show as chunks rather than a smooth bar.
-      chunks: b.cls === "wounds" ? Array.from({ length: Math.max(0, Math.min(40, Math.trunc(b.max) || 0)) }, (_, i) => ({ on: i < b.value })) : null
+      chunks: (b.cls === "wounds" || b.cls === "ablative") ? Array.from({ length: Math.max(0, Math.min(40, Math.trunc(b.max) || 0)) }, (_, i) => ({ on: i < b.value })) : null
     }));
     const skillSpent = Object.keys(RANGER.skills).reduce((n, k) => n + system.skills[k], 0);
     const attrSpent = Object.keys(RANGER.attributes).reduce((n, k) => n + system.attrs[k], 0);
