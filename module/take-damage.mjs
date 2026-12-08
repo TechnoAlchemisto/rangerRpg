@@ -80,7 +80,7 @@ function damageCard({ actor, o, result, halved, damage, tags, before, after, max
   <div class="ranger-resolve-card take-damage">
     <header><strong>${esc(actor.name)} takes damage</strong><span>${hits} hit${hits === 1 ? "" : "s"} of ${damage}, Pen ${Math.max(0, Math.trunc(Number(o.pen)) || 0)}${tags.length ? `, ${tags.map(esc).join(", ")}` : ""}</span></header>
     <table><thead><tr><th>Hit</th><th>Dmg</th><th>Shield</th><th>Armor</th><th>HP</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)} · Armor ${pool(c.armor.value, c.armor.max)}${c.armor.ablative.max > 0 ? ` · Ablative ${pool(c.armor.ablative.value, c.armor.ablative.max)}` : ""} · HP ${pool(c.hp.value, maxHP)}</p>
+    <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)}${c.armor.ablative.max > 0 ? ` · Ablative ${pool(c.armor.ablative.value, c.armor.ablative.max)}` : ""} · Armor ${pool(c.armor.value, c.armor.max)} · HP ${pool(c.hp.value, maxHP)}</p>
     ${flags.map(f => `<p class="flag">${esc(f)}</p>`).join("")}
     <button type="button" data-ranger-undo>Undo</button>
   </div>`;

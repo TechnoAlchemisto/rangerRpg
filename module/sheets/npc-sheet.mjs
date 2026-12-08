@@ -1,5 +1,8 @@
 import { activeLoadout, blankAttack, blankLoadout, eliteNotes, loadoutUpdate } from "../npc.mjs";
 import { npcAttack } from "../npc-attack.mjs";
+import { RANGER } from "../config.mjs";
+import { getCatalog } from "../gear/catalog.mjs";
+import { withValue } from "../gear/display.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -42,19 +45,28 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const s = this.document.system, h = s.health;
     const active = activeLoadout(s);
     const bar = (cls, label, value, max, name, maxName) => ({ cls, label, value, max, pct: pct(value, max), name, maxName });
+    // in the order damage gets through: shield, ablative plating, armor, then HP
     const bars = [
-      bar("hp", "HP", h.hp.value, h.hp.max, "system.health.hp.value", "system.health.hp.max"),
-      ...(h.armorHp.max > 0 || h.armorHp.value > 0 ? [bar("armor", "Armor", h.armorHp.value, h.armorHp.max, "system.health.armorHp.value", "system.health.armorHp.max")] : []),
       ...(h.shieldHp.max > 0 || h.shieldHp.value > 0 ? [bar("shield", "Shield", h.shieldHp.value, h.shieldHp.max, "system.health.shieldHp.value", "system.health.shieldHp.max")] : []),
-      ...(h.ablative.max > 0 ? [bar("ablative", "Ablative", h.ablative.value, h.ablative.max, "system.health.ablative.value", "system.health.ablative.max")] : [])
+      ...(h.ablative.max > 0 ? [bar("ablative", "Ablative", h.ablative.value, h.ablative.max, "system.health.ablative.value", "system.health.ablative.max")] : []),
+      ...(h.armorHp.max > 0 || h.armorHp.value > 0 ? [bar("armor", "Armor", h.armorHp.value, h.armorHp.max, "system.health.armorHp.value", "system.health.armorHp.max")] : []),
+      bar("hp", "HP", h.hp.value, h.hp.max, "system.health.hp.value", "system.health.hp.max")
     ];
+    const catalog = await getCatalog();
+    const tip = (name, n) => withValue(name, catalog.tagEffect(name)).replace(/\bX\b/g, n);
     const defenses = [
-      h.armorRating ? `AR ${h.armorRating}` : "", h.resist ? `Resist ${h.resist}` : "", h.hpResist ? `HP Resist ${h.hpResist}` : "",
-      h.deflect ? `Deflect ${h.deflect}` : "", h.shieldHp.mitigation ? `Mitigation ${h.shieldHp.mitigation}` : "", s.suit ? "Suit" : ""
+      h.armorRating ? { text: `AR ${h.armorRating}`, tip: "Armor Rating" } : null,
+      h.resist ? { text: `Resist ${h.resist}`, tip: tip("Resist X", h.resist) } : null,
+      h.hpResist ? { text: `HP Resist ${h.hpResist}`, tip: `HP Resist ${h.hpResist}: deducts ${h.hpResist} damage from every attack that gets through to HP.` } : null,
+      h.deflect ? { text: `Deflect ${h.deflect}`, tip: tip("Deflect X", h.deflect) } : null,
+      h.shieldHp.mitigation ? { text: `Mitigation ${h.shieldHp.mitigation}`, tip: tip("Mitigation X", h.shieldHp.mitigation) } : null,
+      s.suit ? { text: "Suit", tip: catalog.tagEffect("Suit") } : null
     ].filter(Boolean);
+    const behaviorKey = String(s.behavior ?? "").trim().split(/[\s,]/)[0].toLowerCase();
+    const behaviorTip = RANGER.behaviors[behaviorKey] ?? "";
     return Object.assign(context, {
       actor: this.document, system: s, edit: this._edit && this.isEditable, editable: this.isEditable,
-      bars, defenses, elite: eliteNotes(s),
+      bars, defenses, behaviorTip, behaviors: Object.keys(RANGER.behaviors), elite: eliteNotes(s),
       loadouts: (s.loadouts ?? []).map((l, i) => ({ ...l, index: i, active: l.id === active?.id })),
       active: active ? { ...active, index: s.loadouts.findIndex(l => l.id === active.id) } : null,
       attacks: (active?.attacks ?? []).map((a, i) => ({

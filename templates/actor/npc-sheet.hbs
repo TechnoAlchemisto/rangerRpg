@@ -5,7 +5,7 @@
       <input class="name" type="text" name="name" value="{{actor.name}}" placeholder="Enemy name">
       <div class="metabar">
         {{#if system.elite}}<span class="chip">Elite</span>{{/if}}
-        {{#if system.behavior}}<span class="chip" data-tooltip="Behavior">{{system.behavior}}</span>{{/if}}
+        {{#if system.behavior}}<span class="chip" data-tooltip="{{#if behaviorTip}}{{behaviorTip}}{{else}}Behavior{{/if}}">{{system.behavior}}</span>{{/if}}
         {{#if system.variants}}<span class="chip" data-tooltip="Variants">{{system.variants}}</span>{{/if}}
         <button type="button" data-action="restore" data-tooltip="HP, armor, shield and ablative back to full, ammo reloaded">Restore</button>
         <button type="button" data-action="toggleEdit">{{#if edit}}Done{{else}}Edit stat block{{/if}}</button>
@@ -20,7 +20,7 @@
       <span><b>{{system.move}}</b> Move / <b>{{system.advance}}</b> Adv</span>
       <span class="abew">a{{system.attrs.agi}}/b{{system.attrs.body}}/e{{system.attrs.ego}}/w{{system.attrs.wits}}</span>
       {{#if system.luck}}<span><b>{{system.luck}}</b> Luck</span>{{/if}}
-      {{#each defenses}}<span class="chip">{{this}}</span>{{/each}}
+      {{#each defenses}}<span class="chip" data-tooltip="{{tip}}">{{text}}</span>{{/each}}
     </div>
     {{#each elite}}<p class="hint">{{this}}</p>{{/each}}
 
@@ -129,9 +129,9 @@
         <label>Body<input type="number" name="system.attrs.body" value="{{system.attrs.body}}"></label>
         <label>Ego<input type="number" name="system.attrs.ego" value="{{system.attrs.ego}}"></label>
         <label>Wits<input type="number" name="system.attrs.wits" value="{{system.attrs.wits}}"></label>
-        <label>HP Resist<input type="number" min="0" name="system.health.hpResist" value="{{system.health.hpResist}}"></label>
+        <label data-tooltip="Deducts this much damage from every attack that gets through to HP.">HP Resist<input type="number" min="0" name="system.health.hpResist" value="{{system.health.hpResist}}"></label>
         <label>Luck<input type="number" min="0" name="system.luck" value="{{system.luck}}"></label>
-        <label>Behavior<input type="text" name="system.behavior" value="{{system.behavior}}" placeholder="Human, Ambush, Pack…"></label>
+        <label>Behavior<input type="text" name="system.behavior" value="{{system.behavior}}" list="npc-behaviors" placeholder="Human, Ambush, Pack…"><datalist id="npc-behaviors">{{#each behaviors}}<option value="{{this}}">{{/each}}</datalist></label>
         <label>Variants<input type="text" name="system.variants" value="{{system.variants}}" placeholder="Lithe, Carapaced"></label>
         <label class="check"><input type="checkbox" name="system.elite" {{checked system.elite}}> Elite</label>
       </div>

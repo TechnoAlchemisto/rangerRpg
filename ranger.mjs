@@ -7,6 +7,7 @@ import { RangerSheet } from "./module/sheets/ranger-sheet.mjs";
 import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
+import { applyNpcHit, wasApplied } from "./module/npc-attack.mjs";
 import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
 import { rollComplicationFromMessage } from "./module/vehicle-actions.mjs";
 import { COMPLICATIONS } from "./module/vehicles.mjs";
@@ -47,6 +48,11 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
   root.querySelectorAll("[data-ranger-undo]").forEach(b => {
     if (message.getFlag("ranger", "damage")?.undone) { b.disabled = true; b.textContent = "Undone"; return; }
     b.addEventListener("click", ev => { ev.preventDefault(); undoDamage(message, b); });
+  });
+  // the Apply Damage button on an NPC attack card: the GM, or whoever owns the target's sheet
+  root.querySelectorAll("[data-ranger-apply]").forEach(b => {
+    if (wasApplied(message)) { b.disabled = true; b.textContent = "Applied"; return; }
+    b.addEventListener("click", ev => { ev.preventDefault(); applyNpcHit(message, b); });
   });
   // the Roll malfunction button on an attack card: the character's owner or the GM
   root.querySelectorAll("[data-ranger-malfunction]").forEach(b => {
