@@ -1,0 +1,152 @@
+<div class="ranger-sheet npc-sheet {{#if edit}}editing{{else}}compact{{/if}}">
+  <header class="sheet-header npc-header">
+    <img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" alt="{{actor.name}}">
+    <div class="ident">
+      <input class="name" type="text" name="name" value="{{actor.name}}" placeholder="Enemy name">
+      <div class="metabar">
+        {{#if system.elite}}<span class="chip">Elite</span>{{/if}}
+        {{#if system.behavior}}<span class="chip" data-tooltip="Behavior">{{system.behavior}}</span>{{/if}}
+        {{#if system.variants}}<span class="chip" data-tooltip="Variants">{{system.variants}}</span>{{/if}}
+        <button type="button" data-action="restore" data-tooltip="HP, armor, shield and ablative back to full, ammo reloaded">Restore</button>
+        <button type="button" data-action="toggleEdit">{{#if edit}}Done{{else}}Edit stat block{{/if}}</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="sheet-body">
+    <div class="npc-stats">
+      <span data-tooltip="Hits need this to land"><b>{{system.evasion}}</b> Evasion</span>
+      <span><b>{{system.initiative}}</b> Init</span>
+      <span><b>{{system.move}}</b> Move / <b>{{system.advance}}</b> Adv</span>
+      <span class="abew">a{{system.attrs.agi}}/b{{system.attrs.body}}/e{{system.attrs.ego}}/w{{system.attrs.wits}}</span>
+      {{#if system.luck}}<span><b>{{system.luck}}</b> Luck</span>{{/if}}
+      {{#each defenses}}<span class="chip">{{this}}</span>{{/each}}
+    </div>
+    {{#each elite}}<p class="hint">{{this}}</p>{{/each}}
+
+    <div class="bars">
+      {{#each bars}}
+      <div class="bar {{cls}}">
+        <span class="label">{{label}}</span>
+        <div class="bar-track"><div class="bar-fill" style="width: {{pct}}%"></div></div>
+        <span class="nums"><input class="mod" type="number" name="{{name}}" value="{{value}}" aria-label="{{label}} now"> / {{#if ../edit}}<input class="mod" type="number" name="{{maxName}}" value="{{max}}" min="0" aria-label="{{label}} max">{{else}}<b>{{max}}</b>{{/if}}</span>
+      </div>
+      {{/each}}
+    </div>
+
+    <fieldset class="loadouts">
+      <legend>Gear</legend>
+      <div class="loadout-bar">
+        {{#if hasLoadouts}}
+        <label>Loadout
+          <select data-loadout-select>
+            {{#each loadouts}}<option value="{{id}}" {{#if active}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+        </label>
+        {{/if}}
+        {{#if edit}}
+        <button type="button" data-action="addLoadout" data-tooltip="Copy the current loadout as a new one">+ New loadout</button>
+        <button type="button" data-action="deleteLoadout" data-tooltip="Delete the current loadout">Delete loadout</button>
+        {{/if}}
+      </div>
+      {{#if edit}}{{#if active}}
+      <div class="fields loadout-edit">
+        <label>Name<input type="text" data-npc="loadouts.{{active.index}}.name" value="{{active.name}}"></label>
+        <label>Armor HP<input type="number" min="0" data-npc="loadouts.{{active.index}}.armorMax" value="{{active.armorMax}}"></label>
+        <label>Armor Rating<input type="number" data-npc="loadouts.{{active.index}}.rating" value="{{active.rating}}"></label>
+        <label>Resist<input type="number" data-npc="loadouts.{{active.index}}.resist" value="{{active.resist}}"></label>
+        <label>Deflect<input type="number" min="0" data-npc="loadouts.{{active.index}}.deflect" value="{{active.deflect}}"></label>
+        <label>Ablative<input type="number" min="0" data-npc="loadouts.{{active.index}}.ablative" value="{{active.ablative}}"></label>
+        <label>Shield HP<input type="number" min="0" data-npc="loadouts.{{active.index}}.shieldMax" value="{{active.shieldMax}}"></label>
+        <label>Mitigation<input type="number" min="0" data-npc="loadouts.{{active.index}}.mitigation" value="{{active.mitigation}}"></label>
+        <label class="check"><input type="checkbox" data-npc="loadouts.{{active.index}}.suit" {{checked active.suit}}> Suit armor</label>
+        <label class="wide">Other gear and cash<input type="text" data-npc="loadouts.{{active.index}}.note" value="{{active.note}}" placeholder="Wetworx Hybrid Plus+, $1000"></label>
+      </div>
+      {{/if}}{{else}}{{#if active.note}}<p class="hint">{{active.note}}</p>{{/if}}{{/if}}
+
+      {{#each attacks}}
+      <div class="npc-attack" data-attack-id="{{id}}">
+        {{#if ../edit}}
+        <div class="fields attack-edit">
+          <label class="wide">Name<input type="text" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.name" value="{{name}}"></label>
+          <label>Hit<input type="number" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.hit" value="{{hit}}"></label>
+          <label>Damage<input type="text" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.damage" value="{{damage}}" placeholder="1d8 + 2"></label>
+          <label>Pen<input type="number" min="0" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.pen" value="{{pen}}"></label>
+          <label>Auto<input type="number" min="1" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.auto" value="{{auto}}"></label>
+          <label>Range<input type="number" min="0" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.range" value="{{range}}"></label>
+          <label>Recoil<input type="number" min="0" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.recoil" value="{{recoil}}"></label>
+          <label>Ammo<input type="number" min="0" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.ammo" value="{{ammo}}"></label>
+          <label>Max ammo<input type="number" min="0" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.ammoMax" value="{{ammoMax}}" data-tooltip="0 = no limit. A grenade is Max 1."></label>
+          <label class="check"><input type="checkbox" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.melee" {{checked melee}}> Melee</label>
+          <label class="wide">Tags<input type="text" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.tags" value="{{tags}}" placeholder="Sidearm, Crit 17, Rupture 4, Rending"></label>
+          <label class="wide">Note<input type="text" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.note" value="{{note}}"></label>
+          <button type="button" class="danger" data-action="deleteAttack">Remove attack</button>
+        </div>
+        {{else}}
+        <div class="attack-row">
+          <button type="button" class="primary" data-action="npcAttack" data-tooltip="Pick targets and roll the attack. Hits are applied to the targets.">Attack</button>
+          <div class="attack-main">
+            <strong>{{name}}</strong>{{#if melee}} <span class="chip">Melee</span>{{/if}}
+            <div class="hint">{{summary}}{{#if tags}} · {{tags}}{{/if}}</div>
+            {{#if note}}<div class="hint">{{note}}</div>{{/if}}
+          </div>
+          {{#if limited}}<span class="ammo"><input class="mod" type="number" min="0" data-npc="loadouts.{{../active.index}}.attacks.{{index}}.ammo" value="{{ammo}}" aria-label="Ammo left"> / {{ammoMax}}</span>{{/if}}
+        </div>
+        {{/if}}
+      </div>
+      {{/each}}
+      {{#if edit}}<button type="button" data-action="addAttack">+ Add attack</button>{{/if}}
+      {{#unless attacks.length}}{{#unless edit}}<p class="hint">No attacks yet. Press Edit stat block to add some.</p>{{/unless}}{{/unless}}
+    </fieldset>
+
+    <fieldset class="specials">
+      <legend>Special abilities</legend>
+      {{#each special}}
+      <div class="special">
+        {{#if ../edit}}
+        <div class="fields">
+          <label class="wide">Name<input type="text" data-npc="special.{{@index}}.name" value="{{name}}"></label>
+          <label class="wide">Rules<textarea data-npc="special.{{@index}}.text" rows="3">{{text}}</textarea></label>
+          <button type="button" class="danger" data-action="deleteSpecial" data-index="{{@index}}">Remove</button>
+        </div>
+        {{else}}
+        <details><summary><strong>{{name}}</strong></summary><p>{{text}}</p></details>
+        {{/if}}
+      </div>
+      {{/each}}
+      {{#if edit}}<button type="button" data-action="addSpecial">+ Add ability</button>{{else}}{{#unless special.length}}<p class="hint">None.</p>{{/unless}}{{/if}}
+    </fieldset>
+
+    {{#if edit}}
+    <fieldset>
+      <legend>Stat block</legend>
+      <div class="fields">
+        <label>Evasion<input type="number" name="system.evasion" value="{{system.evasion}}"></label>
+        <label>Initiative<input type="number" name="system.initiative" value="{{system.initiative}}"></label>
+        <label>Move<input type="number" min="0" name="system.move" value="{{system.move}}"></label>
+        <label>Advance<input type="number" min="0" name="system.advance" value="{{system.advance}}"></label>
+        <label>Agility<input type="number" name="system.attrs.agi" value="{{system.attrs.agi}}"></label>
+        <label>Body<input type="number" name="system.attrs.body" value="{{system.attrs.body}}"></label>
+        <label>Ego<input type="number" name="system.attrs.ego" value="{{system.attrs.ego}}"></label>
+        <label>Wits<input type="number" name="system.attrs.wits" value="{{system.attrs.wits}}"></label>
+        <label>HP Resist<input type="number" min="0" name="system.health.hpResist" value="{{system.health.hpResist}}"></label>
+        <label>Luck<input type="number" min="0" name="system.luck" value="{{system.luck}}"></label>
+        <label>Behavior<input type="text" name="system.behavior" value="{{system.behavior}}" placeholder="Human, Ambush, Pack…"></label>
+        <label>Variants<input type="text" name="system.variants" value="{{system.variants}}" placeholder="Lithe, Carapaced"></label>
+        <label class="check"><input type="checkbox" name="system.elite" {{checked system.elite}}> Elite</label>
+      </div>
+    </fieldset>
+    {{/if}}
+
+    <fieldset>
+      <legend>Notes and loot</legend>
+      {{#if edit}}
+      <label>Loot<input type="text" name="system.loot" value="{{system.loot}}" placeholder="Heart Antler Cluster ($3,000, LD 4)"></label>
+      <label>Notes<textarea name="system.notes" rows="4">{{system.notes}}</textarea></label>
+      {{else}}
+      {{#if system.loot}}<p><strong>Loot:</strong> {{system.loot}}</p>{{/if}}
+      {{#if system.notes}}<p class="hint">{{system.notes}}</p>{{/if}}
+      {{/if}}
+    </fieldset>
+  </section>
+</div>

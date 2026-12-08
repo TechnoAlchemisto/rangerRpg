@@ -8,5 +8,7 @@
   "TYPES.Item.mt": "MT",
   "TYPES.Item.certification": "Certification",
   "RANGER.SheetRanger": "RANGER Character Sheet",
-  "RANGER.SheetItem": "RANGER Item Sheet"
+  "RANGER.SheetItem": "RANGER Item Sheet",
+  "TYPES.Actor.npc": "Enemy / NPC",
+  "RANGER.SheetNpc": "RANGER NPC Sheet"
 }

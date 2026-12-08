@@ -11,7 +11,7 @@ export function targetFromActor(actor) {
     name: actor.name,
     shield: { value: h.shieldHp.value, max: h.shieldHp.max, mitigation: h.shieldHp.mitigation ?? 0 },
     armor: { value: h.armorHp.value, max: h.armorHp.max, rating: h.armorRating, resist: h.resist, deflect: h.deflect ?? 0, suit: !!actor.system.suit, ablative: { value: h.ablative?.value ?? 0, max: h.ablative?.max ?? 0 } },
-    hp: { value: h.hp.value, max: d.maxHP ?? h.hp.max ?? h.hp.value, resist: 0 }
+    hp: { value: h.hp.value, max: d.maxHP ?? h.hp.max ?? h.hp.value, resist: h.hpResist ?? 0 }
   };
 }
 
@@ -89,7 +89,7 @@ function damageCard({ actor, o, result, halved, damage, tags, before, after, max
 /** Put the sheet back the way it was before a damage card, if nothing has changed it since. */
 export async function undoDamage(message, button) {
   const d = message.getFlag("ranger", "damage");
-  const actor = d && game.actors.get(d.actor);
+  const actor = d && (d.uuid ? fromUuidSync(d.uuid) : game.actors.get(d.actor)); // a token's own copy of an NPC has a uuid
   if (!actor) return ui.notifications.warn("That character can't be found any more.");
   if (!game.user.isGM && !actor.isOwner) return;
   if (d.undone) return;

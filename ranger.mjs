@@ -1,5 +1,7 @@
 import { RANGER } from "./module/config.mjs";
 import { RangerActorData } from "./module/data/actor-ranger.mjs";
+import { RangerNpcData } from "./module/data/actor-npc.mjs";
+import { NpcSheet } from "./module/sheets/npc-sheet.mjs";
 import { GearItemData, CertificationData, VehicleItemData } from "./module/data/item-models.mjs";
 import { RangerSheet } from "./module/sheets/ranger-sheet.mjs";
 import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
@@ -14,7 +16,7 @@ Hooks.once("init", () => {
   console.log("RANGER | Initializing system");
   CONFIG.RANGER = RANGER;
 
-  CONFIG.Actor.dataModels = { ranger: RangerActorData };
+  CONFIG.Actor.dataModels = { ranger: RangerActorData, npc: RangerNpcData };
   CONFIG.Item.dataModels = {
     weapon: GearItemData, ammo: GearItemData, armor: GearItemData, shield: GearItemData,
     gear: GearItemData, mt: GearItemData, vehicle: VehicleItemData, certification: CertificationData
@@ -33,6 +35,7 @@ Hooks.once("init", () => {
 
   const { Actors, Items } = foundry.documents.collections;
   Actors.registerSheet("ranger", RangerSheet, { types: ["ranger"], makeDefault: true, label: "RANGER.SheetRanger" });
+  Actors.registerSheet("ranger", NpcSheet, { types: ["npc"], makeDefault: true, label: "RANGER.SheetNpc" });
   Items.registerSheet("ranger", RangerItemSheet, { makeDefault: true, label: "RANGER.SheetItem" });
 });
 

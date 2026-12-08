@@ -428,3 +428,27 @@
 .ranger-roll .buy-form label { display: grid; gap: 2px; }
 .ranger-roll .sell-att { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
 .ranger-roll .fit-loose label.off { opacity: .55; }
+
+/* NPC sheet */
+.ranger-sheet.npc-sheet .sheet-header { display: flex; gap: 10px; align-items: center; }
+.ranger-sheet.npc-sheet .portrait { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
+.ranger-sheet.npc-sheet .ident { flex: 1; }
+.ranger-sheet.npc-sheet .npc-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 6px 0; }
+.ranger-sheet.npc-sheet .bars { display: grid; gap: 4px; margin: 6px 0 10px; }
+.ranger-sheet.npc-sheet .bars .bar { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; align-items: center; }
+.ranger-sheet.npc-sheet .bars .bar-track { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.ranger-sheet.npc-sheet .bars .bar-fill { height: 100%; background: var(--ink, #333); }
+.ranger-sheet.npc-sheet .bars .bar.hp .bar-fill { background: #b3472f; }
+.ranger-sheet.npc-sheet .bars .bar.armor .bar-fill { background: #7a7a7a; }
+.ranger-sheet.npc-sheet .bars .bar.shield .bar-fill { background: #3d6fa8; }
+.ranger-sheet.npc-sheet .bars .bar.ablative .bar-fill { background: #b88a2e; }
+.ranger-sheet.npc-sheet .loadout-bar { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-bottom: 6px; }
+.ranger-sheet.npc-sheet .npc-attack { border-top: 1px solid var(--line); padding: 6px 0; }
+.ranger-sheet.npc-sheet .attack-row { display: flex; gap: 10px; align-items: center; }
+.ranger-sheet.npc-sheet .attack-row .attack-main { flex: 1; }
+.ranger-sheet.npc-sheet .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px 8px; }
+.ranger-sheet.npc-sheet .fields .wide { grid-column: 1 / -1; }
+.ranger-sheet.npc-sheet .fields label { display: grid; gap: 2px; font-size: 12px; }
+.ranger-sheet.npc-sheet .special details { padding: 2px 0; }
+.ranger-roll .npc-attack .trow { display: flex; gap: 6px; margin-bottom: 4px; }
+.ranger-roll .npc-attack .trow select { flex: 1; }
