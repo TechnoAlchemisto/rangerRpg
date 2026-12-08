@@ -210,3 +210,5 @@ The enemies in the Compendium sidebar ("Enemies") come from plain JSON files in 
 ```
 
   When that enemy is created in a world, the items are made from the catalog, loaded, and added to the named loadouts, then the plan is removed. Ids are the catalog ids in `data/catalog.json`. An id that isn't in the catalog is skipped with a console warning.
+
+**Ammo for NPCs:** *Always has ammo to reload* (`system.infiniteAmmo`, on by default) makes Reload just fill the weapon again: no ammo stacks, no prompt. Untick it on an NPC to give it ammo items and use special ammo; Reload then works as it does for characters.

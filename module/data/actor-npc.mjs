@@ -22,6 +22,8 @@ export class RangerNpcData extends foundry.abstract.TypeDataModel {
       elite: new BooleanField({ initial: false }),
       variants: new StringField({ initial: "" }),
       suit: new BooleanField({ initial: false }),
+      /** Reloading just refills the weapon: no ammo stacks to track. On by default; turn it off to use the NPC's ammo items. */
+      infiniteAmmo: new BooleanField({ initial: true }),
       health: new SchemaField({
         hp: new SchemaField({ value: int(10), max: int(10, { min: 0 }) }),
         hpResist: int(0, { min: 0 }),

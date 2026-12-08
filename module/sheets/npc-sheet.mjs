@@ -43,6 +43,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       toggleGear: NpcSheet.#onToggleGear,
       removeGear: NpcSheet.#onRemoveGear,
       reloadGear: NpcSheet.#onReloadGear,
+      reloadAttack: NpcSheet.#onReloadAttack,
       unloadGear: NpcSheet.#onUnloadGear,
       openAttachments: NpcSheet.#onAttachments
     }
@@ -88,14 +89,15 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         summary: [`+${a.hit}`, a.damage, `Pen ${a.pen}`, a.auto > 1 ? `Auto ${a.auto}` : "", a.range ? `Range ${a.range}` : "", a.recoil ? `Recoil ${a.recoil}` : ""].filter(Boolean).join(" · ")
       })),
       special: s.special ?? [], hasLoadouts: (s.loadouts ?? []).length > 0,
-      gear: this.#gearRows(active, catalog), gearAttacks: this.#gearAttacks(active, catalog)
+      gear: this.#gearRows(active, catalog), gearAttacks: this.#gearAttacks(active, catalog), infiniteAmmo: !!s.infiniteAmmo
     });
   }
 
   /** Every weapon, armor, shield and ammo stack the NPC carries, and whether the loadout in use includes it. */
   #gearRows(active, catalog) {
     const ids = gearIds(active);
-    return this.document.items.filter(i => ["weapon", "armor", "shield", "ammo"].includes(i.type)).map(i => ({
+    const infinite = !!this.document.system.infiniteAmmo; // ammo stacks aren't tracked, so they aren't listed
+    return this.document.items.filter(i => ["weapon", "armor", "shield", ...(infinite ? [] : ["ammo"])].includes(i.type)).map(i => ({
       id: i.id, name: i.name, type: i.type, isWeapon: i.type === "weapon", ammo: i.type === "ammo", wearable: ["armor", "shield"].includes(i.type),
       inLoadout: ids.has(i.id), npcHit: i.system.npcHit ?? 0, current: i.system.current ?? 0, hasMods: i.type === "weapon",
       mods: i.type === "weapon" ? (i.system.attachments ?? []).length : 0
@@ -257,7 +259,22 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static async #onReloadGear(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
-    if (item) await reloadWeapon(this.document, item);
+    if (!item) return;
+    // with unlimited ammo a reload just fills the weapon again
+    if (this.document.system.infiniteAmmo) {
+      const cap = weaponInfo(item).capMax;
+      if (cap > 0) await item.update({ "system.rounds": cap, "system.reloadProgress": 0 });
+      return;
+    }
+    await reloadWeapon(this.document, item);
+  }
+
+  /** Reload a typed attack: back to its full ammo. */
+  static async #onReloadAttack(event, target) {
+    const list = foundry.utils.deepClone(this.document.system.loadouts ?? []);
+    const id = target.closest("[data-attack-id]").dataset.attackId;
+    for (const l of list) for (const a of l.attacks) if (a.id === id && Number(a.ammoMax) > 0) a.ammo = a.ammoMax;
+    await this.document.update({ "system.loadouts": list });
   }
 
   static async #onUnloadGear(event, target) {
