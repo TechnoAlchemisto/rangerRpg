@@ -42,9 +42,15 @@ jobs:
              --arg d "https://github.com/$REPO/releases/download/$TAG/system.zip" \
              '.version=$v | .url=$u | .manifest=$m | .download=$d' system.json > tmp.json
           mv tmp.json system.json
+      - name: Build compendium packs from packs/_source
+        if: steps.tag.outputs.skip != 'true'
+        run: |
+          npm install --no-save --no-package-lock @foundryvtt/foundryvtt-cli
+          node scripts/build-packs.mjs
+          test -f packs/enemies/CURRENT
       - name: Build zip (system.json at the zip root)
         if: steps.tag.outputs.skip != 'true'
-        run: zip -r system.zip system.json ranger.mjs module templates styles lang data README.md
+        run: zip -r system.zip system.json ranger.mjs module templates styles lang data packs/enemies README.md docs
       - name: Publish release and attach files
         if: steps.tag.outputs.skip != 'true'
         run: |

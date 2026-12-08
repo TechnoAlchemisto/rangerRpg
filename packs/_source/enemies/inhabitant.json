@@ -1,0 +1,101 @@
+{
+  "_id": "rngInhabitant001",
+  "_key": "!actors!rngInhabitant001",
+  "name": "Inhabitant",
+  "type": "npc",
+  "img": "icons/svg/mystery-man.svg",
+  "system": {
+    "evasion": 10,
+    "initiative": 5,
+    "move": 6,
+    "advance": 3,
+    "attrs": {
+      "agi": 0,
+      "body": 0,
+      "ego": 0,
+      "wits": 0
+    },
+    "behavior": "Human",
+    "luck": 0,
+    "elite": false,
+    "variants": "",
+    "suit": false,
+    "health": {
+      "hp": {
+        "value": 10,
+        "max": 10
+      },
+      "hpResist": 0,
+      "armorHp": {
+        "value": 0,
+        "max": 0
+      },
+      "armorRating": 0,
+      "resist": 0,
+      "deflect": 0,
+      "shieldHp": {
+        "value": 0,
+        "max": 0,
+        "mitigation": 0
+      },
+      "ablative": {
+        "value": 0,
+        "max": 0
+      }
+    },
+    "special": [
+      {
+        "id": "inS1",
+        "name": "Revival",
+        "text": "When an inhabitant dies, the GM will secretly roll a 1d4. On a roll of 2+, the inhabitant will become revived at a later date, and hold a grudge against you."
+      },
+      {
+        "id": "inS2",
+        "name": "Identifying",
+        "text": "Characters with the Knowledge (Unnatural) skill can make a check from DC 12 (easy) to DC 20 (hard) to determine if a character is an Inhabitant."
+      }
+    ],
+    "loadouts": [
+      {
+        "id": "inhabStd0000001",
+        "name": "Default",
+        "attacks": [],
+        "armorMax": 0,
+        "rating": 0,
+        "resist": 0,
+        "deflect": 0,
+        "ablative": 0,
+        "shieldMax": 0,
+        "mitigation": 0,
+        "suit": false,
+        "note": ""
+      }
+    ],
+    "activeLoadout": "inhabStd0000001",
+    "loot": "",
+    "notes": "Inhabitants use the typical rules for humanoids, but with larger HP pools and typically higher Attributes. The book gives no numbers: set HP, armor and attributes for the one you need, and add its weapons in Edit stat block."
+  },
+  "items": [],
+  "effects": [],
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "systemId": "ranger"
+  },
+  "prototypeToken": {
+    "name": "Inhabitant",
+    "actorLink": false,
+    "disposition": -1,
+    "displayName": 0,
+    "bar1": {
+      "attribute": "health.hp"
+    },
+    "bar2": {
+      "attribute": "health.shieldHp"
+    }
+  }
+}

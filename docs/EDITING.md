@@ -180,3 +180,12 @@ There is no build step. After editing:
 - **Loadouts:** `system.loadouts` is a list of named sets: `{ id, name, attacks[], armorMax, rating, resist, deflect, ablative, shieldMax, mitigation, suit, note }`. `activeLoadout` is the id in use. Picking another loadout on the sheet puts that set's armor, shield and ablative on the NPC at full (`loadoutUpdate` in `module/npc.mjs`). Editing a number on the active loadout also changes the live number.
 - **Attack row:** `{ id, name, hit, damage ("1d8 + 2"), pen, auto, range, recoil, tags, melee, ammo, ammoMax, note }`. `ammoMax` 0 means no limit; a one-use grenade is `ammo 1, ammoMax 1`. Tags are read by `attackInfo` in `module/npc.mjs`: Crit X, Multi-Shot X, Auto X, Rupture X, Anti-Personnel, Anti-Armor, Disrupting, Flame, Explosive, Shallow, Melee.
 - **Deal damage:** `module/npc-attack.mjs`. The prompt lists the GM's targeted tokens (swap, remove or add); each target is a separate attack that rolls d20 + Hit against that target's Evasion (Ranger: derived Evasion; NPC: its Evasion field), rolls damage, and applies it with the same engine as Take damage. The card has an Undo. Elite and variant effects are shown as reminders, not automated.
+
+### Enemy compendium
+
+The enemies in the Compendium sidebar ("Enemies") come from plain JSON files in `packs/_source/enemies/`, one per enemy. **Edit those files, not the compendium.** The release workflow compiles them into the real pack (`scripts/build-packs.mjs`), so a new release replaces the pack's contents.
+
+- To add an enemy: copy a file, give it a new 16-character `_id` (letters and digits only) and set `_key` to `"!actors!"` followed by the same id. The build stops with a clear message if either is wrong.
+- The easiest way to author one: build it on the NPC sheet in Foundry, then copy the numbers into a JSON file (right-click the actor → Export Data gives its JSON).
+- Changing a file does not change enemies already dragged into a world; those are copies.
+- Test a build locally: `npm i @foundryvtt/foundryvtt-cli` then `node scripts/build-packs.mjs`.

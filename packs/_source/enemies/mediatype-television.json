@@ -1,0 +1,117 @@
+{
+  "_id": "rngMediaTV000001",
+  "_key": "!actors!rngMediaTV000001",
+  "name": "Mediatype (Television)",
+  "type": "npc",
+  "img": "icons/svg/mystery-man.svg",
+  "system": {
+    "evasion": 10,
+    "initiative": 5,
+    "move": 6,
+    "advance": 3,
+    "attrs": {
+      "agi": 3,
+      "body": 2,
+      "ego": 4,
+      "wits": 3
+    },
+    "behavior": "",
+    "luck": 0,
+    "elite": false,
+    "variants": "",
+    "suit": false,
+    "health": {
+      "hp": {
+        "value": 15,
+        "max": 15
+      },
+      "hpResist": 0,
+      "armorHp": {
+        "value": 8,
+        "max": 8
+      },
+      "armorRating": 6,
+      "resist": 0,
+      "deflect": 0,
+      "shieldHp": {
+        "value": 6,
+        "max": 6,
+        "mitigation": 0
+      },
+      "ablative": {
+        "value": 0,
+        "max": 0
+      }
+    },
+    "special": [
+      {
+        "id": "mdS1",
+        "name": "Tune in",
+        "text": "Free Reaction, once per round. After a Mediatype takes damage, all characters within line of sight must make a DC 14 Ego check. On a failure, make a quick attack against the nearest ally. If you can't see any allies, or you're using a weapon that cannot hit them, you take 1d4 damage directly to your HP."
+      },
+      {
+        "id": "mdS2",
+        "name": "Power Button",
+        "text": "Critical hits destroy the television, and the mediatype dies immediately."
+      }
+    ],
+    "loadouts": [
+      {
+        "id": "mediaStd0000001",
+        "name": "Default",
+        "attacks": [
+          {
+            "id": "mdA1",
+            "name": "Mouse",
+            "hit": 3,
+            "damage": "1d8 + 3",
+            "pen": 6,
+            "auto": 2,
+            "range": 25,
+            "recoil": 3,
+            "tags": "Sidearm, CQB, Unreliable 2",
+            "melee": false,
+            "ammo": 10,
+            "ammoMax": 10,
+            "note": ""
+          }
+        ],
+        "armorMax": 8,
+        "rating": 6,
+        "resist": 0,
+        "deflect": 0,
+        "ablative": 0,
+        "shieldMax": 6,
+        "mitigation": 0,
+        "suit": false,
+        "note": ""
+      }
+    ],
+    "activeLoadout": "mediaStd0000001",
+    "loot": "",
+    "notes": "A bulky CRT television sat atop a person's body, in place of their head. Television broadcasts that never occurred, or have not yet occurred, flash across its surface."
+  },
+  "items": [],
+  "effects": [],
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "systemId": "ranger"
+  },
+  "prototypeToken": {
+    "name": "Mediatype (Television)",
+    "actorLink": false,
+    "disposition": -1,
+    "displayName": 0,
+    "bar1": {
+      "attribute": "health.hp"
+    },
+    "bar2": {
+      "attribute": "health.shieldHp"
+    }
+  }
+}
