@@ -374,8 +374,8 @@
 .ranger-attack-card .reroll-row button { font-weight: 700; }
 
 /* Vehicles */
-.ranger-sheet .vehicle { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 8px 0; background: var(--paper-2); }
-.ranger-sheet .vehicle.disabled { outline: 2px solid var(--alert); outline-offset: -2px; background: #f0d3cc; }
+.ranger-sheet .vehicle { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 8px 0; background: var(--paper-2);  pointer-events: auto; }
+.ranger-sheet .vehicle.inoperable { outline: 2px solid var(--alert); outline-offset: -2px; background: #f0d3cc; }
 .ranger-sheet .vehicle.destroyed { outline: 2px solid var(--alert); outline-offset: -2px; background: #e4b9ae; }
 .ranger-sheet .vehicle-head { display: flex; align-items: center; gap: 6px; }
 .ranger-sheet .vehicle-head .vname { flex: 1; font-weight: 700; font-size: 15px; }
