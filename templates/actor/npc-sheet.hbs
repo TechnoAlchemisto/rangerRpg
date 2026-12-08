@@ -95,9 +95,46 @@
         {{/if}}
       </div>
       {{/each}}
-      {{#if edit}}<button type="button" data-action="addAttack">+ Add attack</button>{{/if}}
-      {{#unless attacks.length}}{{#unless edit}}<p class="hint">No attacks yet. Press Edit stat block to add some.</p>{{/unless}}{{/unless}}
+      {{#each gearAttacks}}
+      <div class="npc-attack" data-attack-id="{{id}}" data-item-id="{{id}}">
+        <div class="attack-row">
+          <button type="button" class="primary" data-action="npcAttack" data-tooltip="Pick targets and roll the attack. Hits are applied with the Apply Damage button.">Attack</button>
+          <div class="attack-main">
+            <strong>{{name}}</strong>{{#if melee}} <span class="chip">Melee</span>{{/if}}{{#if mods}} <span class="chip" data-tooltip="Fitted attachments">{{modsLabel}}</span>{{/if}}
+            <div class="hint">{{summary}}{{#if tags}} · {{tags}}{{/if}}</div>
+            {{#if loadedAmmo}}<div class="hint">Loaded: {{loadedAmmo}}</div>{{/if}}
+          </div>
+          {{#if limited}}<span class="ammo">{{ammo}} / {{ammoMax}}</span>{{/if}}
+          {{#if canReload}}<button type="button" data-action="reloadGear" data-tooltip="Reload from this NPC's ammo stacks">Reload</button>{{/if}}
+        </div>
+      </div>
+      {{/each}}
+      {{#if edit}}<button type="button" data-action="addAttack">+ Add typed attack</button>{{/if}}
+      {{#unless attacks.length}}{{#unless gearAttacks.length}}{{#unless edit}}<p class="hint">No attacks yet. Press Edit stat block to add some.</p>{{/unless}}{{/unless}}{{/unless}}
     </fieldset>
+
+    {{#if edit}}
+    <fieldset class="equipment">
+      <legend>Equipment from the gear list</legend>
+      <p class="hint">Weapons, armor, shields and ammo from the same library characters use, so special ammo and attachments work. Tick an item to put it in the loadout shown above. A weapon's <b>Skill mod</b> is what this NPC adds to its attack roll (the weapon's own Accuracy is added too).</p>
+      <div class="loadout-bar">
+        <button type="button" data-action="addGear" data-kind="weapons">+ Weapon</button>
+        <button type="button" data-action="addGear" data-kind="armor">+ Armor / shield</button>
+        <button type="button" data-action="addGear" data-kind="ammo">+ Ammo</button>
+      </div>
+      {{#each gear}}
+      <div class="gear-row" data-item-id="{{id}}">
+        {{#unless ammo}}<input type="checkbox" data-action="toggleGear" {{checked inLoadout}} aria-label="In this loadout" data-tooltip="In this loadout">{{/unless}}
+        <span class="gname">{{name}} <small class="chip">{{type}}</small></span>
+        {{#if isWeapon}}<label>Skill mod <input class="mod" type="number" data-gear-hit value="{{npcHit}}"></label>
+        <button type="button" data-action="openAttachments">Mods{{#if mods}} ({{mods}}){{/if}}</button>
+        <button type="button" data-action="unloadGear" data-tooltip="Put the loaded rounds back on a stack">Unload</button>{{/if}}
+        {{#if ammo}}<span class="hint">{{current}} rounds</span>{{/if}}
+        <button type="button" class="icon" data-action="removeGear" aria-label="Remove" data-tooltip="Remove from this NPC">✕</button>
+      </div>
+      {{else}}<p class="hint">Nothing yet.</p>{{/each}}
+    </fieldset>
+    {{/if}}
 
     <fieldset class="specials">
       <legend>Special abilities</legend>

@@ -8,6 +8,7 @@ import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
 import { applyNpcHit, wasApplied } from "./module/npc-attack.mjs";
+import { buildGear, onGearAdded } from "./module/npc-gear.mjs";
 import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
 import { rollComplicationFromMessage } from "./module/vehicle-actions.mjs";
 import { COMPLICATIONS } from "./module/vehicles.mjs";
@@ -38,6 +39,16 @@ Hooks.once("init", () => {
   Actors.registerSheet("ranger", RangerSheet, { types: ["ranger"], makeDefault: true, label: "RANGER.SheetRanger" });
   Actors.registerSheet("ranger", NpcSheet, { types: ["npc"], makeDefault: true, label: "RANGER.SheetNpc" });
   Items.registerSheet("ranger", RangerItemSheet, { makeDefault: true, label: "RANGER.SheetItem" });
+});
+
+// Gear given to an NPC joins the loadout in use (weapons start loaded). NPCs made from a compendium entry that names catalog gear get it built.
+Hooks.on("createItem", (item, options, userId) => {
+  const actor = item.parent;
+  if (userId !== game.user.id || actor?.type !== "npc" || actor.getFlag("ranger", "gearPlan")) return;
+  onGearAdded(actor, item);
+});
+Hooks.on("createActor", (actor, options, userId) => {
+  if (userId === game.user.id && actor.type === "npc" && actor.getFlag("ranger", "gearPlan")) buildGear(actor);
 });
 
 /** Attack cards carry GM-only controls. Players never see them; the GM gets working buttons. */

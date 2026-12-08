@@ -21,6 +21,8 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       paid: new ObjectField({ required: false, nullable: true, initial: null }),
       /** Left out of the character's Load (set from the ⋮ menu). */
       ignoreLoad: new BooleanField({ initial: false }),
+      /** The skill modifier an NPC adds when attacking with this weapon (NPCs have no weapon skills). */
+      npcHit: num(0, { integer: true }),
       stats: new ObjectField({ initial: {} }),
       /** Set when a weapon has several fire modes: { group, index, count }. */
       profile: new ObjectField({ required: false, nullable: true, initial: null }),

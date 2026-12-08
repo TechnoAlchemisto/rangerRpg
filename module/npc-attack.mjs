@@ -2,7 +2,8 @@ import { resolveAttack } from "./attack.mjs";
 import { resolveShots } from "./damage.mjs";
 import { damageRoller, hitEffectLines } from "./attack-roll.mjs";
 import { targetFromActor } from "./take-damage.mjs";
-import { activeLoadout, attackInfo, hasAmmo, npcMods } from "./npc.mjs";
+import { activeLoadout, attackInfo, hasAmmo, itemAttackInfo, npcMods } from "./npc.mjs";
+import { weaponInfo } from "./gear/weapon.mjs";
 import { esc, fmt } from "./util.mjs";
 import { getCatalog } from "./gear/catalog.mjs";
 import { withValue } from "./gear/display.mjs";
@@ -106,9 +107,15 @@ export function damageUpdate(current, c) {
 /** Make one of an NPC's attacks against the targets the GM confirms. Damage is applied afterwards with the card's Apply Damage button. */
 export async function npcAttack(actor, attackId) {
   const loadout = activeLoadout(actor.system);
-  const row = loadout?.attacks?.find(a => a.id === attackId);
-  if (!row) return ui.notifications.warn("That attack can't be found.");
-  const info = attackInfo(row);
+  // an attack is either one typed into the loadout, or a weapon item the NPC carries (catalog stats, attachments and loaded ammo)
+  const item = actor.items?.get(attackId);
+  let row = loadout?.attacks?.find(a => a.id === attackId), info;
+  if (item?.type === "weapon") {
+    const w = weaponInfo(item);
+    info = itemAttackInfo(w, item.system.npcHit);
+    row = { tags: w.stats?.[Object.keys(w.stats ?? {}).find(k => /tags/i.test(k))] ?? "", note: "" };
+  } else if (row) info = attackInfo(row);
+  if (!info) return ui.notifications.warn("That attack can't be found.");
   if (!info.damage) return ui.notifications.warn(`${info.name} has no damage. Add a damage roll such as 1d8 + 2.`);
   const catalog = await getCatalog();
   const o = await promptNpcAttack(actor, info, row, catalog);
@@ -140,7 +147,9 @@ export async function npcAttack(actor, attackId) {
     });
   }
 
-  if (!o.free && info.ammoMax > 0 && ammo !== info.ammo) {
+  if (!o.free && info.ammoMax > 0 && ammo !== info.ammo && item?.type === "weapon") {
+    await item.update({ "system.rounds": Math.max(0, ammo) });
+  } else if (!o.free && info.ammoMax > 0 && ammo !== info.ammo) {
     const loadouts = foundry.utils.deepClone(actor.system.loadouts);
     const l = loadouts.find(x => x.id === loadout.id);
     l.attacks.find(a => a.id === attackId).ammo = Math.max(0, ammo);

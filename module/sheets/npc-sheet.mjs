@@ -1,4 +1,10 @@
-import { activeLoadout, blankAttack, blankLoadout, eliteNotes, loadoutUpdate } from "../npc.mjs";
+import { activeLoadout, blankAttack, blankLoadout, eliteNotes, gearIds, itemAttackInfo } from "../npc.mjs";
+import { activateLoadout, restoreGear, setInLoadout } from "../npc-gear.mjs";
+import { GearLibrary } from "../apps/library.mjs";
+import { AttachmentPicker } from "../apps/attachments.mjs";
+import { reloadWeapon, unloadWeapon } from "../reload.mjs";
+import { weaponInfo } from "../gear/weapon.mjs";
+import { tagList } from "../gear/display.mjs";
 import { npcAttack } from "../npc-attack.mjs";
 import { RANGER } from "../config.mjs";
 import { getCatalog } from "../gear/catalog.mjs";
@@ -32,13 +38,21 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       deleteLoadout: NpcSheet.#onDeleteLoadout,
       addSpecial: NpcSheet.#onAddSpecial,
       deleteSpecial: NpcSheet.#onDeleteSpecial,
-      restore: NpcSheet.#onRestore
+      restore: NpcSheet.#onRestore,
+      addGear: NpcSheet.#onAddGear,
+      toggleGear: NpcSheet.#onToggleGear,
+      removeGear: NpcSheet.#onRemoveGear,
+      reloadGear: NpcSheet.#onReloadGear,
+      unloadGear: NpcSheet.#onUnloadGear,
+      openAttachments: NpcSheet.#onAttachments
     }
   };
 
   static PARTS = { sheet: { template: "systems/ranger/templates/actor/npc-sheet.hbs", scrollable: [".sheet-body"] } };
 
   _edit = false;
+  _libraries = {};
+  _pickers = {};
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -73,7 +87,33 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ...a, index: i, limited: Number(a.ammoMax) > 0,
         summary: [`+${a.hit}`, a.damage, `Pen ${a.pen}`, a.auto > 1 ? `Auto ${a.auto}` : "", a.range ? `Range ${a.range}` : "", a.recoil ? `Recoil ${a.recoil}` : ""].filter(Boolean).join(" · ")
       })),
-      special: s.special ?? [], hasLoadouts: (s.loadouts ?? []).length > 0
+      special: s.special ?? [], hasLoadouts: (s.loadouts ?? []).length > 0,
+      gear: this.#gearRows(active, catalog), gearAttacks: this.#gearAttacks(active, catalog)
+    });
+  }
+
+  /** Every weapon, armor, shield and ammo stack the NPC carries, and whether the loadout in use includes it. */
+  #gearRows(active, catalog) {
+    const ids = gearIds(active);
+    return this.document.items.filter(i => ["weapon", "armor", "shield", "ammo"].includes(i.type)).map(i => ({
+      id: i.id, name: i.name, type: i.type, isWeapon: i.type === "weapon", ammo: i.type === "ammo", wearable: ["armor", "shield"].includes(i.type),
+      inLoadout: ids.has(i.id), npcHit: i.system.npcHit ?? 0, current: i.system.current ?? 0, hasMods: i.type === "weapon",
+      mods: i.type === "weapon" ? (i.system.attachments ?? []).length : 0
+    }));
+  }
+
+  /** The weapons in the loadout in use, with their catalog stats (attachments and loaded ammo included). */
+  #gearAttacks(active, catalog) {
+    const ids = gearIds(active);
+    return this.document.items.filter(i => i.type === "weapon" && ids.has(i.id)).map(i => {
+      const w = weaponInfo(i), info = itemAttackInfo(w, i.system.npcHit);
+      const tagsKey = Object.keys(w.stats ?? {}).find(k => /tags/i.test(k));
+      return {
+        id: i.id, name: i.name, melee: info.melee, limited: info.ammoMax > 0, ammo: info.ammo, ammoMax: info.ammoMax, canReload: w.capMax != null && !info.melee,
+        loadedAmmo: w.ammo?.name ?? "", mods: (i.system.attachments ?? []).length, modsLabel: `${(i.system.attachments ?? []).length} mod${(i.system.attachments ?? []).length === 1 ? "" : "s"}`,
+        summary: [`${info.hit >= 0 ? "+" : ""}${info.hit}`, info.damage, `Pen ${info.pen}`, info.auto > 1 ? `Auto ${info.auto}` : "", info.range ? `Range ${info.range}` : "", info.recoil ? `Recoil ${info.recoil}` : ""].filter(Boolean).join(" · "),
+        tags: tagsKey ? String(w.stats[tagsKey] ?? "") : ""
+      };
     });
   }
 
@@ -81,6 +121,11 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await super._onRender(context, options);
     this.element.querySelectorAll("[data-npc]").forEach(el => el.addEventListener("change", ev => this.#onField(ev)));
     this.element.querySelector("[data-loadout-select]")?.addEventListener("change", ev => this.#switchLoadout(ev.currentTarget.value));
+    // a catalog weapon's skill modifier
+    this.element.querySelectorAll("[data-gear-hit]").forEach(el => el.addEventListener("change", ev => {
+      ev.stopPropagation();
+      this.document.items.get(el.closest("[data-item-id]")?.dataset.itemId)?.update({ "system.npcHit": Math.trunc(Number(el.value)) || 0 });
+    }));
   }
 
   /** An edit inside one of the lists (an attack, a loadout, an ability): rewrite that list. */
@@ -116,7 +161,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   async #switchLoadout(loadoutId) {
     const l = (this.document.system.loadouts ?? []).find(x => x.id === loadoutId);
-    if (l) await this.document.update(loadoutUpdate(l));
+    if (l) await activateLoadout(this.document, l);
   }
 
   static #onToggleEdit() { this._edit = !this._edit; this.render(); }
@@ -155,7 +200,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     Object.assign(copy, { id: id(), name: `${from.name} (copy)` });
     copy.attacks = copy.attacks.map(a => ({ ...a, id: id() }));
     list.push(copy);
-    await this.document.update({ "system.loadouts": list, ...loadoutUpdate(copy) });
+    await this.document.update({ "system.loadouts": list });
+    await activateLoadout(this.document, copy);
   }
 
   static async #onDeleteLoadout() {
@@ -163,7 +209,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (list.length < 2) return ui.notifications.warn("An NPC needs at least one loadout. Rename or edit this one instead.");
     const gone = this.document.system.activeLoadout || list[0].id;
     const left = foundry.utils.deepClone(list).filter(l => l.id !== gone);
-    await this.document.update({ "system.loadouts": left, ...loadoutUpdate(left[0]) });
+    await this.document.update({ "system.loadouts": left });
+    await activateLoadout(this.document, left[0]);
   }
 
   static async #onAddSpecial() {
@@ -182,10 +229,44 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const s = this.document.system, h = s.health;
     const loadouts = foundry.utils.deepClone(s.loadouts ?? []);
     for (const l of loadouts) for (const a of l.attacks) if (Number(a.ammoMax) > 0) a.ammo = a.ammoMax;
+    await restoreGear(this.document);
     await this.document.update({
       "system.health.hp.value": h.hp.max, "system.health.armorHp.value": h.armorHp.max, "system.health.shieldHp.value": h.shieldHp.max,
       "system.health.ablative.value": h.ablative.max, "system.loadouts": loadouts
     });
   }
-}
 
+  static #onAddGear(event, target) {
+    const kind = target.dataset.kind;
+    (this._libraries[kind] ??= new GearLibrary(this.document, kind)).render({ force: true });
+  }
+
+  static async #onToggleGear(event, target) {
+    const id = target.closest("[data-item-id]").dataset.itemId;
+    await setInLoadout(this.document, id, target.checked ?? !gearIds(activeLoadout(this.document.system)).has(id));
+  }
+
+  static async #onRemoveGear(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (!item) return;
+    const loadouts = foundry.utils.deepClone(this.document.system.loadouts ?? []);
+    for (const l of loadouts) l.gear = (l.gear ?? []).filter(x => x !== item.id);
+    await item.delete();
+    await this.document.update({ "system.loadouts": loadouts });
+  }
+
+  static async #onReloadGear(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await reloadWeapon(this.document, item);
+  }
+
+  static async #onUnloadGear(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await unloadWeapon(this.document, item);
+  }
+
+  static #onAttachments(event, target) {
+    const id = target.closest("[data-item-id]")?.dataset.itemId, item = this.document.items.get(id);
+    if (item) (this._pickers[id] ??= new AttachmentPicker(this.document, item)).render({ force: true });
+  }
+}
