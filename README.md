@@ -34,5 +34,8 @@ Tags applied automatically: Anti-Personnel (double damage to HP), Anti-Armor (do
 
 Assumption: **HP Resist** has no entry in the rules text, so it is applied as a flat reduction to the HP damage of each hit.
 
+## Editing the rules and data by hand
+See [docs/EDITING.md](docs/EDITING.md) for where the catalog, tags, skills, level-up logic and formulas live.
+
 ## Taking damage
 The **Take damage** button in the Health section asks for Hits, Damage (each hit) and Penetration, plus the common tags: Anti-Personnel, Anti-Armor, Disrupting, Rupture, Flame, Explosive (with a box for a passed Agility check, which halves the damage) and Melee (ignores shields). It previews the result, then applies it to your Shield, Armor and HP and posts a card, to you and the GM only, showing how each hit was dealt. The card has an **Undo** button (it refuses if you've edited the sheet since). Damage follows Shield, then Armor, then HP; Disrupting doubles shield damage, and Explosive hits armor and HP together. Not modelled yet: Suit armor changing how Flame and Explosive bypass armor.
