@@ -360,7 +360,7 @@
         </div>
       </div>
       {{#each vehicleRows}}
-      <div class="vehicle {{#if destroyed}}destroyed{{else}}{{#if disabled}}disabled{{/if}}{{/if}}" data-item-id="{{id}}">
+      <div class="vehicle {{#if destroyed}}destroyed{{else}}{{#if disabled}}inoperable{{/if}}{{/if}}" data-item-id="{{id}}">
         <div class="vehicle-head">
           <input type="text" class="vname" data-item-field="name" value="{{name}}" aria-label="Vehicle name">
           {{#if destroyed}}<span class="chip broken">Destroyed</span>{{else}}{{#if disabled}}<span class="chip broken">Disabled</span>{{/if}}{{/if}}
