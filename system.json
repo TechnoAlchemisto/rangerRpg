@@ -2,7 +2,7 @@
   "id": "ranger",
   "title": "RANGER",
   "description": "Unofficial Foundry VTT system for the RANGER tabletop RPG. Phase 1: Ranger character sheet.",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14.370"
@@ -49,5 +49,18 @@
   },
   "url": "https://github.com/TechnoAlchemisto/rangerRpg",
   "manifest": "https://github.com/TechnoAlchemisto/rangerRpg/releases/latest/download/system.json",
-  "download": "https://github.com/TechnoAlchemisto/rangerRpg/releases/download/v0.1.0/system.zip"
+  "download": "https://github.com/TechnoAlchemisto/rangerRpg/releases/download/v0.1.0/system.zip",
+  "packs": [
+    {
+      "name": "enemies",
+      "label": "Enemies",
+      "path": "packs/enemies",
+      "type": "Actor",
+      "system": "ranger",
+      "ownership": {
+        "PLAYER": "NONE",
+        "ASSISTANT": "OWNER"
+      }
+    }
+  ]
 }

@@ -1,0 +1,127 @@
+{
+  "_id": "rngDeer00000001a",
+  "_key": "!actors!rngDeer00000001a",
+  "name": "Deer",
+  "type": "npc",
+  "img": "icons/svg/mystery-man.svg",
+  "system": {
+    "evasion": 6,
+    "initiative": 5,
+    "move": 6,
+    "advance": 4,
+    "attrs": {
+      "agi": 4,
+      "body": 8,
+      "ego": 3,
+      "wits": 3
+    },
+    "behavior": "Ambush",
+    "luck": 0,
+    "elite": false,
+    "variants": "",
+    "suit": false,
+    "health": {
+      "hp": {
+        "value": 30,
+        "max": 30
+      },
+      "hpResist": 3,
+      "armorHp": {
+        "value": 25,
+        "max": 25
+      },
+      "armorRating": 8,
+      "resist": 0,
+      "deflect": 0,
+      "shieldHp": {
+        "value": 0,
+        "max": 0,
+        "mitigation": 0
+      },
+      "ablative": {
+        "value": 0,
+        "max": 0
+      }
+    },
+    "special": [
+      {
+        "id": "deS1",
+        "name": "Large",
+        "text": "The deer takes up four spaces (2x2), reduces all knockback by 3, and has advantage wherever its huge bulk comes into play."
+      },
+      {
+        "id": "deS2",
+        "name": "Trample",
+        "text": "Full Action. Move up to 12 spaces, moving through any characters. Any character moved through must make a DC 15 Agility check. On a failure, take full damage (Melee, 2d6 + 2, Penetration 7); on a success, half damage."
+      },
+      {
+        "id": "deS3",
+        "name": "Regenerative Armor",
+        "text": "Deer regenerate half of their armor every day."
+      },
+      {
+        "id": "deS4",
+        "name": "Maddening Bray",
+        "text": "Half Action. Limit: once per battle. When a deer's armor is destroyed, or if it's been cornered, it will use this ability. All targets within range 20 must make a DC 18 Ego check. On a failure they lose a full action. On a success, they lose a half action."
+      }
+    ],
+    "loadouts": [
+      {
+        "id": "deerStd00000001",
+        "name": "Default",
+        "attacks": [
+          {
+            "id": "deA1",
+            "name": "Piercing Legs",
+            "hit": 6,
+            "damage": "2d8 + 4",
+            "pen": 9,
+            "auto": 1,
+            "range": 1,
+            "recoil": 0,
+            "tags": "Melee",
+            "melee": true,
+            "ammo": 0,
+            "ammoMax": 0,
+            "note": ""
+          }
+        ],
+        "armorMax": 25,
+        "rating": 8,
+        "resist": 0,
+        "deflect": 0,
+        "ablative": 0,
+        "shieldMax": 0,
+        "mitigation": 0,
+        "suit": false,
+        "note": ""
+      }
+    ],
+    "activeLoadout": "deerStd00000001",
+    "loot": "Heart Antler Cluster ($3,000, LD 4)",
+    "notes": "Notorious cave dwelling predators. Nearly 7 feet tall, yet they move as if weightless. Deer rarely fight to the death, skulking away and disappearing into the brush at the earliest sign of a fight turning against them."
+  },
+  "items": [],
+  "effects": [],
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "systemId": "ranger"
+  },
+  "prototypeToken": {
+    "name": "Deer",
+    "actorLink": false,
+    "disposition": -1,
+    "displayName": 0,
+    "bar1": {
+      "attribute": "health.hp"
+    },
+    "bar2": {
+      "attribute": "health.shieldHp"
+    }
+  }
+}

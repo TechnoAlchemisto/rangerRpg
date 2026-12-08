@@ -1,0 +1,192 @@
+{
+  "_id": "rngEliteRanger01",
+  "_key": "!actors!rngEliteRanger01",
+  "name": "Elite Ranger",
+  "type": "npc",
+  "img": "icons/svg/mystery-man.svg",
+  "system": {
+    "evasion": 10,
+    "initiative": 8,
+    "move": 8,
+    "advance": 4,
+    "attrs": {
+      "agi": 5,
+      "body": 5,
+      "ego": 5,
+      "wits": 5
+    },
+    "behavior": "Human",
+    "luck": 1,
+    "elite": false,
+    "variants": "",
+    "suit": false,
+    "health": {
+      "hp": {
+        "value": 15,
+        "max": 15
+      },
+      "hpResist": 0,
+      "armorHp": {
+        "value": 18,
+        "max": 18
+      },
+      "armorRating": 6,
+      "resist": 0,
+      "deflect": 0,
+      "shieldHp": {
+        "value": 10,
+        "max": 10,
+        "mitigation": 0
+      },
+      "ablative": {
+        "value": 0,
+        "max": 0
+      }
+    },
+    "special": [
+      {
+        "id": "elS1",
+        "name": "Lucky",
+        "text": "This character has 1 point of Luck, and can use it the same way a player would."
+      },
+      {
+        "id": "elS2",
+        "name": "Endure",
+        "text": "Once per combat, when this character reaches 0 HP, they set their health to 4 instead of dying."
+      }
+    ],
+    "loadouts": [
+      {
+        "id": "eliteStd00000001",
+        "name": "Standard",
+        "attacks": [
+          {
+            "id": "elA1",
+            "name": "Six-Six Compact",
+            "hit": 6,
+            "damage": "1d8 + 2",
+            "pen": 6,
+            "auto": 3,
+            "range": 30,
+            "recoil": 4,
+            "tags": "Sidearm",
+            "melee": false,
+            "ammo": 15,
+            "ammoMax": 15,
+            "note": ""
+          },
+          {
+            "id": "elA2",
+            "name": "Antler Kris",
+            "hit": 4,
+            "damage": "3d4",
+            "pen": 8,
+            "auto": 1,
+            "range": 1,
+            "recoil": 0,
+            "tags": "Melee, Sidearm, Crit 17, Rupture 4, Rending",
+            "melee": true,
+            "ammo": 0,
+            "ammoMax": 0,
+            "note": ""
+          },
+          {
+            "id": "elA3",
+            "name": "Stick Grenade",
+            "hit": 4,
+            "damage": "1d8 + 3",
+            "pen": 3,
+            "auto": 1,
+            "range": 15,
+            "recoil": 0,
+            "tags": "Explosive, Slow",
+            "melee": false,
+            "ammo": 1,
+            "ammoMax": 1,
+            "note": "Area 4. Targets in the blast resolve by hand."
+          }
+        ],
+        "armorMax": 18,
+        "rating": 6,
+        "resist": 0,
+        "deflect": 0,
+        "ablative": 0,
+        "shieldMax": 10,
+        "mitigation": 0,
+        "suit": false,
+        "note": "Wetworx Hybrid Plus+ Armor, Boosted Single Use Shield (Depleted), $1000"
+      },
+      {
+        "id": "eliteMel00000001",
+        "name": "Melee ambusher",
+        "attacks": [
+          {
+            "id": "elB1",
+            "name": "Antler Kris",
+            "hit": 4,
+            "damage": "3d4",
+            "pen": 8,
+            "auto": 1,
+            "range": 1,
+            "recoil": 0,
+            "tags": "Melee, Sidearm, Crit 17, Rupture 4, Rending",
+            "melee": true,
+            "ammo": 0,
+            "ammoMax": 0,
+            "note": ""
+          },
+          {
+            "id": "elB2",
+            "name": "Stick Grenade",
+            "hit": 4,
+            "damage": "1d8 + 3",
+            "pen": 3,
+            "auto": 1,
+            "range": 15,
+            "recoil": 0,
+            "tags": "Explosive, Slow",
+            "melee": false,
+            "ammo": 1,
+            "ammoMax": 1,
+            "note": "Area 4. Targets in the blast resolve by hand."
+          }
+        ],
+        "armorMax": 18,
+        "rating": 6,
+        "resist": 0,
+        "deflect": 0,
+        "ablative": 0,
+        "shieldMax": 10,
+        "mitigation": 0,
+        "suit": false,
+        "note": "Same armor and shield, keeps the Kris and a grenade. Copy this set and swap in other weapons."
+      }
+    ],
+    "activeLoadout": "eliteStd00000001",
+    "loot": "",
+    "notes": "An Elite Ranger. Well equipped, well trained, and with years of experience. Few Rangers reach the level of an Elite, and those that do often have a reputation. Humanoids can typically use any gear available to players; these are example loadouts."
+  },
+  "items": [],
+  "effects": [],
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {},
+  "_stats": {
+    "systemId": "ranger"
+  },
+  "prototypeToken": {
+    "name": "Elite Ranger",
+    "actorLink": false,
+    "disposition": -1,
+    "displayName": 0,
+    "bar1": {
+      "attribute": "health.hp"
+    },
+    "bar2": {
+      "attribute": "health.shieldHp"
+    }
+  }
+}
