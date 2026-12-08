@@ -44,7 +44,7 @@ export async function resumeAttack(actor, item, pending) {
 }
 
 /** Rolls a weapon's damage dice (Rending explodes max dice; Aim damage rolls twice and keeps the best). */
-function damageRoller(evaluate) {
+export function damageRoller(evaluate) {
   return async (formula, { rending, advantage }) => {
     const f = rending ? formula.replace(/(\d+)d(\d+)/g, "$1d$2x") : formula;
     const one = async () => {

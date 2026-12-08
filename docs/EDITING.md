@@ -173,3 +173,10 @@ There is no build step. After editing:
 1. Validate JSON edits (any JSON validator).
 2. Bump `version` in `system.json` and merge to `main`; wait about a minute for the release, then update the system on Forge and reload the world.
 3. If the sheet goes blank or items stop loading, open the browser console (F12). The error names the file and line; reverting your last edit fixes it.
+
+## 9. NPCs / enemies
+
+- **Actor type:** `npc` (`module/data/actor-npc.mjs`). Stats are typed in, never derived (evasion, initiative, move, advance, attributes, health pools). Its health fields use the same names as a Ranger's so the damage engine treats both alike.
+- **Loadouts:** `system.loadouts` is a list of named sets: `{ id, name, attacks[], armorMax, rating, resist, deflect, ablative, shieldMax, mitigation, suit, note }`. `activeLoadout` is the id in use. Picking another loadout on the sheet puts that set's armor, shield and ablative on the NPC at full (`loadoutUpdate` in `module/npc.mjs`). Editing a number on the active loadout also changes the live number.
+- **Attack row:** `{ id, name, hit, damage ("1d8 + 2"), pen, auto, range, recoil, tags, melee, ammo, ammoMax, note }`. `ammoMax` 0 means no limit; a one-use grenade is `ammo 1, ammoMax 1`. Tags are read by `attackInfo` in `module/npc.mjs`: Crit X, Multi-Shot X, Auto X, Rupture X, Anti-Personnel, Anti-Armor, Disrupting, Flame, Explosive, Shallow, Melee.
+- **Deal damage:** `module/npc-attack.mjs`. The prompt lists the GM's targeted tokens (swap, remove or add); each target is a separate attack that rolls d20 + Hit against that target's Evasion (Ranger: derived Evasion; NPC: its Evasion field), rolls damage, and applies it with the same engine as Take damage. The card has an Undo. Elite and variant effects are shown as reminders, not automated.
