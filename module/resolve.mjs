@@ -89,7 +89,7 @@ function reportHtml({ data, saved, result, chosen }) {
   <div class="ranger-resolve-card">
     <header><strong>${esc(saved.name)}</strong><span>${esc(data.weapon.name)} (${esc(data.actor)}), ${chosen.length} hit${chosen.length === 1 ? "" : "s"}</span></header>
     <table><thead><tr><th>Shot</th><th>Dmg</th><th>Shield</th><th>Armor</th><th>HP</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)} · Armor ${pool(c.armor.value, c.armor.max)} · HP ${pool(c.hp.value, c.hp.max)}</p>
+    <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)}${c.armor.ablative?.max > 0 ? ` · Ablative ${pool(c.armor.ablative.value, c.armor.ablative.max)}` : ""} · Armor ${pool(c.armor.value, c.armor.max)} · HP ${pool(c.hp.value, c.hp.max)}</p>
     ${flags.map(f => `<p class="flag">${esc(f)}</p>`).join("")}
     ${check}
     <div class="report-buttons">

@@ -32,6 +32,15 @@ export const RANGER = {
     pistols: { label: "Weapons (Pistols)", desc: "Proficiency with pistols." },
     shotgun: { label: "Weapons (Shotgun)", desc: "Proficiency with shotguns." }
   },
+  /** How NPCs tend to act (from Designing NPCs). Matched on the first word of an NPC's Behavior. */
+  behaviors: {
+    human: "Human behavior describes human behavior. Typically, a Human will fight to preserve its life, the life of its allies, or its property. Humans typically don't want to die, and will flee a clearly losing fight if they think they have the option to.",
+    ambush: "Lies in wait and strikes when you least expect it.",
+    pack: "Attacks in groups, prone to fleeing if the pack is thinned out.",
+    opportunistic: "Only attacks if it sees an opening and it has the advantage. Will survey the target closely before moving in to attack.",
+    persistent: "Will attack immediately and will not stop for anything.",
+    dismissive: "Will attack anything in its way, but will not chase or engage those who aren't viewed as obstacles."
+  },
   luckUses: [
     "Ignore penalties from an injury",
     "Reroll one of your missed attacks",

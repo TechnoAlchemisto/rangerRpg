@@ -151,11 +151,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const h = system.health;
     const bars = [
-      { cls: "hp", label: "HP", value: h.hp.value, max: d.maxHP, valueName: "system.health.hp.value" },
-      { cls: "armor", label: "Armor HP", value: h.armorHp.value, max: h.armorHp.max, valueName: "system.health.armorHp.value", maxName: "system.health.armorHp.max", maxEditable: true },
       { cls: "shield", label: "Shield HP", value: h.shieldHp.value, max: h.shieldHp.max, valueName: "system.health.shieldHp.value", maxName: "system.health.shieldHp.max", maxEditable: true },
       // Ablative plating counts uses, not HP, and only matters while ablative armor is worn
       ...(h.ablative?.max > 0 ? [{ cls: "ablative", label: "Ablative uses", value: h.ablative.value, max: h.ablative.max, valueName: "system.health.ablative.value", maxName: "system.health.ablative.max", maxEditable: true }] : []),
+      { cls: "armor", label: "Armor HP", value: h.armorHp.value, max: h.armorHp.max, valueName: "system.health.armorHp.value", maxName: "system.health.armorHp.max", maxEditable: true },
+      { cls: "hp", label: "HP", value: h.hp.value, max: d.maxHP, valueName: "system.health.hp.value" },
       { cls: "wounds", label: "Wounds", value: h.wounds, max: d.maxWounds, valueName: "system.health.wounds" }
     ].map(b => ({
       ...b,
