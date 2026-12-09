@@ -60,23 +60,7 @@
       {
         "id": "mediaStd0000001",
         "name": "Default",
-        "attacks": [
-          {
-            "id": "mdA1",
-            "name": "Mouse",
-            "hit": 3,
-            "damage": "1d8 + 3",
-            "pen": 6,
-            "auto": 2,
-            "range": 25,
-            "recoil": 3,
-            "tags": "Sidearm, CQB, Unreliable 2",
-            "melee": false,
-            "ammo": 10,
-            "ammoMax": 10,
-            "note": ""
-          }
-        ],
+        "attacks": [],
         "armorMax": 8,
         "rating": 6,
         "resist": 0,
@@ -99,7 +83,24 @@
   "ownership": {
     "default": 0
   },
-  "flags": {},
+  "flags": {
+    "ranger": {
+      "gearPlan": {
+        "items": [
+          {
+            "key": "mauser",
+            "id": "weapons:mauser",
+            "npcHit": 3
+          }
+        ],
+        "loadouts": {
+          "mediaStd0000001": [
+            "mauser"
+          ]
+        }
+      }
+    }
+  },
   "_stats": {
     "systemId": "ranger"
   },
