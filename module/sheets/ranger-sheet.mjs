@@ -123,14 +123,16 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const d = system.derived;
 
     this.#statParts = statBreakdown(system, d);
-    const clumsy = wornWithTag(this.document.items, "clumsy");
+    const sup = debugOf(this.document); // Debug settings can hide whole kinds of alert
+    const curLoad = sup.suppressLoad ? null : loadAlert(d.load, d.maxLoad);
+    const clumsy = sup.suppressClumsy ? [] : wornWithTag(this.document.items, "clumsy");
     const skillRows = Object.entries(RANGER.skills).map(([key, s]) => {
       const presBonus = s.pres ? d.pres : 0;
       const note = [s.pres ? `${signed(d.pres)} Pres` : "", s.rep ? "+Rep" : ""].filter(Boolean).join(", ");
       return {
         key, label: s.label, note, value: system.skills[key], total: system.skills[key] + presBonus,
         clumsyFlag: clumsy.length && CLUMSY_SKILLS.includes(key) ? CLUMSY_TEXT(clumsy) : "",
-        loadFlag: key === "stealth" || key === "athletics" ? this.#loadFlags(loadAlert(d.load, d.maxLoad), d)?.skill : "",
+        loadFlag: key === "stealth" || key === "athletics" ? this.#loadFlags(curLoad, d)?.skill : "",
         desc: s.pres ? `${s.desc} (Presence ${signed(d.pres)} is added to this roll.)` : s.desc
       };
     });
@@ -196,11 +198,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         .map(i => ({ name: i.name, progress: i.system.reloadProgress, need: weaponInfo(i).longReload })),
       ammoRows: ammoItems.map(i => ammoRow(i, catalog)),
       ammoLoad: d.ammoLoad,
-      debugOn: Object.entries(debugOf(this.document)).filter(([, v]) => v).map(([k]) => ({ malfunction: "next attack malfunctions", crit: "next attack crits", ignoreDualLimit: "no dual wield limit" }[k])).join(", "),
+      debugOn: Object.entries(debugOf(this.document)).filter(([, v]) => v).map(([k]) => ({ malfunction: "next attack malfunctions", crit: "next attack crits", ignoreDualLimit: "no dual wield limit", suppressLoad: "load alerts hidden", suppressClumsy: "clumsy alerts hidden", suppressLevelUp: "level up alert hidden" }[k])).join(", "),
       cashText: money(d.cashLeft),
-      loadAlert: (a => a && { ...a, tip: [a.title, ...a.lines.map(l => `• ${l}`)].join("<br>") })(loadAlert(d.load, d.maxLoad)),
-      loadFlags: this.#loadFlags(loadAlert(d.load, d.maxLoad), d),
-      droppedTip: system.backpackDropped ? `Backpack dropped: the ${d.droppedLoad} Load of your Backpack and misc. gear is not counted. Untick Backpack dropped on the Backpack tab when you pick it back up.` : "",
+      loadAlert: (a => a && { ...a, tip: [a.title, ...a.lines.map(l => `• ${l}`)].join("<br>") })(curLoad),
+      loadFlags: this.#loadFlags(curLoad, d),
+      droppedTip: system.backpackDropped && !sup.suppressLoad ? `Backpack dropped: the ${d.droppedLoad} Load of your Backpack and misc. gear is not counted. Untick Backpack dropped on the Backpack tab when you pick it back up.` : "",
       ...this.#certContext(),
       luckUses: RANGER.luckUses,
       atMaxLevel: system.level >= RANGER.maxLevel,
@@ -210,7 +212,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         attrSpent, attrBudget: attributeBudget(system.level),
         skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits)
       },
-      unspentText: unspentPoints({ attrSpent, attrBudget: attributeBudget(system.level), skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits), certUnspent: d.certUnspent, civilUnspent: d.civilUnspent }).map(p => p.text).join(", ")
+      unspentText: sup.suppressLevelUp ? "" : unspentPoints({ attrSpent, attrBudget: attributeBudget(system.level), skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits), certUnspent: d.certUnspent, civilUnspent: d.civilUnspent }).map(p => p.text).join(", ")
     });
   }
 
