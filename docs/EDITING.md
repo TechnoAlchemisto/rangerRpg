@@ -235,6 +235,6 @@ The enemies in the Compendium sidebar ("Enemies") come from plain JSON files in 
 
 **To expand later (certifications are not automated yet):** apart from the requirement check and the attack reminders, certifications are text only. When one should change a roll, add it to `module/certs.mjs` and `module/attack.mjs` (`computeModifiers`), keyed by the cert's `ref` (`cert:<name>`), and tick off its entry here.
 
-**Load alerts:** a yellow alert under the sheet header when Load is over the max, red at double the max (`loadAlert` in `module/rules.mjs` holds the rules text; edit it there). They are information only: speed, initiative and checks are not changed automatically.
+**Load chips:** next to the Load number in the header, a yellow *Over Encumbered* chip when Load is over the max and a red *Immobilized* chip at double the max; hover shows the rules (`loadAlert` in `module/rules.mjs` holds the text). They are information only: speed, initiative and checks are not changed automatically.
 
-**Backpack dropped:** a checkbox on the *Backpack & gear* tab (`system.backpackDropped`). While ticked the Load alert is hidden and the character isn't counted as overloaded. The Load number itself and the items are unchanged.
+**Backpack dropped:** a checkbox on the *Backpack & gear* tab (`system.backpackDropped`). While ticked, the Load of the *Backpack and misc. gear* items (gear and MTs) is not counted (`derived.droppedLoad` shows how much), so the Load number, chips and `overloaded` all use the reduced figure. A small yellow warning next to Load says the backpack is dropped. Weapons, armor, shields and ammo still count.

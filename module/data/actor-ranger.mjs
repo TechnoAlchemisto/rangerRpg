@@ -74,7 +74,7 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     const d = deriveStats(this);
     this.health.hp.max = d.maxHP; // lets token bars read value/max
 
-    let gearLoad = 0, ammoLoad = 0, certSpent = 0, civilSpent = 0;
+    let gearLoad = 0, ammoLoad = 0, certSpent = 0, civilSpent = 0, droppedLoad = 0;
     for (const item of this.parent?.items ?? []) {
       const s = item.system;
       if (item.type === "certification") { if (s.section === "civil") civilSpent += s.cost ?? 0; else certSpent += s.cost ?? 0; }
@@ -83,14 +83,16 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
         ammoLoad += (s.perRound ?? 0) * (s.current ?? 0);
       } else {
         const qty = item.type === "weapon" ? weaponCount(item) : ["armor", "shield"].includes(item.type) ? 1 : (s.qty ?? 1);
-        gearLoad += qty * (s.load ?? 0);
+        if (this.backpackDropped && (item.type === "gear" || item.type === "mt")) droppedLoad += qty * (s.load ?? 0); // set down with the backpack
+        else gearLoad += qty * (s.load ?? 0);
         if (item.type === "weapon") gearLoad += attachmentTotals(s).load;
       }
     }
     d.gearLoad = gearLoad;
+    d.droppedLoad = droppedLoad;
     d.ammoLoad = Math.trunc(Math.round(ammoLoad * 1e6) / 1e6); // rounded down, like the web app
     d.load = this.extraLoad + gearLoad + d.ammoLoad;
-    d.overloaded = !this.backpackDropped && d.load > d.maxLoad;
+    d.overloaded = d.load > d.maxLoad;
     d.cashLeft = Math.round(this.cash * 100) / 100;
     d.certSpent = certSpent;
     d.certUnspent = this.certPoints - certSpent;
