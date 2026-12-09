@@ -323,6 +323,8 @@
 .ranger-take label.check small { display: block; }
 .ranger-take label.check input[type=checkbox] { width: auto; flex: none; margin-top: 3px; }
 
+/* unspent points: a small "!" by Level up */
+.ranger-sheet .unspent { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #d89b1d; color: #fff; font-weight: 800; font-size: 12px; line-height: 1; cursor: help; }
 /* Down (HP 0 or below): a red tinge over the sheet; Critical Condition keeps it */
 .ranger-sheet.down { background: linear-gradient(#b3412e22, #b3412e22), var(--paper, #fff); box-shadow: inset 0 0 0 2px #b3412e66; }
 .ranger-sheet.down .vitals { background: #b3412e1f; }

@@ -61,3 +61,15 @@ export function levelDown(system) {
     "system.luck": system.level >= RANGER.maxLevel ? Math.max(0, system.luck - 1) : system.luck
   };
 }
+
+/**
+ * Points a character has earned but not spent: Attribute points, Skill points and Certification points.
+ * Only what is left over is listed (overspent is not "unspent").
+ */
+export function unspentPoints({ attrSpent, attrBudget, skillSpent, skillBudget, certUnspent }) {
+  return [
+    { label: "Attribute", left: attrBudget - attrSpent },
+    { label: "Skill", left: skillBudget - skillSpent },
+    { label: "Certification", left: certUnspent }
+  ].filter(p => p.left > 0).map(p => ({ ...p, text: `${p.left} ${p.label} point${p.left === 1 ? "" : "s"}` }));
+}

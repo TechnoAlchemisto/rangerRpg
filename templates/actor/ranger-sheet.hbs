@@ -7,6 +7,7 @@
         <button type="button" class="cash-btn" data-action="cashButton" data-tooltip="Add or deduct money, with a note for the ledger">Cash <b>{{cashText}}</b></button>
         <span class="lvl">Level {{system.level}}</span>
         <button type="button" data-action="levelUp" {{#if atMaxLevel}}disabled{{/if}}>Level up</button>
+        {{#if unspentText}}<span class="unspent" data-tooltip="Unspent: {{unspentText}}" aria-label="Unspent: {{unspentText}}">!</span>{{/if}}
         <button type="button" data-action="levelDown" {{#unless canLevelDown}}disabled{{/unless}}>Undo level</button>
       </div>
     </div>
