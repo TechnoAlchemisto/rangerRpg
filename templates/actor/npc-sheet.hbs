@@ -32,6 +32,7 @@
         <span class="nums"><input class="mod" type="number" name="{{name}}" value="{{value}}" aria-label="{{label}} now"> / {{#if ../edit}}<input class="mod" type="number" name="{{maxName}}" value="{{max}}" min="0" aria-label="{{label}} max">{{else}}<b>{{max}}</b>{{/if}}</span>
       </div>
       {{/each}}
+      <div class="damage-row"><button type="button" class="danger" data-action="takeDamage" data-tooltip="Enter a hit's damage, penetration and tags to see how it's dealt and update this enemy's health">Take damage</button></div>
     </div>
 
     <fieldset class="loadouts">

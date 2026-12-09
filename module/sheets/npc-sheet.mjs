@@ -6,6 +6,7 @@ import { reloadWeapon, unloadWeapon } from "../reload.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
 import { tagList } from "../gear/display.mjs";
 import { npcAttack } from "../npc-attack.mjs";
+import { takeDamage } from "../take-damage.mjs";
 import * as dice from "../dice.mjs";
 import { promptRoll } from "../roll-prompt.mjs";
 import { RANGER } from "../config.mjs";
@@ -36,6 +37,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       toggleEdit: NpcSheet.#onToggleEdit,
       npcAttack: NpcSheet.#onAttack,
       rollAttr: NpcSheet.#onRollAttr,
+      takeDamage: NpcSheet.#onTakeDamage,
       addAttack: NpcSheet.#onAddAttack,
       deleteAttack: NpcSheet.#onDeleteAttack,
       addLoadout: NpcSheet.#onAddLoadout,
@@ -182,6 +184,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const r = await promptRoll({ title: `${label} check`, base });
     if (r) await dice.check(this.document, { label, mod: base, bonus: r.bonus, mode: r.mode });
   }
+
+  static async #onTakeDamage() { await takeDamage(this.document); }
 
   static async #onAttack(event, target) {
     await npcAttack(this.document, target.closest("[data-attack-id]").dataset.attackId);

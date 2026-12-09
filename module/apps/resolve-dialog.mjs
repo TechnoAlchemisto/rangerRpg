@@ -7,10 +7,11 @@ const summary = c => `${c.name}: Shield ${c.shield.value}, Armor ${c.armor.value
 
 /**
  * Ask the GM which creature takes the hits and what its defenses are. Blank number fields count as 0.
- * hits: [{ n, damage, pen, appliedTo }], creatures: undefeated creatures, onDefeat(id): marks one defeated.
+ * hits: [{ n, damage, pen, appliedTo }], creatures: undefeated creatures, onDefeat(id): marks one defeated,
+ * npcs: [{ uuid, label }] enemies on the scene. Picking one puts the damage on its own sheet and ignores the fields below.
  * Resolves to the field values, or null if cancelled.
  */
-export async function promptResolve({ title, weaponName, hits, creatures, defaultName, onDefeat }) {
+export async function promptResolve({ title, weaponName, hits, creatures, defaultName, onDefeat, npcs = [] }) {
   const options = creatures.map(c => `<option value="${esc(c.id)}">${esc(summary(c))}</option>`).join("");
   const shotsBlock = hits.length > 1 ? `
     <fieldset class="shots"><legend>Shots to apply</legend>
@@ -25,10 +26,12 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
     ${shotsBlock}
     <label>Creature
       <span class="row">
-        <select name="creature"><option value="">New creature</option>${options}</select>
+        <select name="creature"><option value="">New creature</option>${npcs.length ? `<optgroup label="Enemies in this scene">${npcs.map(n => `<option value="npc:${esc(n.uuid)}">${esc(n.label)}</option>`).join("")}</optgroup>` : ""}${creatures.length ? `<optgroup label="Creatures you're tracking">${options}</optgroup>` : ""}</select>
         <button type="button" data-defeat hidden>Mark defeated</button>
       </span>
     </label>
+    <p class="hint" data-npcnote hidden>The damage is worked out from this enemy's own sheet (its shield, armor and HP as they are now) and put on it.</p>
+    <div data-manual>
     <label>Name (optional)<input type="text" name="name" placeholder="${esc(defaultName)}"></label>
 
     <fieldset><legend>Shield</legend>
@@ -48,6 +51,7 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
         <label class="check"><input type="checkbox" name="advHp"> Advanced</label></div>
       <div class="cols adv" data-adv="hp" hidden>${num("hpResist", "Resist (reduces each hit)", 'min="0"')}</div>
     </fieldset>
+    </div>
   </div>`;
 
   return DialogV2.wait({
@@ -62,7 +66,7 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
           const f = button.form.elements;
           const shots = [...button.form.querySelectorAll("[name=shot]")].filter(e => e.type === "hidden" || e.checked).map(e => Number(e.value));
           return {
-            creatureId: f.creature.value || null, name: f.name.value,
+            creatureId: f.creature.value && !f.creature.value.startsWith("npc:") ? f.creature.value : null, npcUuid: f.creature.value.startsWith("npc:") ? f.creature.value.slice(4) : null, name: f.name.value,
             shield: f.shield.value, mitigation: f.advShield.checked ? f.mitigation.value : "",
             armor: f.armor.value, rating: f.rating.value, resist: f.resist.value, deflect: f.deflect.value, ablative: f.ablative.value, suit: f.suit.checked,
             hp: f.hp.value, hpResist: f.advHp.checked ? f.hpResist.value : "",
@@ -97,7 +101,13 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
         if (resolveBtn && boxes.length) resolveBtn.disabled = ![...boxes].some(b => b.type === "hidden" || b.checked);
       };
 
-      f.creature.addEventListener("change", () => fill(list.find(c => c.id === f.creature.value)));
+      const pick = () => {
+        const npc = f.creature.value.startsWith("npc:");
+        form.querySelector("[data-manual]").hidden = npc;
+        form.querySelector("[data-npcnote]").hidden = !npc;
+        if (npc) defeatBtn.hidden = true; else fill(list.find(c => c.id === f.creature.value));
+      };
+      f.creature.addEventListener("change", pick);
       f.advShield.addEventListener("change", showAdv);
       f.advHp.addEventListener("change", showAdv);
       form.querySelectorAll("[name=shot]").forEach(b => b.addEventListener("change", checkShots));

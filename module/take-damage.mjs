@@ -61,7 +61,7 @@ export async function takeDamage(actor) {
   await ChatMessage.create({
     whisper: owners, speaker: ChatMessage.getSpeaker({ actor }),
     content: damageCard({ actor, o, result, halved, damage, tags: TAGS({ ...o, rupture: weapon.rupture }), before, after, maxHP, luck }),
-    flags: { ranger: { damage: { actor: actor.id, before, after, undone: false } } }
+    flags: { ranger: { damage: { actor: actor.id, uuid: actor.uuid, before, after, undone: false } } }
   });
 }
 
@@ -69,13 +69,21 @@ function damageCard({ actor, o, result, halved, damage, tags, before, after, max
   const c = result.creature, hits = result.hits.length;
   const rows = result.hits.map(h => `
     <tr><td>${h.n}</td><td>${damageNumber(h.damage, h.steps)}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>`).join("");
-  const flags = [];
+  const flags = [], npc = actor.type === "npc";
   if (halved) flags.push(`Agility check passed: half damage (${o.damage} → ${damage}, rounded down).`);
+  if (npc) {
+    if (result.staggered) flags.push("Staggered: took HP damage, can't Advance on its next turn.");
+    if (result.lostHalfAction) flags.push("Penetration: loses a half action (doesn't stack).");
+    if (c.hp.value <= -maxHP) flags.push(`HP is ${c.hp.value}, at or below −${maxHP}: it can't Endure.`);
+    else if (c.hp.value <= 0) flags.push(`HP is ${c.hp.value}: down, unless it can Endure or has a special ability.`);
+    if (result.totals.hp >= maxHP * 2) flags.push(`That's ${result.totals.hp} HP damage, twice its max HP: it dies instantly if it has no Luck left (it has ${luck}).`);
+  } else {
   if (result.staggered) flags.push("Staggered: you took HP damage, so you can't Advance on your next turn.");
   if (result.lostHalfAction) flags.push("Penetration: you lose a half action (doesn't stack).");
   if (c.hp.value <= -maxHP) flags.push(`HP is ${c.hp.value}, at or below −${maxHP}: you can't Endure, so you go into Critical Condition at the start of your turn.`);
   else if (c.hp.value <= 0) flags.push(`HP is ${c.hp.value}: at the start of your turn you go into Critical Condition unless you Endure (take a Wound, heal ${Math.ceil(maxHP / 2)}). No reactions until you do.`);
   if (result.totals.hp >= maxHP * 2) flags.push(`That's ${result.totals.hp} HP damage, twice your max HP: you die instantly if you have no Luck left (you have ${luck}).`);
+  }
   return `
   <div class="ranger-resolve-card take-damage">
     <header><strong>${esc(actor.name)} takes damage</strong><span>${hits} hit${hits === 1 ? "" : "s"} of ${damage}, Pen ${Math.max(0, Math.trunc(Number(o.pen)) || 0)}${tags.length ? `, ${tags.map(esc).join(", ")}` : ""}</span></header>
