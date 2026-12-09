@@ -26,16 +26,9 @@
     <div><b>{{derived.evasion}}</b><span>Evasion</span></div>
     <div><b>{{derived.initiative}}</b><span>Initiative</span></div>
     <div><b>{{derived.speed}}<small> / {{derived.advance}}</small></b><span>Move / advance</span></div>
-    <div class="{{#if derived.overloaded}}bad{{/if}}"{{#if loadAlert}} data-tooltip="{{loadAlert.title}}. See the alert below."{{/if}}><b>{{derived.load}}<small> / {{derived.maxLoad}}</small></b><span>Load</span></div>
+    <div class="{{#if derived.overloaded}}bad{{/if}}"><b>{{derived.load}}<small> / {{derived.maxLoad}}</small>{{#if droppedTip}} <span class="load-chip dropped" data-tooltip="{{droppedTip}}" aria-label="Backpack dropped">⚠</span>{{/if}}</b><span>Load</span>{{#if loadAlert}}<span class="load-chip {{loadAlert.level}}" data-tooltip="{{loadAlert.tip}}">{{loadAlert.chip}}</span>{{/if}}</div>
     <div><b>{{cashText}}</b><span>Cash</span></div>
   </section>
-
-  {{#if loadAlert}}
-  <div class="load-alert {{loadAlert.level}}" role="status">
-    <strong>{{loadAlert.title}}</strong>
-    <ul>{{#each loadAlert.lines}}<li>{{this}}</li>{{/each}}</ul>
-  </div>
-  {{/if}}
 
   {{#if reloading.length}}
   <div class="reload-banner" role="status">
@@ -204,8 +197,8 @@
       <legend>{{sec.title}}</legend>
       {{#if sec.isBackpack}}
       <div class="powered-row">
-        <label class="check powered-check" data-tooltip="Dropping your backpack is a half action. While this is ticked the Load penalties and alerts are ignored."><input type="checkbox" name="system.backpackDropped" {{checked @root.system.backpackDropped}}> Backpack dropped</label>
-        <span class="hint">{{#if @root.system.backpackDropped}}Load is being ignored: no overload alert or penalties. Untick when you pick it back up.{{else}}Tick when you set your backpack down to ignore Load while it is down.{{/if}}</span>
+        <label class="check powered-check" data-tooltip="Dropping your backpack is a half action. While this is ticked the Load of the Backpack and misc. gear items below is not counted."><input type="checkbox" name="system.backpackDropped" {{checked @root.system.backpackDropped}}> Backpack dropped</label>
+        <span class="hint">{{#if @root.system.backpackDropped}}The Load of the items below ({{@root.derived.droppedLoad}}) is not counted. Untick when you pick it back up.{{else}}Tick when you set your backpack down: the Load of the items below stops counting while it is down.{{/if}}</span>
       </div>
       {{/if}}
       {{#if sec.isArmor}}

@@ -89,11 +89,11 @@ export function unspentPoints({ attrSpent, attrBudget, skillSpent, skillBudget, 
 export function loadAlert(load, maxLoad) {
   if (!(maxLoad > 0) || load <= maxLoad) return null;
   if (load >= 2 * maxLoad) return {
-    level: "double", title: `Load ${load} is double your max (${maxLoad})`,
+    level: "double", chip: "Immobilized", title: `Load ${load} is double your max (${maxLoad})`,
     lines: ["You cannot move or take any actions.", "Drop things or take off your backpack (a half action) to get back under."]
   };
   return {
-    level: "over", title: `Over your max Load (${load} / ${maxLoad})`,
+    level: "over", chip: "Over Encumbered", title: `Over your max Load (${load} / ${maxLoad})`,
     lines: [
       "You can no longer Advance or move while reloading.",
       "Your speed is halved (round down).",

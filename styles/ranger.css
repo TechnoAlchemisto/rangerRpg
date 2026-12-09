@@ -489,8 +489,8 @@
 .ranger-library table.library-table td.fit .hint { white-space: normal; min-width: 14ch; }
 .ranger-library table.library-table td.desc { min-width: 320px; white-space: pre-line; vertical-align: top; }
 
-/* Load alerts */
-.ranger-sheet .load-alert { padding: 6px 16px; background: #fff3bf; border-bottom: 1px solid #d9b400; color: #3b3000; font-size: 13px; }
-.ranger-sheet .load-alert.double { background: #f6c9c4; border-color: var(--alert); color: #4a0f08; }
-.ranger-sheet .load-alert ul { margin: 2px 0 0; padding-left: 18px; }
-.ranger-card.cert-card p { margin: 4px 0; }
+/* Load chips: next to the Load readout in the header */
+.ranger-sheet .load-chip { display: inline-block; padding: 0 8px; margin: 0 0 0 4px; border-radius: 9px; font-size: 11px; font-weight: 700; cursor: help; text-transform: none; letter-spacing: 0; line-height: 16px; }
+.ranger-sheet .load-chip.over { background: #fff3bf; color: #3b3000; border: 1px solid #d9b400; }
+.ranger-sheet .load-chip.double { background: var(--alert); color: #fff; border: 1px solid var(--alert); }
+.ranger-sheet .load-chip.dropped { background: #fff3bf; color: #3b3000; border: 1px solid #d9b400; padding: 0 5px; }
