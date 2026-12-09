@@ -3,6 +3,8 @@ import { activeCreatures, allCreatures, creatureFromFields, markDefeated, nextNa
 import { resolveShots } from "./damage.mjs";
 import { esc } from "./util.mjs";
 import { damageNumber } from "./breakdown.mjs";
+import { targetFromActor } from "./take-damage.mjs";
+import { damageUpdate } from "./npc-attack.mjs";
 
 const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
 
@@ -18,11 +20,12 @@ export async function resolveFromMessage(message) {
   const r = await promptResolve({
     title: `Resolve attack: ${data.weapon.name}`, weaponName: data.weapon.name,
     hits: hits.map(h => ({ n: h.n, damage: h.damage, pen: h.pen, appliedTo: applied[h.n] ?? null })),
-    creatures, defaultName: nextName(), onDefeat: defeat
+    creatures, defaultName: nextName(), onDefeat: defeat, npcs: sceneEnemies()
   });
   if (!r) return;
   const chosen = hits.filter(h => r.shots.includes(h.n));
   if (!chosen.length) return ui.notifications.warn("No shots were selected.");
+  if (r.npcUuid) return resolveOnEnemy(message, { r, data, chosen, applied });
 
   const existing = r.creatureId ? allCreatures().find(c => c.id === r.creatureId) : null;
   const snapshot = existing ? JSON.parse(JSON.stringify(existing)) : null; // for Undo
@@ -44,6 +47,28 @@ export async function resolveFromMessage(message) {
   });
 }
 
+/** Enemies with a token on this scene, for the Resolve window. */
+export const sceneEnemies = () => ((typeof canvas === "undefined" ? null : canvas)?.tokens?.placeables ?? []).filter(t => t.actor?.type === "npc").map(t => ({ uuid: t.actor.uuid, label: `${t.name} (HP ${t.actor.system.health.hp.value})` }));
+
+/** The hits go onto an enemy's own sheet. The report is still GM-only, with an Undo that puts its numbers back. */
+async function resolveOnEnemy(message, { r, data, chosen, applied }) {
+  const target = fromUuidSync(r.npcUuid);
+  if (!target) return ui.notifications.warn("That enemy can't be found any more.");
+  const current = targetFromActor(target);
+  const result = resolveShots(current, chosen, data.weapon);
+  const c = result.creature;
+  const snap = t => ({ hp: t.hp.value, armor: t.armor.value, shield: t.shield.value, ablative: t.armor.ablative.value });
+  await target.update(damageUpdate(current, c));
+  const marks = Object.fromEntries(chosen.map(h => [h.n, target.name]));
+  await message.setFlag("ranger", "applied", { ...applied, ...marks });
+  await ChatMessage.create({
+    whisper: game.users.filter(u => u.isGM).map(u => u.id),
+    speaker: { alias: "RANGER" },
+    content: reportHtml({ data, saved: { name: target.name }, result, chosen }),
+    flags: { ranger: { resolve: { attack: message.id, npcUuid: target.uuid, before: snap(current), after: snap(c), shots: chosen.map(h => h.n), prior: Object.fromEntries(chosen.filter(h => applied[h.n]).map(h => [h.n, applied[h.n]])) } } }
+  });
+}
+
 const sameCreature = (a, b) => !!a && !!b && JSON.stringify([a.shield, a.armor, a.hp, !!a.defeated]) === JSON.stringify([b.shield, b.armor, b.hp, !!b.defeated]);
 
 /**
@@ -54,6 +79,7 @@ export async function undoResolve(message, button) {
   if (!game.user.isGM) return;
   const r = message.getFlag("ranger", "resolve");
   if (!r || r.undone) return;
+  if (r.npcUuid) return undoOnEnemy(message, r, button);
   const current = allCreatures().find(c => c.id === r.creatureId);
   if (current && !sameCreature(current, r.after)) {
     return ui.notifications.warn(`${current.name} has changed since this resolve (another attack or edit), so it can't be undone automatically.`);
@@ -70,6 +96,26 @@ export async function undoResolve(message, button) {
   await message.setFlag("ranger", "resolve", { ...r, undone: true });
   if (button) { button.disabled = true; button.textContent = "Undone"; }
   ui.notifications.info(r.before ? `Restored ${r.before.name} to how it was.` : `Removed ${r.after.name} (this resolve created it).`);
+}
+
+async function undoOnEnemy(message, r, button) {
+  const target = fromUuidSync(r.npcUuid);
+  if (!target) return ui.notifications.warn("That enemy can't be found any more.");
+  const h = target.system.health;
+  if (h.hp.value !== r.after.hp || h.armorHp.value !== r.after.armor || h.shieldHp.value !== r.after.shield || (h.ablative?.value ?? 0) !== r.after.ablative) {
+    return ui.notifications.warn(`${target.name} has changed since this resolve (another attack or edit), so it can't be undone automatically.`);
+  }
+  await target.update({ "system.health.hp.value": r.before.hp, "system.health.armorHp.value": r.before.armor, "system.health.shieldHp.value": r.before.shield, ...(h.ablative?.max > 0 ? { "system.health.ablative.value": r.before.ablative } : {}) });
+  const attackMsg = game.messages.get(r.attack);
+  if (attackMsg) {
+    const applied = { ...(attackMsg.getFlag("ranger", "applied") ?? {}) };
+    for (const n of r.shots) { if (r.prior?.[n]) applied[n] = r.prior[n]; else delete applied[n]; }
+    await attackMsg.unsetFlag("ranger", "applied");
+    if (Object.keys(applied).length) await attackMsg.setFlag("ranger", "applied", applied);
+  }
+  await message.setFlag("ranger", "resolve", { ...r, undone: true });
+  if (button) { button.disabled = true; button.textContent = "Undone"; }
+  ui.notifications.info(`Restored ${target.name} to how it was.`);
 }
 
 function reportHtml({ data, saved, result, chosen }) {
@@ -93,7 +139,7 @@ function reportHtml({ data, saved, result, chosen }) {
     ${flags.map(f => `<p class="flag">${esc(f)}</p>`).join("")}
     ${check}
     <div class="report-buttons">
-      ${result.down ? `<button type="button" data-ranger-defeat="${esc(saved.id)}">Mark defeated</button>` : ""}
+      ${result.down && saved.id ? `<button type="button" data-ranger-defeat="${esc(saved.id)}">Mark defeated</button>` : ""}
       <button type="button" data-ranger-undo-resolve>Undo</button>
     </div>
   </div>`;
