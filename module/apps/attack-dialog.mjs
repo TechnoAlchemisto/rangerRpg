@@ -22,6 +22,8 @@ function readOpts(form) {
 /**
  * Ask how a weapon is being used. Resolves to the chosen options, or null if cancelled.
  * ctx: { actor: { weaponSkills, meleePen }, defaultEvasion, targetName, preset?: { title, hands, attackType } }
+ * An NPC attack adds a target picker: ctx.extraHtml goes under the weapon's numbers, ctx.onRender(root) wires it up,
+ * ctx.evasionFor(form) gives the Evasion to preview against, and ctx.collect(form) adds its answers to the result.
  */
 export async function promptAttack(info, ctx) {
   const tracked = (mode = info.modes[0]) => isTracked(info, mode);
@@ -34,6 +36,7 @@ export async function promptAttack(info, ctx) {
     <h3 class="weapon-title">${esc(info.name)}${ctx.preset?.label ? ` <small>${esc(ctx.preset.label)}</small>` : ""}</h3>
     <div class="wstats">${stat}${info.capMax != null ? `<span><em>Loaded</em> ${info.rounds} / ${info.capMax}</span>` : ""}</div>
     ${ctx.targetName ? `<p class="hint">Target: <strong>${esc(ctx.targetName)}</strong></p>` : ""}
+    ${ctx.extraHtml ?? ""}
     ${info.modes.length > 1
       ? `<label data-for="multi-mode">Attack as
       <select name="mode">${info.modes.map(m => `<option value="${m}">${MODE_LABEL[m]}</option>`).join("")}</select>
@@ -58,7 +61,7 @@ export async function promptAttack(info, ctx) {
       <label>Aim (Quick attack only)
         <select name="aim"><option value="none">Not aimed</option><option value="acc">Aimed: +2 accuracy</option><option value="dmg">Aimed: damage advantage</option></select>
       </label>
-      <label>Target evasion <input type="number" name="evasion" value="${ctx.defaultEvasion}"></label>
+      <label ${ctx.evasionFor ? "hidden" : ""}>Target evasion <input type="number" name="evasion" value="${ctx.defaultEvasion}"></label>
       <label data-for="ranged thrown">Distance (spaces) <input type="number" name="distance" min="0" placeholder="optional"></label>
       <label>Cover <select name="cover"><option value="none">None</option><option value="soft">Soft cover (−3)</option><option value="hard">Hard cover (−6)</option></select></label>
       <label class="check moved-check" ${info.unwieldy ? "" : "hidden"}><input type="checkbox" name="moved"> Advanced or moved this turn (Unwieldy −${info.unwieldy})</label>
@@ -95,7 +98,7 @@ export async function promptAttack(info, ctx) {
     position: { width: 470 },
     content, rejectClose: false,
     buttons: [
-      { action: "roll", label: "Attack", icon: "fa-solid fa-crosshairs", default: true, callback: (ev, button) => readOpts(button.form) },
+      { action: "roll", label: "Attack", icon: "fa-solid fa-crosshairs", default: true, callback: (ev, button) => ({ ...readOpts(button.form), ...(ctx.collect?.(button.form) ?? {}) }) },
       { action: "cancel", label: "Cancel", callback: () => null }
     ],
     render: (event, dialog) => {
@@ -105,6 +108,7 @@ export async function promptAttack(info, ctx) {
       const set = (name, val) => { f[name].value = val; };
 
       const sync = () => {
+        if (ctx.evasionFor) f.evasion.value = ctx.evasionFor(form); // an NPC attack previews against the first chosen target
         const mode = modeNow(), full = f.attackType.value === "full";
         // skills for this mode
         const keep = f.skill.value;
@@ -166,6 +170,7 @@ export async function promptAttack(info, ctx) {
       }
       form.addEventListener("input", sync);
       form.addEventListener("change", sync);
+      ctx.onRender?.(root, form, sync);
       sync();
     }
   });

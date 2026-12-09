@@ -31,3 +31,6 @@ export function damageBreakdown(damage, { critBonus, rending, sources } = {}) {
 }
 
 export const breakdownHtml = lines => (lines.length ? `<span class="dmg-src">${lines.map(esc).join("<br>")}</span>` : "");
+
+/** A damage number shown big; hover for how it was worked out. */
+export const damageNumber = (value, lines) => `<strong class="dmg-big"${lines?.length ? ` data-tooltip="${esc(lines.join(" · "))}"` : ""}>${esc(value)}</strong>`;

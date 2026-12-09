@@ -4,6 +4,33 @@ import { parseTags } from "./gear/weapon.mjs";
 const n0 = v => { const x = Math.trunc(Number(v)); return Number.isFinite(x) ? x : 0; };
 const pos = v => Math.max(0, n0(v));
 
+/**
+ * A typed-in attack row dressed as a weapon, so it goes through the same attack dialog and rules as a character's weapon:
+ * quick and full attacks, aiming, cover, advantage. Its Hit is the weapon's Accuracy (there is no separate skill),
+ * and NPCs don't jam.
+ */
+export function rowToWeaponInfo(row) {
+  const tags = parseTags(row.tags);
+  const tv = k => (typeof tags.get(k) === "number" ? tags.get(k) : 0);
+  const thrown = tags.has("thrown"), melee = !!row.melee || tags.has("melee");
+  const ammoMax = pos(row.ammoMax);
+  return {
+    name: row.name || "Attack", attachments: { codes: [], changes: {}, notes: [], count: 0 }, stats: { Tags: row.tags ?? "" }, tags, ammoClass: "", ammo: null,
+    damageSources: [{ label: "Attack", value: String(row.damage ?? "").trim() }],
+    modes: melee ? ["melee"] : thrown ? ["thrown"] : ["ranged"], melee, thrown, typeSkills: [],
+    acc: n0(row.hit), recoil: pos(row.recoil), auto: Math.max(1, pos(row.auto) || tv("auto") || 1), range: pos(row.range), damage: String(row.damage ?? "").trim(), pen: pos(row.pen),
+    sidearm: tags.has("sidearm"), cqb: tags.has("cqb"), slow: tags.has("slow"), finesse: tags.has("finesse"), explosive: tags.has("explosive"), rending: tags.has("rending"),
+    partial: 0, longReload: 0, powerAttack: tags.has("powerattack"), overcharge: false, minDist: tv("mindist") || tv("mindistance"),
+    antiPersonnel: tags.has("antipersonnel"), antiArmor: tags.has("antiarmor"), disrupting: tags.has("disrupting"), flame: tags.has("flame"), shallow: tags.has("shallow"), rupture: tv("rupture"),
+    reloadProgress: 0, powered: false, twoHanded: tags.has("twohanded"), superheavy: false, mounted: false,
+    grenade: thrown && /grenade/i.test(row.name ?? ""), unwieldy: tv("unwieldy"), unreliable: 0, reliable: 0,
+    critX: tv("crit") || 20, multishot: tv("multishot") || 1, capMax: ammoMax > 0 ? ammoMax : null, capType: "", rounds: pos(row.ammo), condition: 0
+  };
+}
+
+/** The weapon skills an NPC attack can use: every one is the same modifier (an NPC has no skills of its own). */
+export const npcSkills = (keys, mod) => Object.fromEntries(keys.map(k => [k, n0(mod)]));
+
 export const blankAttack = id => ({ id, name: "New attack", hit: 0, damage: "1d6", pen: 0, auto: 1, range: 0, recoil: 0, tags: "", melee: false, ammo: 0, ammoMax: 0, note: "" });
 export const blankLoadout = (id, attackId, name = "Default") => ({
   id, name, attacks: [blankAttack(attackId)], armorMax: 0, rating: 0, resist: 0, deflect: 0, ablative: 0, shieldMax: 0, mitigation: 0, suit: false, note: ""
@@ -28,36 +55,6 @@ export function loadoutUpdate(loadout) {
     "system.suit": !!L.suit
   };
 }
-
-/** An attack row -> the numbers and flags the attack and damage engines read. */
-export function attackInfo(a) {
-  const tags = parseTags(a.tags);
-  const tv = k => (typeof tags.get(k) === "number" ? tags.get(k) : 0);
-  const melee = !!a.melee || tags.has("melee");
-  return {
-    name: a.name || "Attack", hit: n0(a.hit), damage: String(a.damage ?? "").trim(), pen: pos(a.pen),
-    auto: Math.max(1, pos(a.auto) || tv("auto") || 1), recoil: pos(a.recoil), range: pos(a.range),
-    critX: tv("crit") || 20, multishot: tv("multishot") || 1, melee,
-    flags: {
-      melee, antiPersonnel: tags.has("antipersonnel"), antiArmor: tags.has("antiarmor"), disrupting: tags.has("disrupting"),
-      rupture: tv("rupture"), flame: tags.has("flame"), explosive: tags.has("explosive"), shallow: tags.has("shallow")
-    },
-    ammoMax: pos(a.ammoMax), ammo: pos(a.ammo)
-  };
-}
-
-/** The modifiers `resolveAttack` wants, for one target. Mode is "adv", "dis" or "normal". */
-export function npcMods(info, { bonus = 0, mode = "normal", pulls = 1 } = {}, evasion = 10) {
-  const p = Math.min(Math.max(1, pos(pulls) || 1), info.auto);
-  return {
-    flat: info.hit + n0(bonus), mode, critThreshold: Math.max(2, info.critX), multishot: info.multishot, pulls: p,
-    recoil: info.recoil, evasion: n0(evasion), pen: info.pen, extreme: false, kindRanged: false, autoMiss: null,
-    ammoSpent: info.ammoMax > 0 ? p * info.multishot : 0
-  };
-}
-
-/** Can the attack be made with the ammo it has left? Attacks with no ammo limit (ammoMax 0) always can. */
-export const hasAmmo = (info, spent) => info.ammoMax === 0 || info.ammo >= spent;
 
 /** Elite and variant reminders for the sheet. */
 export function eliteNotes(system) {

@@ -1,6 +1,7 @@
 import { resolveShots } from "./damage.mjs";
 import { promptTakeDamage } from "./apps/damage-dialog.mjs";
 import { esc } from "./util.mjs";
+import { damageNumber } from "./breakdown.mjs";
 
 const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
 
@@ -67,8 +68,7 @@ export async function takeDamage(actor) {
 function damageCard({ actor, o, result, halved, damage, tags, before, after, maxHP, luck }) {
   const c = result.creature, hits = result.hits.length;
   const rows = result.hits.map(h => `
-    <tr><td>${h.n}</td><td>${h.damage}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>
-    <tr class="why"><td></td><td colspan="4">${h.steps.map(esc).join(" ")}</td></tr>`).join("");
+    <tr><td>${h.n}</td><td>${damageNumber(h.damage, h.steps)}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>`).join("");
   const flags = [];
   if (halved) flags.push(`Agility check passed: half damage (${o.damage} → ${damage}, rounded down).`);
   if (result.staggered) flags.push("Staggered: you took HP damage, so you can't Advance on your next turn.");

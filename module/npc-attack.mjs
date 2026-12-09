@@ -1,9 +1,12 @@
-import { resolveAttack } from "./attack.mjs";
+import { computeModifiers, resolveAttack, isTracked } from "./attack.mjs";
 import { resolveShots } from "./damage.mjs";
 import { damageRoller, hitEffectLines } from "./attack-roll.mjs";
 import { targetFromActor } from "./take-damage.mjs";
-import { activeLoadout, attackInfo, hasAmmo, itemAttackInfo, npcMods } from "./npc.mjs";
+import { activeLoadout, npcSkills, rowToWeaponInfo } from "./npc.mjs";
 import { weaponInfo } from "./gear/weapon.mjs";
+import { promptAttack } from "./apps/attack-dialog.mjs";
+import { damageBreakdown, damageNumber } from "./breakdown.mjs";
+import { RANGER } from "./config.mjs";
 import { esc, fmt } from "./util.mjs";
 import { getCatalog } from "./gear/catalog.mjs";
 import { withValue } from "./gear/display.mjs";
@@ -30,70 +33,38 @@ export function targetChoices(actor) {
 const actorForChoice = v => (v.startsWith("t:") ? canvas.tokens.get(v.slice(2))?.actor : game.actors.get(v.slice(2))) ?? null;
 
 /**
- * Ask who is being attacked (the GM's targeted tokens come pre-filled, each can be swapped or removed, more can be added),
- * and show the attack's numbers like a weapon attack does. Resolves to { targets: [{ actor, name }], bonus, mode, pulls, free } or null.
+ * The "who is it attacking?" part of the attack window: the GM's targeted tokens come pre-filled, each can be swapped
+ * or removed, more can be added. Returns the pieces `promptAttack` takes.
  */
-async function promptNpcAttack(actor, info, row, catalog) {
-  const { DialogV2 } = foundry.applications.api;
+function targetPicker(actor, info) {
   const { scene, others } = targetChoices(actor);
   const targeted = scene.filter(c => c.targeted);
   const opt = (c, sel) => `<option value="${esc(c.value)}" data-evasion="${evasionOf(c.actor)}" ${sel ? "selected" : ""}>${esc(c.label)}${c.targeted ? " (targeted)" : ""}</option>`;
   const options = sel => `<option value="" data-evasion="">— no target —</option>`
     + (scene.length ? `<optgroup label="In this scene">${[...scene].sort((a, b) => Number(b.targeted) - Number(a.targeted)).map(c => opt(c, sel?.value === c.value)).join("")}</optgroup>` : "")
     + (others.length ? `<optgroup label="Not on this scene">${others.map(c => opt(c, sel?.value === c.value)).join("")}</optgroup>` : "");
-  const row1 = sel => `<div class="trow"><select name="target">${options(sel)}</select><button type="button" class="icon" data-remove aria-label="Remove target">✕</button></div>`;
-  const stat = [["Hit", fmt(info.hit)], ["Damage", info.damage], ["Pen", info.pen], ["Crit", info.critX < 20 ? `${info.critX}+` : "20"], ["Auto", info.auto], ["Recoil", info.recoil], ["Range", info.range || "–"]]
-    .map(([k, v]) => `<span><em>${k}</em> ${esc(v)}</span>`).join("");
-  const tags = String(row.tags ?? "").split(/[,\n]/).map(t => t.trim()).filter(Boolean)
-    .map(t => `<span class="chip" data-tooltip="${esc(withValue(t, catalog?.tagEffect(t) ?? ""))}">${esc(t)}</span>`).join("");
-  const ammoLine = info.ammoMax > 0 ? `<span><em>Ammo</em> ${info.ammo} / ${info.ammoMax}</span>` : "";
-  const content = `<div class="roll-form npc-attack ranger-attack">
-    <h3 class="weapon-title">${esc(info.name)}</h3>
-    <div class="wstats">${stat}${ammoLine}</div>
-    ${tags ? `<div class="tagrow">${tags}</div>` : ""}
-    ${row.note ? `<p class="hint">${esc(row.note)}</p>` : ""}
-    <p class="hint">${targeted.length ? "Your targeted tokens are filled in. Change a target with its dropdown, or add or remove others." : "No token is targeted. Pick who is being attacked."}${info.ammoMax > 0 ? " Each target is a separate attack and spends ammo." : ""}</p>
-    <div class="targets">${(targeted.length ? targeted : [null]).map(row1).join("")}</div>
+  const row = sel => `<div class="trow"><select name="target">${options(sel)}</select><button type="button" class="icon" data-remove aria-label="Remove target">✕</button></div>`;
+  const tracked = isTracked(info, info.modes[0]);
+  const extraHtml = `<div class="npc-targets">
+    <p class="hint">${targeted.length ? "Your targeted tokens are filled in. Change a target with its dropdown, or add or remove others." : "No token is targeted. Pick who is being attacked."} Each target is a separate attack${tracked ? " and spends ammo" : ""}, rolled against its own Evasion.</p>
+    <div class="targets">${(targeted.length ? targeted : [null]).map(row).join("")}</div>
     <button type="button" data-add>+ Add target</button>
-    <div class="cols">
-      <label>Attack modifier <input type="number" name="bonus" value="0" step="1"></label>
-      <label>Roll <select name="mode"><option value="normal">Normal</option><option value="adv">Advantage</option><option value="dis">Disadvantage</option></select></label>
-      ${info.auto > 1 ? `<label>Pulls (Auto ${info.auto}) <input type="number" name="pulls" value="1" min="1" max="${info.auto}" step="1"></label>` : ""}
-    </div>
-    <label class="check"><input type="checkbox" name="free"> <span>Don't spend ammo</span></label>
-    <p class="tohit" data-role="tohit"></p>
+    ${tracked ? `<label class="check"><input type="checkbox" name="free"> <span>Don't spend ammo</span></label>` : ""}
   </div>`;
-  const tpl = row1(null);
-  return DialogV2.wait({
-    window: { title: `${info.name}: who is it attacking?` }, classes: ["ranger-roll"], position: { width: 460 }, rejectClose: false,
-    content,
-    render: (event, dialog) => {
-      const el = dialog.element, form = el.querySelector("form") ?? el;
-      const box = el.querySelector(".targets");
-      // the live line: the attack's total bonus and what each chosen target's Evasion is
-      const sync = () => {
-        const bonus = Number(form.querySelector("[name=bonus]").value) || 0, mode = form.querySelector("[name=mode]").value;
-        const evs = [...el.querySelectorAll("select[name=target]")].map(s => s.selectedOptions[0]).filter(o => o?.value).map(o => `${o.textContent.replace(/ \(.*\)$/, "")} ${o.dataset.evasion}`);
-        el.querySelector("[data-role=tohit]").innerHTML = `1d20 ${fmt(info.hit + bonus)}${mode === "adv" ? " · advantage" : mode === "dis" ? " · disadvantage" : ""}${evs.length ? ` vs Evasion: ${esc(evs.join(", "))}` : ""}`;
-      };
-      el.querySelector("[data-add]").addEventListener("click", () => { box.insertAdjacentHTML("beforeend", tpl); sync(); });
-      el.addEventListener("click", ev => { const b = ev.target.closest("[data-remove]"); if (b) { b.closest(".trow").remove(); sync(); } });
-      el.addEventListener("change", sync); el.addEventListener("input", sync);
-      sync();
+  const chosen = form => [...form.querySelectorAll("select[name=target]")].map(s => s.selectedOptions[0]).filter(o => o?.value);
+  return {
+    extraHtml,
+    onRender: (root, form, sync) => {
+      root.querySelector("[data-add]").addEventListener("click", () => { root.querySelector(".targets").insertAdjacentHTML("beforeend", row(null)); sync(); });
+      root.addEventListener("click", ev => { const b = ev.target.closest("[data-remove]"); if (b) { b.closest(".trow").remove(); sync(); } });
     },
-    buttons: [
-      {
-        action: "go", label: "Attack", default: true,
-        callback: (ev, b) => {
-          const f = b.form.elements;
-          const values = [...new Set([...b.form.querySelectorAll("select[name=target]")].map(s => s.value).filter(Boolean))];
-          const targets = values.map(v => actorForChoice(v)).filter(Boolean).map(a => ({ actor: a, name: a.token?.name ?? a.name }));
-          return { targets, bonus: Number(f.bonus.value) || 0, mode: f.mode.value, pulls: f.pulls ? Number(f.pulls.value) || 1 : 1, free: f.free.checked };
-        }
-      },
-      { action: "cancel", label: "Cancel", callback: () => null }
-    ]
-  });
+    evasionFor: form => Number(chosen(form)[0]?.dataset.evasion) || 10,
+    defaultEvasion: Number(targeted[0] && evasionOf(targeted[0].actor)) || 10,
+    collect: form => ({
+      targets: [...new Set(chosen(form).map(o => o.value))].map(v => actorForChoice(v)).filter(Boolean).map(a => ({ actor: a, name: a.token?.name ?? a.name })),
+      free: !!form.elements.free?.checked
+    })
+  };
 }
 
 /** What changes on a target's sheet when `c` (the engine's result) replaces `current`. */
@@ -104,75 +75,107 @@ export function damageUpdate(current, c) {
   };
 }
 
-/** Make one of an NPC's attacks against the targets the GM confirms. Damage is applied afterwards with the card's Apply Damage button. */
+/**
+ * Make one of an NPC's attacks. It is either a weapon item the NPC carries (catalog stats, attachments, loaded ammo, its own skill
+ * modifier) or an attack typed into the loadout. Both use the same attack window and rules as a character's weapon. Damage is
+ * applied afterwards with the card's Apply Damage button.
+ */
 export async function npcAttack(actor, attackId) {
   const loadout = activeLoadout(actor.system);
-  // an attack is either one typed into the loadout, or a weapon item the NPC carries (catalog stats, attachments and loaded ammo)
   const item = actor.items?.get(attackId);
-  let row = loadout?.attacks?.find(a => a.id === attackId), info;
-  if (item?.type === "weapon") {
-    const w = weaponInfo(item);
-    info = itemAttackInfo(w, item.system.npcHit);
-    row = { tags: w.stats?.[Object.keys(w.stats ?? {}).find(k => /tags/i.test(k))] ?? "", note: "" };
-  } else if (row) info = attackInfo(row);
+  const row = loadout?.attacks?.find(a => a.id === attackId);
+  let info, skill = 0;
+  if (item?.type === "weapon") { info = { ...weaponInfo(item), unreliable: 0, reliable: 0 }; skill = item.system.npcHit ?? 0; } // NPCs don't jam
+  else if (row) info = rowToWeaponInfo(row);
   if (!info) return ui.notifications.warn("That attack can't be found.");
   if (!info.damage) return ui.notifications.warn(`${info.name} has no damage. Add a damage roll such as 1d8 + 2.`);
-  const catalog = await getCatalog();
-  const o = await promptNpcAttack(actor, info, row, catalog);
+
+  const picker = targetPicker(actor, info);
+  const o = await promptAttack(info, {
+    actor: { weaponSkills: npcSkills(Object.keys(RANGER.weaponSkills), skill), meleePen: 0 },
+    defaultEvasion: picker.defaultEvasion, extraHtml: picker.extraHtml, onRender: picker.onRender, evasionFor: picker.evasionFor, collect: picker.collect
+  });
   if (!o) return;
   if (!o.targets.length) return ui.notifications.warn("Pick at least one target.");
 
-  let ammo = info.ammo;
+  const catalog = await getCatalog();
+  let rounds = info.rounds;
   const rolls = [];
   for (const { actor: target, name } of o.targets) {
-    const mods = npcMods(info, o, evasionOf(target));
+    const mods = computeModifiers(info, { weaponSkills: npcSkills(Object.keys(RANGER.weaponSkills), skill), meleePen: 0 }, { ...o, evasion: evasionOf(target) });
+    mods.kindRanged = false; // no malfunctions for NPCs
     const spent = o.free ? 0 : mods.ammoSpent;
-    if (!hasAmmo({ ...info, ammo }, spent)) { ui.notifications.warn(`${info.name} is out of ammo (${ammo} left, needs ${spent}).`); break; }
+    if (spent > rounds) { ui.notifications.warn(`${info.name} needs ${spent} round${spent === 1 ? "" : "s"} but has ${rounds} loaded. Reload it first.`); break; }
     const evaluate = async f => { const r = await new Roll(f).evaluate(); rolls.push(r); return r; };
     const res = await resolveAttack({
-      info: { ...info, unreliable: 0 }, mods, o: { mode: info.melee ? "melee" : "ranged", attackType: "full", critChoice: "double" },
+      info, mods, o,
       rollNat: async mode => (await evaluate(mode === "adv" ? "2d20kh" : mode === "dis" ? "2d20kl" : "1d20")).dice[0].total,
-      rollDamage: damageRoller(evaluate), rollDrift: async () => ({ direction: 1, spaces: 0 })
+      rollDamage: damageRoller(evaluate),
+      rollDrift: async () => ({ direction: (await evaluate("1d2")).total, spaces: (await evaluate("2d4")).total })
     });
-    ammo -= spent;
+    rounds -= spent;
 
     // every pull that hit, in order. They are dealt when someone presses Apply Damage.
     const shots = [];
-    for (const slot of res.slots) for (const s of slot.shots) if (s.hit && s.damage) shots.push({ n: shots.length + 1, damage: s.damage.final, pen: s.pen, ignoreArmor: false });
+    for (const slot of res.slots) for (const s of slot.shots) if (s.hit && s.damage) shots.push({ n: shots.length + 1, damage: s.damage.final, pen: s.pen, ignoreArmor: s.critBonus === "armor" });
+    const flags = { melee: o.mode === "melee", antiPersonnel: info.antiPersonnel, antiArmor: info.antiArmor, disrupting: info.disrupting, rupture: info.rupture, flame: info.flame, explosive: info.explosive, shallow: info.shallow };
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor, token: actor.token }),
-      content: attackCard({ actor, name, row, info, mods, res, shots }),
+      content: attackCard({ actor, name, info, mods, o, res, shots, left: rounds, spent, catalog }),
       rolls: [...rolls.splice(0)],
-      flags: { ranger: shots.length ? { npcHit: { target: target.uuid, attacker: actor.name, attack: info.name, shots, weapon: info.flags } } : {} }
+      flags: { ranger: shots.length ? { npcHit: { target: target.uuid, attacker: actor.name, attack: info.name, shots, weapon: flags } } : {} }
     });
   }
 
-  if (!o.free && info.ammoMax > 0 && ammo !== info.ammo && item?.type === "weapon") {
-    await item.update({ "system.rounds": Math.max(0, ammo) });
-  } else if (!o.free && info.ammoMax > 0 && ammo !== info.ammo) {
-    const loadouts = foundry.utils.deepClone(actor.system.loadouts);
-    const l = loadouts.find(x => x.id === loadout.id);
-    l.attacks.find(a => a.id === attackId).ammo = Math.max(0, ammo);
-    await actor.update({ "system.loadouts": loadouts });
+  if (info.capMax != null && rounds !== info.rounds) {
+    if (item) await item.update({ "system.rounds": Math.max(0, rounds) });
+    else {
+      const loadouts = foundry.utils.deepClone(actor.system.loadouts);
+      loadouts.find(x => x.id === loadout.id).attacks.find(a => a.id === attackId).ammo = Math.max(0, rounds);
+      await actor.update({ "system.loadouts": loadouts });
+    }
   }
 }
 
 const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
 
-/** The roll: what was rolled, what hit, and the damage dealt per hit. Damage reaches the target when Apply Damage is pressed. */
-function attackCard({ actor, name, row, info, mods, res, shots }) {
+/** The roll, laid out like a character's attack card. Damage reaches the target when Apply Damage is pressed. */
+function attackCard({ actor, name, info, mods, o, res, shots, left, spent, catalog }) {
+  const type = o.attackType === "full" ? "Full attack" : "Quick attack";
   const modeTag = mods.mode === "adv" ? " · advantage" : mods.mode === "dis" ? " · disadvantage" : "";
-  let html = `<div class="ranger-resolve-card npc-attack-card"><header><strong>${esc(actor.name)}: ${esc(info.name)}</strong><span>vs ${esc(name)}</span></header>`;
-  html += `<p class="tohit">1d20 ${fmt(mods.flat)} vs evasion ${mods.evasion}${modeTag}</p>`;
-  for (const slot of res.slots) {
-    html += `<p class="note">${slot.shots.map(s => `Natural ${slot.nat} → ${s.total}: <strong>${s.hit ? (slot.crit ? "CRITICAL HIT" : "Hit") : "Miss"}</strong>`).join(" · ")}</p>`;
+  const parts = mods.parts.map(p => `${esc(p.label)} ${fmt(p.value)}`).join(", ");
+  let html = `<div class="ranger-attack-card npc-attack-card"><header><strong>${esc(actor.name)}: ${esc(info.name)}</strong><span>${type}${o.aim === "acc" ? ", aimed" : o.aim === "dmg" ? ", aimed (damage)" : ""} · vs ${esc(name)}</span></header>`;
+  html += `<p class="tohit">1d20 ${fmt(mods.flat)} vs evasion ${mods.evasion}${modeTag}<br><small>${parts}</small></p>`;
+  for (const n of mods.notes) html += `<p class="note">${esc(n)}</p>`;
+  if (mods.autoMiss) html += `<p class="banner miss">Automatic miss: ${esc(mods.autoMiss)}.</p>`;
+  if (res.slots.length) {
+    let n = 0, total = 0;
+    html += `<table><thead><tr><th>Shot</th><th>Roll</th><th>Result</th><th>Damage</th><th>Pen</th></tr></thead><tbody>`;
+    for (let k = 0; k < mods.pulls; k++) {
+      res.slots.forEach(slot => {
+        const s = slot.shots[k]; n++;
+        const roll = s.total === null ? "auto" : `${s.total}${k === 0 ? ` <small>(nat ${slot.nat})</small>` : ` <small>(−${mods.recoil * k} recoil)</small>`}`;
+        const badge = s.hit ? (slot.crit && k === 0 ? `<span class="badge crit">CRIT</span>` : `<span class="badge hit">Hit</span>`) : `<span class="badge miss">Miss</span>`;
+        let dmg = "–";
+        if (s.hit && s.damage) {
+          total += s.damage.final;
+          dmg = damageNumber(s.damage.final, damageBreakdown(s.damage, { critBonus: s.critBonus, rending: info.rending, sources: info.damageSources }));
+        }
+        html += `<tr><td>${n}</td><td>${roll}</td><td>${badge}</td><td>${dmg}</td><td>${s.hit ? s.pen : "–"}</td></tr>`;
+      });
+    }
+    html += `</tbody></table>`;
+    const hits = res.slots.flatMap(s => s.shots).filter(s => s.hit).length;
+    html += `<p class="sum">${hits} hit${hits === 1 ? "" : "s"}, <strong>${total}</strong> total damage.</p>`;
   }
-  if (!shots.length) return html + `<p class="flag">No hit, so no damage.</p></div>`;
-  const tagChips = String(row.tags ?? "").split(/[,\n]/).map(t => t.trim()).filter(Boolean).map(n => ({ name: n }));
-  html += `<p class="dealt">Damage: ${shots.map(s => `<strong>${s.damage}</strong>`).join(" + ")}${shots[0].pen ? `, Pen ${shots[0].pen}` : ""}</p>`;
-  html += hitEffectLines(tagChips, res);
-  html += `<button type="button" data-ranger-apply data-tooltip="Puts this damage on ${esc(name)}'s sheet (Shield, then Armor, then HP). The GM or the sheet's owner can press it.">Apply Damage to ${esc(name)}</button></div>`;
-  return html;
+  if (res.drift) html += `<p class="banner miss">Missed: it drifts ${res.drift.spaces} space${res.drift.spaces === 1 ? "" : "s"} ${res.drift.direction === 1 ? "past the target" : "short of the target"}, then explodes. Roll its damage by hand.</p>`;
+  const tagsKey = Object.keys(info.stats ?? {}).find(k => /tags/i.test(k));
+  const tagChips = String(info.stats?.[tagsKey] ?? "").split(/[,\n]/).map(t => t.trim()).filter(Boolean);
+  html += hitEffectLines(tagChips.map(n => ({ name: n })), res);
+  if (tagChips.length) html += `<div class="tags">${tagChips.map(t => `<span class="chip" data-tooltip="${esc(withValue(t, catalog?.tagEffect(t) ?? ""))}">${esc(t)}</span>`).join("")}</div>`;
+  if (info.capMax != null && o.mode !== "melee") html += `<p class="ammo">Ammo: ${spent} spent, ${left} / ${info.capMax} left.</p>`;
+  if (shots.length) html += `<button type="button" data-ranger-apply data-tooltip="Puts this damage on ${esc(name)}'s sheet (Shield, then Armor, then HP). The GM or the sheet's owner can press it.">Apply Damage to ${esc(name)}</button>`;
+  return html + `</div>`;
 }
 
 /** Has this roll's damage already been put on the sheet? (Looks for the result card it made.) */
@@ -192,9 +195,7 @@ export async function applyNpcHit(message, button) {
   const c = result.creature, maxHP = current.hp.max;
   const before = { hp: current.hp.value, armor: current.armor.value, shield: current.shield.value, ablative: current.armor.ablative.value };
   const after = { hp: c.hp.value, armor: c.armor.value, shield: c.shield.value, ablative: c.armor.ablative.value };
-  const rows = result.hits.map(h => `
-    <tr><td>${h.n}</td><td>${h.damage}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>
-    <tr class="why"><td></td><td colspan="4">${h.steps.map(esc).join(" ")}</td></tr>`).join("");
+  const rows = result.hits.map(h => `<tr><td>${h.n}</td><td>${damageNumber(h.damage, h.steps)}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>`).join("");
   const flags = [];
   if (result.staggered) flags.push("Staggered: took HP damage, can't Advance on its next turn.");
   if (result.lostHalfAction) flags.push("Penetration: loses a half action (doesn't stack).");
