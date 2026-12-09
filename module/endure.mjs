@@ -14,7 +14,7 @@ export function endurePlan({ hp, maxHP, wounds, maxWounds }) {
   return { heal, hp: hp + heal, wounds: wounds + 1, dies: wounds + 1 > maxWounds };
 }
 
-/** The Body check DC each turn in Critical Condition. */
+/** The Body check DC at the start of each of your turns in Critical Condition. */
 export const survivalDC = wounds => 6 + 2 * wounds;
 
 /** "crawl" on 20+, "success" at or over the DC, "failure" under it. (A 20+ that doesn't beat the DC still fails.) */
@@ -52,7 +52,7 @@ export async function endureOrCollapse(actor) {
     classes: ["ranger-roll"],
     content: `<div class="roll-prompt"><p>Your HP is <strong>${h.hp.value}</strong>. You can keep fighting or fall.</p>
       <p class="hint"><strong>Endure:</strong> take a Wound (${h.wounds} → ${h.wounds + 1} of ${d.maxWounds}) and heal ${plan.heal} HP (to ${plan.hp}).${plan.dies ? " <strong>That is one Wound too many: you would die.</strong>" : ""}</p>
-      <p class="hint"><strong>Collapse:</strong> go into Critical Condition. You can't act, and you make a Body check each turn to hold on.</p>
+      <p class="hint"><strong>Collapse:</strong> go into Critical Condition. You can't act, and you make a Survival Test (a Body check) at the start of each of your turns to hold on.</p>
       ${can ? "" : `<p class="hint"><strong>You can't Endure:</strong> your HP is at or below −${d.maxHP}.</p>`}</div>`,
     rejectClose: false,
     buttons: [
@@ -68,11 +68,11 @@ export async function endureOrCollapse(actor) {
     await say(actor, `<p><strong>${esc(actor.name)}</strong> grits their teeth and endures: they stay in the fight and take 1 Wound (${plan.wounds} of ${d.maxWounds}), healing ${plan.heal} HP to ${plan.hp}.</p>`);
   } else if (choice === "collapse") {
     await actor.update({ "system.critical": true });
-    await say(actor, `<p><strong>${esc(actor.name)}</strong> collapses into <strong>Critical Condition</strong>. They can't act, and must pass a Survival Test (Body, DC ${survivalDC(h.wounds)}) each turn.</p>`);
+    await say(actor, `<p><strong>${esc(actor.name)}</strong> collapses into <strong>Critical Condition</strong>. They can't act, and must pass a Survival Test (Body, DC ${survivalDC(h.wounds)}) at the start of each of their turns.</p>`);
   }
 }
 
-/** One turn in Critical Condition: Body check against 6 + 2 per Wound. */
+/** The start of one of your turns in Critical Condition: Body check against 6 + 2 per Wound. */
 export async function survivalTest(actor) {
   const s = actor.system, d = s.derived, h = s.health;
   if (!s.critical || s.dead) return;
