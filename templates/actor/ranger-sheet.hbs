@@ -115,19 +115,19 @@
 
     <div class="grid two">
       <fieldset>
-        <legend>Calculated stats</legend>
+        <legend>Calculated stats <small>hover a stat to see how it is worked out</small></legend>
         <table>
           <thead><tr><th>Stat</th><th>Bonus</th><th>Total</th></tr></thead>
           <tbody>
             {{#each bonusStats}}
             <tr>
-              <td>{{label}}</td>
+              <td><span class="calc" data-tooltip="{{tip}}">{{label}}</span></td>
               <td><input class="mod" type="number" name="system.bonus.{{key}}" value="{{value}}"></td>
-              <td class="total">{{lookup ../derived key}}</td>
+              <td class="total"><span class="calc" data-tooltip="{{tip}}">{{lookup ../derived key}}</span></td>
             </tr>
             {{/each}}
-            <tr><td>Presence</td><td></td><td class="total">{{derived.pres}}</td></tr>
-            <tr><td>Melee penetration bonus</td><td></td><td class="total">{{derived.meleePen}}</td></tr>
+            <tr><td><span class="calc" data-tooltip="{{presTip}}">Presence</span></td><td></td><td class="total"><span class="calc" data-tooltip="{{presTip}}">{{derived.pres}}</span></td></tr>
+            <tr><td><span class="calc" data-tooltip="{{meleePenTip}}">Melee penetration bonus</span></td><td></td><td class="total"><span class="calc" data-tooltip="{{meleePenTip}}">{{derived.meleePen}}</span></td></tr>
           </tbody>
         </table>
         {{#if atMaxLevel}}<p class="hint">Max level reward included: +1 wound and +2 initiative.</p>{{/if}}
