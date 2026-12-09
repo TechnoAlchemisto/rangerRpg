@@ -45,16 +45,24 @@ export async function vehicleDamage(actor, item) {
   if (!o) return;
   if (!(o.damage > 0)) return ui.notifications.warn("Enter how much damage each hit does.");
   const hits = Array.from({ length: Math.max(1, Math.trunc(o.hits) || 1) }, () => ({ damage: o.damage, pen: o.pen }));
-  const v = vehicleOf(item);
-  const before = JSON.parse(JSON.stringify(v.chunks));
-  const plan = planVehicleDamage(v, hits, { antiArmor: o.antiArmor });
+  await applyVehicleHits(actor, item, hits, { antiArmor: o.antiArmor });
+}
+
+/**
+ * Put hits ([{ damage, pen }]) on a vehicle and post what happened. Used by Take damage, by an NPC attack's Apply Damage button and by
+ * the GM's Resolve (which whispers it). `from` is the attack message these hits came from, so they can't be applied twice.
+ */
+export async function applyVehicleHits(actor, item, hits, { antiArmor = false, whisper, from, source } = {}) {
+  const plan = planVehicleDamage(vehicleOf(item), hits, { antiArmor });
   await item.update({ "system.chunks": plan.chunks, "system.complications": plan.complications });
   const events = plan.events.map(e => ({ tier: e.tier, extra: !!e.extra, n: e.n }));
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    content: damageCard({ item, plan, before, o }),
-    flags: { ranger: { vehicle: { actor: actor.id, item: item.id, uuid: item.uuid, events, done: {} } } }
+    ...(whisper ? { whisper } : {}),
+    content: damageCard({ item, plan, hits, source }),
+    flags: { ranger: { vehicle: { actor: actor.id, item: item.id, uuid: item.uuid, events, done: {}, ...(from ? { from } : {}) } } }
   });
+  return plan;
 }
 
 /** The Roll complication button on a damage card: rolls the d4 for that chunk and applies the result. */
@@ -84,14 +92,13 @@ export async function rollComplicationFromMessage(message, button) {
   });
 }
 
-function damageCard({ item, plan, before, o }) {
-  void before;
+function damageCard({ item, plan, hits, source }) {
   const rows = plan.hits.map(h => `<li><strong>Hit ${h.n}:</strong> ${h.steps.map(esc).join(" ")}</li>`).join("");
   const events = plan.events.map((e, i) => `<li><strong>${TIER_LABEL[e.tier]} complication${e.extra ? " (extra, several chunks removed at once)" : ""}</strong>
     <button type="button" data-ranger-vcomp data-event="${i}" data-tooltip="${esc(`${TIER_LABEL[e.tier]} table (d4) ${tableText(e.tier)}`)}">Roll d4: ${TIER_LABEL[e.tier]} complication</button></li>`).join("");
   const now = TIERS.map(k => `${TIER_LABEL[k]} ${plan.chunks[k].value} / ${plan.chunks[k].max}`).join(" · ");
   return `<div class="ranger-resolve-card vehicle-damage">
-    <header><strong>${esc(item.name)} takes damage</strong><span>${plan.hits.length} hit${plan.hits.length === 1 ? "" : "s"} of ${o.damage}, Pen ${o.pen}</span></header>
+    <header><strong>${esc(item.name)} takes damage</strong><span>${source ? `${esc(source)}: ` : ""}${plan.hits.length} hit${plan.hits.length === 1 ? "" : "s"}${hits.every(h => h.damage === hits[0].damage && h.pen === hits[0].pen) ? ` of ${hits[0].damage}, Pen ${hits[0].pen}` : ""}</span></header>
     <ul class="vsteps">${rows}</ul>
     <p class="now">Now: ${esc(now)}</p>
     ${events ? `<ul class="vevents">${events}</ul>` : ""}
