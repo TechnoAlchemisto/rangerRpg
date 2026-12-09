@@ -29,6 +29,8 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
       critBonus: int(0, { min: 0 }),
       /** Died: ran out of Wounds. */
       dead: new BooleanField({ initial: false }),
+      /** Backpack set down (a half action): the Load penalties are ignored while this is ticked. */
+      backpackDropped: new BooleanField({ initial: false }),
       certPoints: int(3, { min: 0 }),
       /** Civil certification points: one every 3 levels (see rules.mjs). */
       civilPoints: int(0, { min: 0 }),
@@ -88,7 +90,7 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     d.gearLoad = gearLoad;
     d.ammoLoad = Math.trunc(Math.round(ammoLoad * 1e6) / 1e6); // rounded down, like the web app
     d.load = this.extraLoad + gearLoad + d.ammoLoad;
-    d.overloaded = d.load > d.maxLoad;
+    d.overloaded = !this.backpackDropped && d.load > d.maxLoad;
     d.cashLeft = Math.round(this.cash * 100) / 100;
     d.certSpent = certSpent;
     d.certUnspent = this.certPoints - certSpent;
