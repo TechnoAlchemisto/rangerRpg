@@ -45,7 +45,11 @@ Hooks.once("init", () => {
 // Bringing HP back above 0 by hand ends Critical Condition
 Hooks.on("preUpdateActor", (actor, changes) => {
   const hp = foundry.utils.getProperty(changes, "system.health.hp.value");
-  if (actor.type === "ranger" && actor.system.critical && Number.isFinite(hp) && hp > 0) foundry.utils.setProperty(changes, "system.critical", false);
+  if (actor.type !== "ranger") return;
+  if (actor.system.critical && Number.isFinite(hp) && hp > 0) foundry.utils.setProperty(changes, "system.critical", false);
+  // a dead character is revived by getting HP back or by their Wounds dropping under the maximum again
+  const wounds = foundry.utils.getProperty(changes, "system.health.wounds");
+  if (actor.system.dead && ((Number.isFinite(hp) && hp > 0) || (Number.isFinite(wounds) && wounds < actor.system.derived.maxWounds))) foundry.utils.setProperty(changes, "system.dead", false);
 });
 
 Hooks.on("createItem", (item, options, userId) => {
