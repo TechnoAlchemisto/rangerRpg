@@ -1,3 +1,4 @@
+import { modEquippable, modifierChips, SLOTS } from "../modifiers.mjs";
 import { weaponInfo } from "./weapon.mjs";
 import { conditionOf, isBroken } from "./condition.mjs";
 import { reloadHint } from "../reload.mjs";
@@ -71,7 +72,8 @@ export function gearRow(item, catalog, ctx = {}) {
     ...weapon,
     ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items), dual: { can: !(p?.index > 0) && canDualWield(weaponInfo(item)), on: !!s.dualWield && !(p?.index > 0), ready: !!s.dualWield && !(p?.index > 0) && (ctx.items ?? []).filter(i => i.type === "weapon" && i.system.dualWield && !(i.system.profile?.index > 0)).length >= 2 } } : {}),
     canFitAttachment: isLooseAttachment(item),
-    canEquip: item.type === "armor" || item.type === "shield", equipped: !!s.equipped,
+    canEquip: item.type === "armor" || item.type === "shield" || modEquippable(item), equipped: !!s.equipped,
+    modChips: modifierChips(s.modifiers), modSlotLabel: s.modSlot ? SLOTS[s.modSlot] : "", zeroLoadEquipped: !!s.zeroLoadEquipped,
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,
     isSub: !!p && p.index > 0,

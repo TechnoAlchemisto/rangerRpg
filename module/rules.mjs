@@ -123,7 +123,8 @@ export function statBreakdown({ attrs, level, bonus, powered = false }, d) {
   const { agi, body, ego, wits } = attrs;
   const max = level >= RANGER.maxLevel;
   const sg = n => (n >= 0 ? `+${n}` : `${n}`);
-  const manual = k => (bonus[k] ? [`Manual bonus (Calculated stats table): ${sg(bonus[k])}`] : []);
+  // `bonus` here is the manual bonus only; equipped items are listed by name from d.modSources
+  const manual = k => [...(bonus[k] ? [`Manual bonus (Calculated stats table): ${sg(bonus[k])}`] : []), ...(d.modSources?.[k] ?? []).map(m => `${m.name}: ${sg(m.value)}`)];
   const out = {
     maxHP: { formula: "10 + Body + bonus", lines: ["Base: 10", `Body: ${sg(body)}`, ...manual("maxHP")] },
     maxWounds: { formula: "2 + Body ÷ 3 (rounded down) + bonus", lines: ["Base: 2", `Body ${body} ÷ 3, rounded down: ${sg(Math.trunc(body / 3))}`, ...manual("maxWounds"), ...(max ? ["Max level reward: +1"] : [])] },
