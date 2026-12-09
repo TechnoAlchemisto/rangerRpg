@@ -70,7 +70,7 @@
             "auto": 3,
             "range": 30,
             "recoil": 4,
-            "tags": "Sidearm",
+            "tags": "Unreliable 2, Unwieldy 1",
             "melee": false,
             "ammo": 15,
             "ammoMax": 15,

@@ -42,7 +42,7 @@ export async function promptAttack(info, ctx) {
       <select name="mode">${info.modes.map(m => `<option value="${m}">${MODE_LABEL[m]}</option>`).join("")}</select>
     </label>`
       : `<input type="hidden" name="mode" value="${info.modes[0]}">`}
-    <label>Skill <select name="skill"></select></label>
+    <label ${ctx.evasionFor ? "hidden" : ""}>Skill <select name="skill"></select></label>
 
     <div class="seg" role="group" aria-label="Attack type">
       <button type="button" data-attack-type="quick">Quick attack</button>
