@@ -98,9 +98,18 @@ export function loadAlert(load, maxLoad) {
       "You can no longer Advance or move while reloading.",
       "Your speed is halved (round down).",
       "You always go last in initiative.",
-      "You have disadvantage on all checks to do with your body, stealth, or reflexes.",
-      "At double your max Load (" + 2 * maxLoad + ") you cannot move or take any actions.",
-      "Before combat you can take off your backpack and put down excess items. Dropping a backpack is a half action."
+      "You have disadvantage on all checks to do with your body, stealth, or reflexes."
     ]
   };
+}
+
+/**
+ * Speed and Advance once Load is taken into account: halved (round down) when over max Load, none at double.
+ * Advance is half of Speed plus the manual bonus, so it follows the halved Speed.
+ */
+export function loadMovement(load, maxLoad, speed, advanceBonus = 0) {
+  if (!(maxLoad > 0) || load <= maxLoad) return { speed, advance: Math.trunc(speed / 2) + advanceBonus };
+  if (load >= 2 * maxLoad) return { speed: 0, advance: 0 };
+  const half = Math.floor(speed / 2);
+  return { speed: half, advance: Math.trunc(half / 2) + advanceBonus };
 }

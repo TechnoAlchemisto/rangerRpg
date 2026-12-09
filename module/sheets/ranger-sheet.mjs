@@ -125,6 +125,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const note = [s.pres ? `${signed(d.pres)} Pres` : "", s.rep ? "+Rep" : ""].filter(Boolean).join(", ");
       return {
         key, label: s.label, note, value: system.skills[key], total: system.skills[key] + presBonus,
+        loadFlag: key === "stealth" || key === "athletics" ? this.#loadFlags(loadAlert(d.load, d.maxLoad), d)?.skill : "",
         desc: s.pres ? `${s.desc} (Presence ${signed(d.pres)} is added to this roll.)` : s.desc
       };
     });
@@ -191,7 +192,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ammoLoad: d.ammoLoad,
       debugOn: Object.entries(debugOf(this.document)).filter(([, v]) => v).map(([k]) => ({ malfunction: "next attack malfunctions", crit: "next attack crits", ignoreDualLimit: "no dual wield limit" }[k])).join(", "),
       cashText: money(d.cashLeft),
-      loadAlert: (a => a && { ...a, tip: `${a.title}. ${a.lines.join(" ")}` })(loadAlert(d.load, d.maxLoad)),
+      loadAlert: (a => a && { ...a, tip: [a.title, ...a.lines.map(l => `• ${l}`)].join("<br>") })(loadAlert(d.load, d.maxLoad)),
+      loadFlags: this.#loadFlags(loadAlert(d.load, d.maxLoad), d),
       droppedTip: system.backpackDropped ? `Backpack dropped: the ${d.droppedLoad} Load of your Backpack and misc. gear is not counted. Untick Backpack dropped on the Backpack tab when you pick it back up.` : "",
       ...this.#certContext(),
       luckUses: RANGER.luckUses,
@@ -340,6 +342,18 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const luck = this.document.system.luck;
     const next = Math.max(0, luck + delta);
     if (next !== luck) await this.document.update({ "system.luck": next });
+  }
+
+  /** The "!" hovers shown while over Encumbered: initiative, speed, abilities, Stealth and Athletics. Null when Load is fine. */
+  #loadFlags(alert, d) {
+    if (!alert) return null;
+    const double = alert.level === "double", who = double ? "Immobilized" : "Over Encumbered";
+    return {
+      initiative: double ? `${who}: you cannot take actions.` : `${who}: you always go last in initiative.`,
+      speed: double ? `${who}: you cannot move (normal speed ${d.baseSpeed}).` : `${who}: speed is halved, round down (normally ${d.baseSpeed}).`,
+      abilities: `${who}: checks to do with your body, stealth or reflexes may have disadvantage.`,
+      skill: `${who}: this check may have disadvantage.`
+    };
   }
 
   /** Certifications split into combat and civil sections, each with its points. */
