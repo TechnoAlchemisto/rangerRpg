@@ -5,6 +5,7 @@ import { esc } from "./util.mjs";
 import { damageNumber } from "./breakdown.mjs";
 import { targetFromActor } from "./take-damage.mjs";
 import { damageUpdate } from "./npc-attack.mjs";
+import { applyVehicleHits } from "./vehicle-actions.mjs";
 
 const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
 
@@ -48,12 +49,17 @@ export async function resolveFromMessage(message) {
 }
 
 /** Enemies with a token on this scene, for the Resolve window. */
-export const sceneEnemies = () => ((typeof canvas === "undefined" ? null : canvas)?.tokens?.placeables ?? []).filter(t => t.actor?.type === "npc").map(t => ({ uuid: t.actor.uuid, label: `${t.name} (HP ${t.actor.system.health.hp.value})` }));
+export const sceneEnemies = () => ((typeof canvas === "undefined" ? null : canvas)?.tokens?.placeables ?? []).filter(t => ["npc", "vehicle"].includes(t.actor?.type)).map(t => ({ uuid: t.actor.uuid, label: t.actor.type === "vehicle" ? `${t.name} (vehicle, Armor HP ${Object.values(t.actor.system.chunks).reduce((n, c) => n + c.value, 0)})` : `${t.name} (HP ${t.actor.system.health.hp.value})` }));
 
 /** The hits go onto an enemy's own sheet. The report is still GM-only, with an Undo that puts its numbers back. */
 async function resolveOnEnemy(message, { r, data, chosen, applied }) {
   const target = fromUuidSync(r.npcUuid);
   if (!target) return ui.notifications.warn("That enemy can't be found any more.");
+  if (target.type === "vehicle") { // chunks and complications; the card goes to GMs only
+    await applyVehicleHits(target, target, chosen.map(h => ({ damage: h.damage, pen: h.pen })), { antiArmor: !!data.weapon?.antiArmor, whisper: game.users.filter(u => u.isGM).map(u => u.id), source: data.weapon?.name ?? "Resolve" });
+    await message.setFlag("ranger", "applied", { ...applied, ...Object.fromEntries(chosen.map(h => [h.n, target.name])) });
+    return;
+  }
   const current = targetFromActor(target);
   const result = resolveShots(current, chosen, data.weapon);
   const c = result.creature;

@@ -7,6 +7,7 @@ import { weaponInfo } from "./gear/weapon.mjs";
 import { promptAttack } from "./apps/attack-dialog.mjs";
 import { promptSimpleAttack } from "./apps/npc-attack-dialog.mjs";
 import { damageBreakdown, damageNumber } from "./breakdown.mjs";
+import { applyVehicleHits } from "./vehicle-actions.mjs";
 import { RANGER } from "./config.mjs";
 import { esc, fmt } from "./util.mjs";
 import { getCatalog } from "./gear/catalog.mjs";
@@ -22,8 +23,8 @@ export function targetChoices(actor) {
   const own = new Set(actor.getActiveTokens?.().map(t => t.id) ?? []);
   const tokens = (canvas.tokens?.placeables ?? []).filter(t => t.actor && !own.has(t.id) && t.actor.id !== actor.id);
   const shown = new Set(tokens.map(t => t.actor.id));
-  const others = [...(game.actors?.contents ?? game.actors ?? [])].filter(a => a.id !== actor.id && !shown.has(a.id) && ["ranger", "npc"].includes(a.type));
-  const kind = a => (a.type === "ranger" ? "Ranger" : "Enemy");
+  const others = [...(game.actors?.contents ?? game.actors ?? [])].filter(a => a.id !== actor.id && !shown.has(a.id) && ["ranger", "npc", "vehicle"].includes(a.type));
+  const kind = a => (a.type === "ranger" ? "Ranger" : a.type === "vehicle" ? "Vehicle" : "Enemy");
   return {
     scene: tokens.map(t => ({ value: `t:${t.id}`, label: t.name, targeted: !!game.user.targets?.has?.(t), actor: t.actor })),
     others: others.map(a => ({ value: `a:${a.id}`, label: `${a.name} (${kind(a)}, no token here)`, targeted: false, actor: a })).sort((x, y) => x.label.localeCompare(y.label))
@@ -177,12 +178,12 @@ function attackCard({ actor, target, name, info, mods, o, res, shots, left, spen
   html += hitEffectLines(tagChips.map(n => ({ name: n })), res);
   if (tagChips.length) html += `<div class="tags">${tagChips.map(t => `<span class="chip" data-tooltip="${esc(withValue(t, catalog?.tagEffect(t) ?? ""))}">${esc(t)}</span>`).join("")}</div>`;
   if (info.capMax != null && o.mode !== "melee") html += `<p class="ammo">Ammo: ${spent} spent, ${left} / ${info.capMax} left.</p>`;
-  if (shots.length && target) html += `<button type="button" data-ranger-apply data-tooltip="Puts this damage on ${esc(name)}'s sheet (Shield, then Armor, then HP). The GM or the sheet's owner can press it.">Apply Damage to ${esc(name)}</button>`;
+  if (shots.length && target) html += `<button type="button" data-ranger-apply data-tooltip="Puts this damage on ${esc(name)}'s sheet (${target.type === "vehicle" ? "Light, then Medium, then Severe armor chunk" : "Shield, then Armor, then HP"}). The GM or the sheet's owner can press it.">Apply Damage to ${esc(name)}</button>`;
   return html + `</div>`;
 }
 
 /** Has this roll's damage already been put on the sheet? (Looks for the result card it made.) */
-export const wasApplied = message => !!(game.messages?.contents ?? []).some(m => m.flags?.ranger?.damage?.from === message.id && !m.flags.ranger.damage.undone);
+export const wasApplied = message => !!(game.messages?.contents ?? []).some(m => (m.flags?.ranger?.damage?.from === message.id && !m.flags.ranger.damage.undone) || m.flags?.ranger?.vehicle?.from === message.id);
 
 /** The Apply Damage button: deal the stored hits to the target's sheet as it is now, post the result with an Undo. */
 export async function applyNpcHit(message, button) {
@@ -192,6 +193,11 @@ export async function applyNpcHit(message, button) {
   if (!game.user.isGM && !target.isOwner) return ui.notifications.warn("Only the GM or the owner of that sheet can apply this damage.");
   if (wasApplied(message)) { button.disabled = true; button.textContent = "Applied"; return; }
   button.disabled = true; // a double click can't apply twice
+  if (target.type === "vehicle") { // a vehicle takes it on its armor chunks, with complications to roll
+    await applyVehicleHits(target, target, hit.shots.map(s => ({ damage: s.damage, pen: s.pen })), { antiArmor: !!hit.weapon?.antiArmor, from: message.id, source: `${hit.attacker}: ${hit.attack}` });
+    button.textContent = "Applied";
+    return;
+  }
   const current = targetFromActor(target);
   const result = resolveShots(current, hit.shots, hit.weapon);
   await target.update(damageUpdate(current, result.creature));
