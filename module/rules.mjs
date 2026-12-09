@@ -113,3 +113,37 @@ export function loadMovement(load, maxLoad, speed, advanceBonus = 0) {
   const half = Math.floor(speed / 2);
   return { speed: half, advance: Math.trunc(half / 2) + advanceBonus };
 }
+
+/**
+ * Where each calculated stat comes from, for the hovers on the sheet: a formula and the lines that add up to it
+ * (base, attribute, manual bonus, max level, powered armor, Load penalty). `d` is the finished derived data.
+ * Keep this in step with deriveStats and loadMovement above.
+ */
+export function statBreakdown({ attrs, level, bonus, powered = false }, d) {
+  const { agi, body, ego, wits } = attrs;
+  const max = level >= RANGER.maxLevel;
+  const sg = n => (n >= 0 ? `+${n}` : `${n}`);
+  const manual = k => (bonus[k] ? [`Manual bonus (Calculated stats table): ${sg(bonus[k])}`] : []);
+  const out = {
+    maxHP: { formula: "10 + Body + bonus", lines: ["Base: 10", `Body: ${sg(body)}`, ...manual("maxHP")] },
+    maxWounds: { formula: "2 + Body ÷ 3 (rounded down) + bonus", lines: ["Base: 2", `Body ${body} ÷ 3, rounded down: ${sg(Math.trunc(body / 3))}`, ...manual("maxWounds"), ...(max ? ["Max level reward: +1"] : [])] },
+    evasion: { formula: "8 + bonus", lines: ["Base: 8", ...manual("evasion")] },
+    initiative: { formula: "Agility + Wits + bonus", lines: [`Agility ${agi} + Wits ${wits}: ${sg(roundAway(agi + wits))}`, ...manual("initiative"), ...(max ? ["Max level reward: +2"] : [])] },
+    speed: { formula: "6 + Agility ÷ 2 (rounded up) + bonus", lines: ["Base: 6", `Agility ${agi} ÷ 2, rounded up: ${sg(roundAway(agi / 2))}`, ...manual("speed"), ...(powered ? ["Powered armor: +2"] : [])] },
+    advance: { formula: "Speed ÷ 2 (rounded down) + bonus", lines: [`Speed ${d.speed} ÷ 2, rounded down: ${sg(Math.trunc(d.speed / 2))}`, ...manual("advance")] },
+    maxLoad: { formula: "26 + 3 × Body + bonus", lines: ["Base: 26", `3 × Body ${body}: ${sg(3 * body)}`, ...manual("maxLoad"), ...(powered ? ["Powered armor: +30"] : [])] },
+    pres: { formula: "Ego ÷ 2 (rounded up)", lines: [`Ego ${ego} ÷ 2, rounded up: ${sg(roundAway(ego / 2))}`] },
+    meleePen: { formula: "Body ÷ 2 (rounded up)", lines: [`Body ${body} ÷ 2, rounded up: ${sg(roundAway(body / 2))}`] }
+  };
+  if (d.baseSpeed !== undefined && d.baseSpeed !== d.speed) {
+    const why = d.speed === 0 ? "Immobilized (Load at double max): no movement" : `Over Encumbered: speed halved, rounded down (${d.baseSpeed} → ${d.speed})`;
+    out.speed.lines.push(why);
+    if (d.speed === 0) out.advance.lines.push("Immobilized: no movement");
+  }
+  return out;
+}
+
+/** The hover text for one stat: formula, the lines, and the total (one per line). */
+export function statTip(entry, total) {
+  return [`${entry.formula}`, ...entry.lines.map(l => `• ${l}`), `Total: ${total}`].join("<br>");
+}

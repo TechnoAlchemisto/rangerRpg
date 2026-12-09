@@ -1,7 +1,7 @@
 import { RANGER } from "../config.mjs";
 import * as dice from "../dice.mjs";
 import { promptRoll } from "../roll-prompt.mjs";
-import { levelUp, levelDown, attributeBudget, skillBudget, unspentPoints, loadAlert } from "../rules.mjs";
+import { levelUp, levelDown, attributeBudget, skillBudget, unspentPoints, loadAlert, statBreakdown, statTip } from "../rules.mjs";
 import { getCatalog } from "../gear/catalog.mjs";
 import { gearRow, ammoRow } from "../gear/display.mjs";
 import { GearLibrary } from "../apps/library.mjs";
@@ -110,6 +110,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     sheet: { template: "systems/ranger/templates/actor/ranger-sheet.hbs", scrollable: [".sheet-body"] }
   };
 
+  #statParts = {};
   _tab = "overview";
   _showStats = true;
   _libraries = {};
@@ -120,6 +121,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const system = this.document.system;
     const d = system.derived;
 
+    this.#statParts = statBreakdown(system, d);
     const skillRows = Object.entries(RANGER.skills).map(([key, s]) => {
       const presBonus = s.pres ? d.pres : 0;
       const note = [s.pres ? `${signed(d.pres)} Pres` : "", s.rep ? "+Rep" : ""].filter(Boolean).join(", ");
@@ -180,7 +182,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       tabs: TABS.map(t => ({ ...t, active: t.id === this._tab })),
       show: Object.fromEntries(TABS.map(t => [t.id, t.id === this._tab])),
       attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, value: system.attrs[key] })),
-      bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key] })),
+      bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key], tip: statTip(this.#statParts[key], d[key]) })),
+      presTip: statTip(this.#statParts.pres, d.pres), meleePenTip: statTip(this.#statParts.meleePen, d.meleePen),
       skillRows, weaponRows, bars, manualWeapons: manual,
       invSections, vehicleRows, showStats: this._showStats,
       ...(this._tab === "notes" ? this.#ledgerContext() : { ledger: [], spentGroups: [], opening: "" }),
