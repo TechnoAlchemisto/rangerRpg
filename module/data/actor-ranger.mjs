@@ -1,5 +1,5 @@
 import { RANGER } from "../config.mjs";
-import { deriveStats, weaponSkillValue } from "../rules.mjs";
+import { deriveStats, weaponSkillValue, loadMovement } from "../rules.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponCount } from "../gear/weapon.mjs";
 
@@ -93,6 +93,8 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     d.ammoLoad = Math.trunc(Math.round(ammoLoad * 1e6) / 1e6); // rounded down, like the web app
     d.load = this.extraLoad + gearLoad + d.ammoLoad;
     d.overloaded = d.load > d.maxLoad;
+    d.baseSpeed = d.speed; // before the Load penalty
+    Object.assign(d, loadMovement(d.load, d.maxLoad, d.speed, this.bonus.advance));
     d.cashLeft = Math.round(this.cash * 100) / 100;
     d.certSpent = certSpent;
     d.certUnspent = this.certPoints - certSpent;
