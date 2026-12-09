@@ -15,7 +15,7 @@ import { adjustCash, deleteEntry, deleteWithRefund, sellAttachments, sellItem } 
 import { editProfile } from "../edit-profile.mjs";
 import { editModifiers } from "../apps/modifiers-dialog.mjs";
 import { fitLooseAttachment } from "../fit-loose.mjs";
-import { toggleEquipped } from "../equip.mjs";
+import { toggleEquipped, wornWithTag, CLUMSY_SKILLS, CLUMSY_TEXT } from "../equip.mjs";
 import { openItemMenu } from "../item-menu.mjs";
 import { CertLibrary } from "../apps/cert-library.mjs";
 import { certCardHtml, costLine } from "../certs.mjs";
@@ -123,11 +123,13 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const d = system.derived;
 
     this.#statParts = statBreakdown(system, d);
+    const clumsy = wornWithTag(this.document.items, "clumsy");
     const skillRows = Object.entries(RANGER.skills).map(([key, s]) => {
       const presBonus = s.pres ? d.pres : 0;
       const note = [s.pres ? `${signed(d.pres)} Pres` : "", s.rep ? "+Rep" : ""].filter(Boolean).join(", ");
       return {
         key, label: s.label, note, value: system.skills[key], total: system.skills[key] + presBonus,
+        clumsyFlag: clumsy.length && CLUMSY_SKILLS.includes(key) ? CLUMSY_TEXT(clumsy) : "",
         loadFlag: key === "stealth" || key === "athletics" ? this.#loadFlags(loadAlert(d.load, d.maxLoad), d)?.skill : "",
         desc: s.pres ? `${s.desc} (Presence ${signed(d.pres)} is added to this roll.)` : s.desc
       };
@@ -182,7 +184,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       editable: this.isEditable,
       tabs: TABS.map(t => ({ ...t, active: t.id === this._tab })),
       show: Object.fromEntries(TABS.map(t => [t.id, t.id === this._tab])),
-      attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, value: system.attrs[key] })),
+      attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, value: system.attrs[key], clumsyFlag: key === "agi" && clumsy.length ? CLUMSY_TEXT(clumsy) : "" })),
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key], tip: statTip(this.#statParts[key], d[key]) })),
       presTip: statTip(this.#statParts.pres, d.pres), meleePenTip: statTip(this.#statParts.meleePen, d.meleePen),
       skillRows, weaponRows, bars, manualWeapons: manual,

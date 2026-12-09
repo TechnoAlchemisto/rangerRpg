@@ -49,7 +49,7 @@
         <div class="fields four">
           {{#each attributes}}
           <label>
-            <a data-action="rollAttr" data-attr="{{key}}" title="Roll {{label}}">{{label}}</a>
+            <span><a data-action="rollAttr" data-attr="{{key}}" title="Roll {{label}}">{{label}}</a>{{#if clumsyFlag}} <span class="load-bang" data-tooltip="{{clumsyFlag}}">!</span>{{/if}}</span>
             <input type="number" name="system.attrs.{{key}}" value="{{value}}">
           </label>
           {{/each}}
@@ -99,7 +99,7 @@
       <div class="rollgrid">
         {{#each skillRows}}
         <button type="button" class="rollchip {{#unless total}}zero{{/unless}}" data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{desc}}">
-          <span>{{label}}{{#if loadFlag}} <span class="load-bang" data-tooltip="{{loadFlag}}">!</span>{{/if}}</span><b>{{total}}</b>
+          <span>{{label}}{{#if loadFlag}} <span class="load-bang" data-tooltip="{{loadFlag}}">!</span>{{/if}}{{#if clumsyFlag}} <span class="load-bang" data-tooltip="{{clumsyFlag}}">!</span>{{/if}}</span><b>{{total}}</b>
         </button>
         {{/each}}
       </div>
@@ -154,7 +154,7 @@
         <tbody>
           {{#each skillRows}}
           <tr>
-            <td><a data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{desc}}">{{label}}</a>{{#if loadFlag}} <span class="load-bang" data-tooltip="{{loadFlag}}">!</span>{{/if}}</td>
+            <td><a data-action="rollSkill" data-skill="{{key}}" data-tooltip="{{desc}}">{{label}}</a>{{#if loadFlag}} <span class="load-bang" data-tooltip="{{loadFlag}}">!</span>{{/if}}{{#if clumsyFlag}} <span class="load-bang" data-tooltip="{{clumsyFlag}}">!</span>{{/if}}</td>
             <td><input class="mod" type="number" name="system.skills.{{key}}" value="{{value}}"></td>
             <td class="hint">{{note}}</td>
           </tr>

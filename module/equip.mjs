@@ -109,3 +109,13 @@ export async function unequipForDelete(actor, items) {
   if (gone.some(i => i.type === "armor")) await actor.update(armorUpdate(actor, { exclude: ids, keep: { hp: h.armorHp.value, uses: h.ablative?.value ?? 0 } }));
   if (gone.some(i => i.type === "shield")) await actor.update(shieldUpdate(actor, { exclude: ids, keep: h.shieldHp.value }));
 }
+
+/** Names of the armor worn right now that has this tag (for example "Clumsy"). */
+export function wornWithTag(items, tag) {
+  const re = new RegExp(`\\b${tag}\\b`, "i");
+  return [...items].filter(i => i.type === "armor" && i.system?.equipped && re.test(String(field(i.system.stats, /tags/i) ?? ""))).map(i => i.name);
+}
+
+/** Clumsy: disadvantage on checks to do with agility, stealth or other careful movement. These are the ones the sheet flags. */
+export const CLUMSY_SKILLS = ["stealth", "athletics"];
+export const CLUMSY_TEXT = names => `Clumsy (${names.join(", ")}): disadvantage on checks having to do with agility, stealth, or other careful movements.`;
