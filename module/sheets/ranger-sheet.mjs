@@ -1,7 +1,7 @@
 import { RANGER } from "../config.mjs";
 import * as dice from "../dice.mjs";
 import { promptRoll } from "../roll-prompt.mjs";
-import { levelUp, levelDown, attributeBudget, skillBudget } from "../rules.mjs";
+import { levelUp, levelDown, attributeBudget, skillBudget, unspentPoints } from "../rules.mjs";
 import { getCatalog } from "../gear/catalog.mjs";
 import { gearRow, ammoRow } from "../gear/display.mjs";
 import { GearLibrary } from "../apps/library.mjs";
@@ -192,7 +192,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       budgets: {
         attrSpent, attrBudget: attributeBudget(system.level),
         skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits)
-      }
+      },
+      unspentText: unspentPoints({ attrSpent, attrBudget: attributeBudget(system.level), skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits), certUnspent: d.certUnspent }).map(p => p.text).join(", ")
     });
   }
 
