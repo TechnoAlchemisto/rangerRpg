@@ -18,7 +18,7 @@
       <span data-tooltip="Hits need this to land"><b>{{system.evasion}}</b> Evasion</span>
       <span><b>{{system.initiative}}</b> Init</span>
       <span><b>{{system.move}}</b> Move / <b>{{system.advance}}</b> Adv</span>
-      <span class="abew">a{{system.attrs.agi}}/b{{system.attrs.body}}/e{{system.attrs.ego}}/w{{system.attrs.wits}}</span>
+      <span class="abew">{{#each attributes}}<button type="button" class="attr-btn" data-action="rollAttr" data-attr="{{key}}" data-tooltip="Roll a {{label}} check (3d6 + {{value}})"><span>{{short}}</span> <b>{{value}}</b></button>{{/each}}</span>
       {{#if system.luck}}<span><b>{{system.luck}}</b> Luck</span>{{/if}}
       {{#each defenses}}<span class="chip" data-tooltip="{{tip}}">{{text}}</span>{{/each}}
     </div>
