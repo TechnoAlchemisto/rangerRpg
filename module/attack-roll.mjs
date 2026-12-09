@@ -17,7 +17,7 @@ const CARD_TAGS = new Set(["antipersonnel", "antiarmor", "rending", "rupture", "
 
 
 /** Debug switches kept on the actor: next attack malfunctions / crits, and lifting the dual wield limit. */
-export const debugOf = actor => ({ malfunction: false, crit: false, ignoreDualLimit: false, ...(actor.getFlag?.("ranger", "debug") ?? {}) });
+export const debugOf = actor => ({ malfunction: false, crit: false, ignoreDualLimit: false, suppressLoad: false, suppressClumsy: false, suppressLevelUp: false, ...(actor.getFlag?.("ranger", "debug") ?? {}) });
 
 /** opts.dual = { label, hands } when this is one half of a dual wield attack. */
 export async function rollWeaponAttack(actor, item, opts = {}) {
