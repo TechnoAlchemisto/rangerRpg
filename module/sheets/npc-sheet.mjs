@@ -6,6 +6,8 @@ import { reloadWeapon, unloadWeapon } from "../reload.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
 import { tagList } from "../gear/display.mjs";
 import { npcAttack } from "../npc-attack.mjs";
+import * as dice from "../dice.mjs";
+import { promptRoll } from "../roll-prompt.mjs";
 import { RANGER } from "../config.mjs";
 import { getCatalog } from "../gear/catalog.mjs";
 import { withValue } from "../gear/display.mjs";
@@ -33,6 +35,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     actions: {
       toggleEdit: NpcSheet.#onToggleEdit,
       npcAttack: NpcSheet.#onAttack,
+      rollAttr: NpcSheet.#onRollAttr,
       addAttack: NpcSheet.#onAddAttack,
       deleteAttack: NpcSheet.#onDeleteAttack,
       addLoadout: NpcSheet.#onAddLoadout,
@@ -89,7 +92,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ...a, index: i, limited: Number(a.ammoMax) > 0,
         summary: [`+${a.hit}`, a.damage, `Pen ${a.pen}`, a.auto > 1 ? `Auto ${a.auto}` : "", a.range ? `Range ${a.range}` : "", a.recoil ? `Recoil ${a.recoil}` : ""].filter(Boolean).join(" · ")
       })),
-      special: s.special ?? [], hasLoadouts: (s.loadouts ?? []).length > 0, showLoadouts: !!s.humanoid || (s.loadouts ?? []).length > 1, hasCustom: (s.loadouts ?? []).some(l => l.custom),
+      special: s.special ?? [], attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, short: label.slice(0, 3), value: s.attrs?.[key] ?? 0 })), hasLoadouts: (s.loadouts ?? []).length > 0, showLoadouts: !!s.humanoid || (s.loadouts ?? []).length > 1, hasCustom: (s.loadouts ?? []).some(l => l.custom),
       gear: this.#gearRows(active, catalog), gearAttacks: this.#gearAttacks(active, catalog), infiniteAmmo: !!s.infiniteAmmo
     });
   }
@@ -172,6 +175,13 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static #onToggleEdit() { this._edit = !this._edit; this.render(); }
+
+  /** An attribute check: 3d6 + the attribute, like a character's. */
+  static async #onRollAttr(event, target) {
+    const key = target.dataset.attr, label = RANGER.attributes[key], base = this.document.system.attrs[key] ?? 0;
+    const r = await promptRoll({ title: `${label} check`, base });
+    if (r) await dice.check(this.document, { label, mod: base, bonus: r.bonus, mode: r.mode });
+  }
 
   static async #onAttack(event, target) {
     await npcAttack(this.document, target.closest("[data-attack-id]").dataset.attackId);
