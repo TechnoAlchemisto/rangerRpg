@@ -1,7 +1,7 @@
 import { RANGER } from "../config.mjs";
 import * as dice from "../dice.mjs";
 import { promptRoll } from "../roll-prompt.mjs";
-import { levelUp, levelDown, attributeBudget, skillBudget, unspentPoints } from "../rules.mjs";
+import { levelUp, levelDown, attributeBudget, skillBudget, unspentPoints, loadAlert } from "../rules.mjs";
 import { getCatalog } from "../gear/catalog.mjs";
 import { gearRow, ammoRow } from "../gear/display.mjs";
 import { GearLibrary } from "../apps/library.mjs";
@@ -191,6 +191,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ammoLoad: d.ammoLoad,
       debugOn: Object.entries(debugOf(this.document)).filter(([, v]) => v).map(([k]) => ({ malfunction: "next attack malfunctions", crit: "next attack crits", ignoreDualLimit: "no dual wield limit" }[k])).join(", "),
       cashText: money(d.cashLeft),
+      loadAlert: loadAlert(d.load, d.maxLoad),
       ...this.#certContext(),
       luckUses: RANGER.luckUses,
       atMaxLevel: system.level >= RANGER.maxLevel,
