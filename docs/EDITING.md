@@ -121,7 +121,7 @@ Change `maxLevel` in `config.mjs` and the max-level bonuses in `deriveStats` / `
 |---|---|
 | Max Wounds | 2 + floor(Body / 3) + bonus, +1 at max level |
 | Max HP | 10 + Body + bonus |
-| Evasion | 8 + bonus |
+| Evasion | 10 + bonus |
 | Initiative | round(Agility + Wits) + bonus, +2 at max level |
 | Speed | round(6 + Agility / 2) + bonus, +2 if Powered |
 | Advance | floor(Speed / 2) + bonus |
