@@ -89,7 +89,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ...a, index: i, limited: Number(a.ammoMax) > 0,
         summary: [`+${a.hit}`, a.damage, `Pen ${a.pen}`, a.auto > 1 ? `Auto ${a.auto}` : "", a.range ? `Range ${a.range}` : "", a.recoil ? `Recoil ${a.recoil}` : ""].filter(Boolean).join(" · ")
       })),
-      special: s.special ?? [], hasLoadouts: (s.loadouts ?? []).length > 0, hasCustom: (s.loadouts ?? []).some(l => l.custom),
+      special: s.special ?? [], hasLoadouts: (s.loadouts ?? []).length > 0, showLoadouts: !!s.humanoid || (s.loadouts ?? []).length > 1, hasCustom: (s.loadouts ?? []).some(l => l.custom),
       gear: this.#gearRows(active, catalog), gearAttacks: this.#gearAttacks(active, catalog), infiniteAmmo: !!s.infiniteAmmo
     });
   }
