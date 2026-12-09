@@ -323,6 +323,13 @@
 .ranger-take label.check small { display: block; }
 .ranger-take label.check input[type=checkbox] { width: auto; flex: none; margin-top: 3px; }
 
+/* Down (HP 0 or below): a red tinge over the sheet; Critical Condition keeps it */
+.ranger-sheet.down { background: linear-gradient(#b3412e22, #b3412e22), var(--paper, #fff); box-shadow: inset 0 0 0 2px #b3412e66; }
+.ranger-sheet.down .vitals { background: #b3412e1f; }
+.ranger-sheet.critical { box-shadow: inset 0 0 0 3px #b3412e99; }
+.ranger-sheet.dead { filter: grayscale(.5); }
+.ranger-sheet .down-note { margin: 6px 0 0; font-weight: 700; color: var(--alert); }
+.ranger-sheet .chunks .skull { flex: 0 0 auto; align-self: center; margin-left: 4px; font-size: 16px; line-height: 1; cursor: help; }
 /* Wounds as chunks */
 .ranger-sheet .chunks { display: flex; gap: 3px; }
 .ranger-sheet .chunk { flex: 1 1 0; min-width: 6px; max-width: 36px; height: 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 2px; box-sizing: border-box; }

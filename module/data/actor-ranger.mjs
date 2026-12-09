@@ -23,6 +23,12 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
       /** Wearing Suit armor (the Suit tag): flame and explosives no longer bypass armor, and melee Pen gets no Body bonus against it. */
       suit: new BooleanField({ initial: false }),
       luck: int(3, { min: 0 }),
+      /** In Critical Condition (HP at 0 or below and chose to collapse). Cleared when HP is brought back above 0. */
+      critical: new BooleanField({ initial: false }),
+      /** +1 to the next Survival Test, from keeping it together on a 20 or more. */
+      critBonus: int(0, { min: 0 }),
+      /** Died: ran out of Wounds. */
+      dead: new BooleanField({ initial: false }),
       certPoints: int(3, { min: 0 }),
       attrs: new SchemaField(attrs),
       skills: new SchemaField(skills),
