@@ -41,6 +41,7 @@
         <label>Loadout
           <select data-loadout-select>
             {{#each loadouts}}<option value="{{id}}" {{#if active}}selected{{/if}}>{{name}}</option>{{/each}}
+            {{#unless hasCustom}}<option value="__custom">Custom (start empty)</option>{{/unless}}
           </select>
         </label>
         {{/if}}
