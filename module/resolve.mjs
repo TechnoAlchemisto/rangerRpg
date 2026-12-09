@@ -2,6 +2,7 @@ import { promptResolve } from "./apps/resolve-dialog.mjs";
 import { activeCreatures, allCreatures, creatureFromFields, markDefeated, nextName, removeCreature, saveCreature } from "./creatures.mjs";
 import { resolveShots } from "./damage.mjs";
 import { esc } from "./util.mjs";
+import { damageNumber } from "./breakdown.mjs";
 
 const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
 
@@ -74,8 +75,7 @@ export async function undoResolve(message, button) {
 function reportHtml({ data, saved, result, chosen }) {
   const c = result.creature;
   const rows = result.hits.map(h => `
-    <tr><td>${h.n}</td><td>${h.damage}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>
-    <tr class="why"><td></td><td colspan="4">${(chosen.find(c => c.n === h.n)?.source ?? []).map(l => `<em>${esc(l)}</em>`).join("<br>")}${(chosen.find(c => c.n === h.n)?.source ?? []).length ? "<br>" : ""}${h.steps.map(esc).join(" ")}</td></tr>`).join("");
+    <tr><td>${h.n}</td><td>${damageNumber(h.damage, [...(chosen.find(c => c.n === h.n)?.source ?? []), ...h.steps])}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>`).join("");
   const flags = [];
   if (result.staggered) flags.push("Staggered: took HP damage, so it can't Advance on its next turn.");
   if (result.lostHalfAction) flags.push("Lost a half action to penetration (doesn't stack).");

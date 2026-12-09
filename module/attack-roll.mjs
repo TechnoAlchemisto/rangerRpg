@@ -5,7 +5,7 @@ import { isBroken } from "./gear/condition.mjs";
 import { weaponInfo } from "./gear/weapon.mjs";
 import { computeModifiers, resolveAttack } from "./attack.mjs";
 import { promptAttack } from "./apps/attack-dialog.mjs";
-import { breakdownHtml, damageBreakdown } from "./breakdown.mjs";
+import { damageBreakdown, damageNumber } from "./breakdown.mjs";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = n => (n >= 0 ? `+${n}` : `${n}`);
@@ -196,7 +196,7 @@ function buildCard({ item, info, mods, o, res, tags, left, target, resumed = fal
         let dmg = "–";
         if (s.hit && s.damage) {
           total += s.damage.final;
-          dmg = `<strong>${s.damage.final}</strong>${breakdownHtml(damageBreakdown(s.damage, { critBonus: s.critBonus, rending: info.rending, sources: info.damageSources }))}${rerollDamageButton(n)}`;
+          dmg = `${damageNumber(s.damage.final, damageBreakdown(s.damage, { critBonus: s.critBonus, rending: info.rending, sources: info.damageSources }))}${rerollDamageButton(n)}`;
         }
         html += `<tr><td>${n}</td><td>${roll}</td><td>${badge}</td><td>${dmg}</td><td>${s.hit ? s.pen : "–"}</td></tr>`;
       });
@@ -246,7 +246,7 @@ export async function rerollWithLuck(message, button) {
 /** The card for a rerolled damage roll: one hit, with its own Resolve button. */
 function damageRerollCard({ item, info, n, shot, label = null }) {
   return `<div class="ranger-attack-card"><header><strong>${esc(item.name)}</strong><span>${label ?? `Damage reroll (hit ${n})`}</span></header>
-    <table><thead><tr><th>Damage</th><th>Pen</th></tr></thead><tbody><tr><td><strong>${shot.damage.final}</strong>${breakdownHtml(damageBreakdown(shot.damage, { critBonus: shot.critBonus, rending: info.rending, sources: info.damageSources }))}${rerollDamageButton(1)}</td><td>${shot.pen}</td></tr></tbody></table>
+    <table><thead><tr><th>Damage</th><th>Pen</th></tr></thead><tbody><tr><td>${damageNumber(shot.damage.final, damageBreakdown(shot.damage, { critBonus: shot.critBonus, rending: info.rending, sources: info.damageSources }))}${rerollDamageButton(1)}</td><td>${shot.pen}</td></tr></tbody></table>
     <div class="gm-only resolve-row"><button type="button" data-ranger-resolve>Resolve privately (GM)</button></div></div>`;
 }
 

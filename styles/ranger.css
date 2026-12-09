@@ -247,6 +247,7 @@
 .ranger-library table.library-table td.cell.shrink, .ranger-library table.library-table th.shrink { width: 1%; white-space: pre; }
 
 /* ---- damage source line on attack cards ---- */
+.dmg-big { font-size: 1.5em; line-height: 1.1; cursor: help; }
 .ranger-attack-card .dmg-src { display: block; font-size: 11px; font-weight: 400; opacity: .85; margin-top: 2px; line-height: 1.3; }
 .ranger-attack-card .dmg-src b { font-weight: 600; }
 .ranger-attack-card .ammo-line { font-size: 12px; margin: 2px 0; }
