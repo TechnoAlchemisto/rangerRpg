@@ -25,7 +25,7 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
       luck: int(3, { min: 0 }),
       /** In Critical Condition (HP at 0 or below and chose to collapse). Cleared when HP is brought back above 0. */
       critical: new BooleanField({ initial: false }),
-      /** +1 to the next Survival Test, from keeping it together on a 20 or more. */
+      /** +1 to the next Cling to Life, from keeping it together on a 20 or more. */
       critBonus: int(0, { min: 0 }),
       /** Died: ran out of Wounds. */
       dead: new BooleanField({ initial: false }),
