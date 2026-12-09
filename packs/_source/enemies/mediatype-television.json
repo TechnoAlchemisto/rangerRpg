@@ -18,6 +18,7 @@
     "behavior": "",
     "luck": 0,
     "elite": false,
+    "humanoid": true,
     "variants": "",
     "suit": false,
     "health": {
