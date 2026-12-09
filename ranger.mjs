@@ -42,6 +42,12 @@ Hooks.once("init", () => {
 });
 
 // Gear given to an NPC joins the loadout in use (weapons start loaded). NPCs made from a compendium entry that names catalog gear get it built.
+// Bringing HP back above 0 by hand ends Critical Condition
+Hooks.on("preUpdateActor", (actor, changes) => {
+  const hp = foundry.utils.getProperty(changes, "system.health.hp.value");
+  if (actor.type === "ranger" && actor.system.critical && Number.isFinite(hp) && hp > 0) foundry.utils.setProperty(changes, "system.critical", false);
+});
+
 Hooks.on("createItem", (item, options, userId) => {
   const actor = item.parent;
   if (userId !== game.user.id || actor?.type !== "npc" || actor.getFlag("ranger", "gearPlan")) return;

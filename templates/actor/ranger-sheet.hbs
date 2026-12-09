@@ -1,4 +1,4 @@
-<div class="ranger-sheet">
+<div class="ranger-sheet{{#if down.down}} down{{/if}}{{#if down.critical}} critical{{/if}}{{#if down.dead}} dead{{/if}}">
   <header class="sheet-header">
     <img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" alt="{{actor.name}}">
     <div class="ident">
@@ -68,7 +68,7 @@
             </span>
           </div>
           {{#if chunks}}
-          <div class="chunks" role="img" aria-label="{{value}} of {{max}}">{{#each chunks}}<span class="chunk{{#if on}} on{{/if}}"></span>{{/each}}</div>
+          <div class="chunks" role="img" aria-label="{{value}} of {{max}}">{{#each chunks}}<span class="chunk{{#if on}} on{{/if}}"></span>{{/each}}{{#if skull}}<span class="skull" data-tooltip="Taking any more wounds will kill you">💀</span>{{/if}}</div>
           {{else}}
           <div class="bar-track"><div class="bar-fill" style="width: {{pct}}%"></div></div>
           {{/if}}
@@ -86,6 +86,9 @@
         </div>
         {{/if}}{{/if}}
         {{/each}}
+        {{#if down.dead}}<p class="down-note">💀 Dead: out of Wounds.</p>
+        {{else if down.critical}}<div class="damage-row"><button type="button" class="danger" data-action="survivalTest" data-tooltip="Critical Condition: roll a Body check against DC {{down.dc}} (6 + 2 per Wound) each turn">Survival Test</button></div>
+        {{else if down.down}}<div class="damage-row"><button type="button" class="danger" data-action="endureOrCollapse" data-tooltip="HP is 0 or below: keep fighting by taking a Wound, or fall into Critical Condition">Endure or Collapse</button></div>{{/if}}
         <div class="damage-row"><button type="button" class="danger" data-action="takeDamage" data-tooltip="Enter a hit's damage, penetration and tags to see how it's dealt and update your health">Take damage</button></div>
       </fieldset>
     </div>

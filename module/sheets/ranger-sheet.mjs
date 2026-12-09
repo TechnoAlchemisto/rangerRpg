@@ -24,6 +24,7 @@ import { rollWeaponAttack } from "../attack-roll.mjs";
 import { reloadWeapon, cancelReload, unloadWeapon } from "../reload.mjs";
 import { ammoClassesIn } from "../ammo.mjs";
 import { takeDamage } from "../take-damage.mjs";
+import { downState, endureOrCollapse, survivalTest } from "../endure.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -92,7 +93,9 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       reloadWeapon: RangerSheet.#onReload,
       cancelReload: RangerSheet.#onCancelReload,
       unloadWeapon: RangerSheet.#onUnload,
-      takeDamage: RangerSheet.#onTakeDamage
+      takeDamage: RangerSheet.#onTakeDamage,
+      endureOrCollapse: RangerSheet.#onEndure,
+      survivalTest: RangerSheet.#onSurvival
     }
   };
 
@@ -162,12 +165,15 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       pct: pct(b.value, b.max),
       armorFields: b.cls === "armor", shieldFields: b.cls === "shield",
       // Wounds are counted one at a time, so they show as chunks rather than a smooth bar.
+      skull: b.cls === "wounds" && b.max > 0 && b.value >= b.max,
       chunks: (b.cls === "wounds" || b.cls === "ablative") ? Array.from({ length: Math.max(0, Math.min(40, Math.trunc(b.max) || 0)) }, (_, i) => ({ on: i < b.value })) : null
     }));
     const skillSpent = Object.keys(RANGER.skills).reduce((n, k) => n + system.skills[k], 0);
     const attrSpent = Object.keys(RANGER.attributes).reduce((n, k) => n + system.attrs[k], 0);
 
+    const down = downState(system, d);
     return Object.assign(context, {
+      down,
       actor: this.document,
       system,
       derived: d,
@@ -407,6 +413,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onTakeDamage() { await takeDamage(this.document); }
+  static async #onEndure() { await endureOrCollapse(this.document); }
+  static async #onSurvival() { await survivalTest(this.document); }
 
   static async #onUnload(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
