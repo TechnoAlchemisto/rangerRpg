@@ -173,6 +173,7 @@
         <label>Behavior<input type="text" name="system.behavior" value="{{system.behavior}}" list="npc-behaviors" placeholder="Human, Ambush, Pack…"><datalist id="npc-behaviors">{{#each behaviors}}<option value="{{this}}">{{/each}}</datalist></label>
         <label>Variants<input type="text" name="system.variants" value="{{system.variants}}" placeholder="Lithe, Carapaced"></label>
         <label class="check"><input type="checkbox" name="system.elite" {{checked system.elite}}> Elite</label>
+        <label class="check" data-tooltip="Humanoids attack in the full weapon window (quick or full attack, aiming, cover). Other enemies get a short one."><input type="checkbox" name="system.humanoid" {{checked system.humanoid}}> Humanoid</label>
       </div>
     </fieldset>
     {{/if}}

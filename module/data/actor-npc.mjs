@@ -35,6 +35,7 @@ export class RangerNpcData extends foundry.abstract.TypeDataModel {
         ablative: new SchemaField({ value: int(0), max: int(0, { min: 0 }) })
       }),
       special: new ArrayField(new ObjectField(), { initial: [] }),
+      humanoid: new BooleanField({ initial: false }),
       loadouts: new ArrayField(new ObjectField(), { initial: [] }),
       activeLoadout: new StringField({ initial: "" }),
       loot: new StringField({ initial: "" }),

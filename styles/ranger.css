@@ -159,6 +159,9 @@
 .ranger-sheet button.attack { margin-right: 4px; }
 
 /* ---- attack dialog ---- */
+/* a tall attack window keeps its Attack button on screen: the form scrolls, the buttons stay */
+.ranger-attack .dialog-form { max-height: 88vh; }
+.ranger-attack .dialog-content { overflow-y: auto; min-height: 0; max-height: calc(88vh - 70px); }
 .ranger-attack .attack-prompt { display: grid; gap: 10px; }
 .ranger-attack .attack-prompt p { margin: 0; }
 .ranger-attack .wstats { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 8px; border: 1px solid #8886; border-radius: 3px; font-weight: 600; }

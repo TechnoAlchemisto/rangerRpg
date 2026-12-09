@@ -5,6 +5,7 @@ import { targetFromActor } from "./take-damage.mjs";
 import { activeLoadout, npcSkills, rowToWeaponInfo } from "./npc.mjs";
 import { weaponInfo } from "./gear/weapon.mjs";
 import { promptAttack } from "./apps/attack-dialog.mjs";
+import { promptSimpleAttack } from "./apps/npc-attack-dialog.mjs";
 import { damageBreakdown, damageNumber } from "./breakdown.mjs";
 import { RANGER } from "./config.mjs";
 import { esc, fmt } from "./util.mjs";
@@ -46,7 +47,7 @@ function targetPicker(actor, info) {
   const row = sel => `<div class="trow"><select name="target">${options(sel)}</select><button type="button" class="icon" data-remove aria-label="Remove target">✕</button></div>`;
   const tracked = isTracked(info, info.modes[0]);
   const extraHtml = `<div class="npc-targets">
-    <p class="hint">${targeted.length ? "Your targeted tokens are filled in. Change a target with its dropdown, or add or remove others." : "No token is targeted. Pick who is being attacked."} Each target is a separate attack${tracked ? " and spends ammo" : ""}, rolled against its own Evasion.</p>
+    <p class="hint">${targeted.length ? "Your targeted tokens are filled in. Change a target with its dropdown, or add or remove others." : "No token is targeted. Pick who is being attacked, or leave it empty to roll against Evasion 10 with no Apply Damage button."} Each target is a separate attack${tracked ? " and spends ammo" : ""}, rolled against its own Evasion.</p>
     <div class="targets">${(targeted.length ? targeted : [null]).map(row).join("")}</div>
     <button type="button" data-add>+ Add target</button>
     ${tracked ? `<label class="check"><input type="checkbox" name="free"> <span>Don't spend ammo</span></label>` : ""}
@@ -91,18 +92,20 @@ export async function npcAttack(actor, attackId) {
   if (!info.damage) return ui.notifications.warn(`${info.name} has no damage. Add a damage roll such as 1d8 + 2.`);
 
   const picker = targetPicker(actor, info);
-  const o = await promptAttack(info, {
+  // humanoids get the full weapon attack window; monsters with set attacks get a short one
+  const ask = actor.system.humanoid ? promptAttack : promptSimpleAttack;
+  const o = await ask(info, {
     actor: { weaponSkills: npcSkills(Object.keys(RANGER.weaponSkills), skill), meleePen: 0 },
     defaultEvasion: picker.defaultEvasion, extraHtml: picker.extraHtml, onRender: picker.onRender, evasionFor: picker.evasionFor, collect: picker.collect
   });
   if (!o) return;
-  if (!o.targets.length) return ui.notifications.warn("Pick at least one target.");
+  if (!o.targets.length) o.targets = [{ actor: null, name: "no target" }]; // nobody picked: roll against Evasion 10, nothing to apply to
 
   const catalog = await getCatalog();
   let rounds = info.rounds;
   const rolls = [];
   for (const { actor: target, name } of o.targets) {
-    const mods = computeModifiers(info, { weaponSkills: npcSkills(Object.keys(RANGER.weaponSkills), skill), meleePen: 0 }, { ...o, evasion: evasionOf(target) });
+    const mods = computeModifiers(info, { weaponSkills: npcSkills(Object.keys(RANGER.weaponSkills), skill), meleePen: 0 }, { ...o, evasion: target ? evasionOf(target) : 10 });
     mods.kindRanged = false; // no malfunctions for NPCs
     const spent = o.free ? 0 : mods.ammoSpent;
     if (spent > rounds) { ui.notifications.warn(`${info.name} needs ${spent} round${spent === 1 ? "" : "s"} but has ${rounds} loaded. Reload it first.`); break; }
@@ -121,9 +124,9 @@ export async function npcAttack(actor, attackId) {
     const flags = { melee: o.mode === "melee", antiPersonnel: info.antiPersonnel, antiArmor: info.antiArmor, disrupting: info.disrupting, rupture: info.rupture, flame: info.flame, explosive: info.explosive, shallow: info.shallow };
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor, token: actor.token }),
-      content: attackCard({ actor, name, info, mods, o, res, shots, left: rounds, spent, catalog }),
+      content: attackCard({ actor, target, name, info, mods, o, res, shots, left: rounds, spent, catalog }),
       rolls: [...rolls.splice(0)],
-      flags: { ranger: shots.length ? { npcHit: { target: target.uuid, attacker: actor.name, attack: info.name, shots, weapon: flags } } : {} }
+      flags: { ranger: shots.length && target ? { npcHit: { target: target.uuid, attacker: actor.name, attack: info.name, shots, weapon: flags } } : {} }
     });
   }
 
@@ -140,7 +143,7 @@ export async function npcAttack(actor, attackId) {
 const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
 
 /** The roll, laid out like a character's attack card. Damage reaches the target when Apply Damage is pressed. */
-function attackCard({ actor, name, info, mods, o, res, shots, left, spent, catalog }) {
+function attackCard({ actor, target, name, info, mods, o, res, shots, left, spent, catalog }) {
   const type = o.attackType === "full" ? "Full attack" : "Quick attack";
   const modeTag = mods.mode === "adv" ? " · advantage" : mods.mode === "dis" ? " · disadvantage" : "";
   const parts = mods.parts.map(p => `${esc(p.label)} ${fmt(p.value)}`).join(", ");
@@ -174,7 +177,7 @@ function attackCard({ actor, name, info, mods, o, res, shots, left, spent, catal
   html += hitEffectLines(tagChips.map(n => ({ name: n })), res);
   if (tagChips.length) html += `<div class="tags">${tagChips.map(t => `<span class="chip" data-tooltip="${esc(withValue(t, catalog?.tagEffect(t) ?? ""))}">${esc(t)}</span>`).join("")}</div>`;
   if (info.capMax != null && o.mode !== "melee") html += `<p class="ammo">Ammo: ${spent} spent, ${left} / ${info.capMax} left.</p>`;
-  if (shots.length) html += `<button type="button" data-ranger-apply data-tooltip="Puts this damage on ${esc(name)}'s sheet (Shield, then Armor, then HP). The GM or the sheet's owner can press it.">Apply Damage to ${esc(name)}</button>`;
+  if (shots.length && target) html += `<button type="button" data-ranger-apply data-tooltip="Puts this damage on ${esc(name)}'s sheet (Shield, then Armor, then HP). The GM or the sheet's owner can press it.">Apply Damage to ${esc(name)}</button>`;
   return html + `</div>`;
 }
 
