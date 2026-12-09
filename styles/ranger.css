@@ -478,6 +478,19 @@
 .ranger-sheet .certs-table td { vertical-align: top; }
 .ranger-sheet .certs-table tr.used td { opacity: 0.6; }
 .ranger-sheet .certs .row-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
-.ranger-sheet .cert-hints .cert-hint { cursor: help; }
-.ranger-sheet .cert-hints .cert-hint.used { opacity: 0.6; text-decoration: line-through; }
+/* The attack window's "Certifications that may apply" banner: yellow, each certification in its own box */
+.ranger-attack .cert-hints { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; background: #fff3bf; border: 1px solid #d9b400; border-radius: 4px; color: #3b3000; font-size: 12px; }
+.ranger-attack .cert-hints .cert-hint { display: inline-block; margin: 0; padding: 2px 10px; background: #fffbe0; color: #3b3000; border: 1px solid #b89600; border-radius: 4px; box-shadow: 0 1px 0 #b8960055; cursor: help; font-weight: 600; }
+.ranger-attack .cert-hints .cert-hint:hover { background: #fff; }
+.ranger-attack .cert-hints .cert-hint.used { opacity: 0.6; text-decoration: line-through; }
+
+/* Certification library: Requires and Action columns fit their text, the description gets the rest */
+.ranger-library table.library-table td.fit { white-space: nowrap; width: 1%; }
+.ranger-library table.library-table td.fit .hint { white-space: normal; min-width: 14ch; }
+.ranger-library table.library-table td.desc { min-width: 320px; white-space: pre-line; vertical-align: top; }
+
+/* Load alerts */
+.ranger-sheet .load-alert { padding: 6px 16px; background: #fff3bf; border-bottom: 1px solid #d9b400; color: #3b3000; font-size: 13px; }
+.ranger-sheet .load-alert.double { background: #f6c9c4; border-color: var(--alert); color: #4a0f08; }
+.ranger-sheet .load-alert ul { margin: 2px 0 0; padding-left: 18px; }
 .ranger-card.cert-card p { margin: 4px 0; }

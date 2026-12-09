@@ -27,9 +27,9 @@
             <td class="shrink"><b>{{name}}</b></td>
             <td>{{#if tier}}{{tier}}{{else}}–{{/if}}</td>
             <td>{{cost}}{{#unless costKnown}}{{#if isCombat}}<span class="hint" data-tooltip="The document gives no cost for this one: set it by hand"> ?</span>{{/if}}{{/unless}}</td>
-            <td class="cell wrap">{{#if requires}}{{requires}}{{else}}–{{/if}}{{#unless qualifies}}<div class="hint">Missing: {{#each unmet}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</div>{{/unless}}</td>
-            <td class="cell wrap">{{costLine}}</td>
-            <td class="cell wrap itemdesc">{{description}}</td>
+            <td class="cell fit">{{#if requires}}{{requires}}{{else}}–{{/if}}{{#unless qualifies}}<div class="hint">Missing: {{#each unmet}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</div>{{/unless}}</td>
+            <td class="cell fit">{{costLine}}</td>
+            <td class="cell desc">{{description}}</td>
           </tr>
           {{/each}}
         </tbody>

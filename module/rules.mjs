@@ -80,3 +80,27 @@ export function unspentPoints({ attrSpent, attrBudget, skillSpent, skillBudget, 
     { label: "Civil certification", left: civilUnspent }
   ].filter(p => p.left > 0).map(p => ({ ...p, text: `${p.left} ${p.label} point${p.left === 1 ? "" : "s"}` }));
 }
+
+/**
+ * What being over your Load does (rules text), or null when Load is fine.
+ * Over max Load: no Advance or moving while reloading, half speed, last in initiative, disadvantage on Body, Stealth
+ * and reflex checks. At double max you can't move or act. These are shown as alerts, not applied automatically.
+ */
+export function loadAlert(load, maxLoad) {
+  if (!(maxLoad > 0) || load <= maxLoad) return null;
+  if (load >= 2 * maxLoad) return {
+    level: "double", title: `Load ${load} is double your max (${maxLoad})`,
+    lines: ["You cannot move or take any actions.", "Drop things or take off your backpack (a half action) to get back under."]
+  };
+  return {
+    level: "over", title: `Over your max Load (${load} / ${maxLoad})`,
+    lines: [
+      "You can no longer Advance or move while reloading.",
+      "Your speed is halved (round down).",
+      "You always go last in initiative.",
+      "You have disadvantage on all checks to do with your body, stealth, or reflexes.",
+      "At double your max Load (" + 2 * maxLoad + ") you cannot move or take any actions.",
+      "Before combat you can take off your backpack and put down excess items. Dropping a backpack is a half action."
+    ]
+  };
+}

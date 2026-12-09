@@ -26,9 +26,16 @@
     <div><b>{{derived.evasion}}</b><span>Evasion</span></div>
     <div><b>{{derived.initiative}}</b><span>Initiative</span></div>
     <div><b>{{derived.speed}}<small> / {{derived.advance}}</small></b><span>Move / advance</span></div>
-    <div class="{{#if derived.overloaded}}bad{{/if}}"><b>{{derived.load}}<small> / {{derived.maxLoad}}</small></b><span>Load</span></div>
+    <div class="{{#if derived.overloaded}}bad{{/if}}"{{#if loadAlert}} data-tooltip="{{loadAlert.title}}. See the alert below."{{/if}}><b>{{derived.load}}<small> / {{derived.maxLoad}}</small></b><span>Load</span></div>
     <div><b>{{cashText}}</b><span>Cash</span></div>
   </section>
+
+  {{#if loadAlert}}
+  <div class="load-alert {{loadAlert.level}}" role="status">
+    <strong>{{loadAlert.title}}</strong>
+    <ul>{{#each loadAlert.lines}}<li>{{this}}</li>{{/each}}</ul>
+  </div>
+  {{/if}}
 
   {{#if reloading.length}}
   <div class="reload-banner" role="status">
