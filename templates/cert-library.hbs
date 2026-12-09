@@ -1,0 +1,40 @@
+<div class="ranger-sheet ranger-library">
+  <section class="sheet-body">
+    {{#if empty}}
+    <p class="hint">The certification library could not be loaded. Check the browser console for details.</p>
+    {{else}}
+    <div class="filters">
+      <label>Show
+        <select data-filter="section">
+          <option value="combat" {{#if combat}}selected{{/if}}>Combat certifications</option>
+          <option value="civil" {{#unless combat}}selected{{/unless}}>Civil certifications (work in progress)</option>
+        </select>
+      </label>
+      <label class="grow">Search
+        <input type="search" data-filter="search" placeholder="Name or text…">
+      </label>
+      <label class="check-hand" data-tooltip="By default only certifications this character meets the Ability and Skill requirements for are listed."><input type="checkbox" data-role="ignore" {{#if ignore}}checked{{/if}}> Ignore requirements</label>
+      <span class="hint">{{unspentText}}</span>
+      <span class="hint count" data-role="count"></span>
+    </div>
+    <div class="scroll tall">
+      <table class="inv library-table">
+        <thead><tr><th></th><th>Name</th><th>Tier</th><th>Cost</th><th>Requires</th><th>Action / limit</th><th>Text</th></tr></thead>
+        <tbody>
+          {{#each rows}}
+          <tr data-text="{{text}}" data-section="{{section}}" data-qual="{{#if qualifies}}1{{else}}0{{/if}}">
+            <td>{{#if owned}}<span class="hint owned-tag">Owned</span>{{else}}<button type="button" class="primary" data-action="addCert" data-index="{{index}}">Add</button>{{/if}}</td>
+            <td class="shrink"><b>{{name}}</b></td>
+            <td>{{#if tier}}{{tier}}{{else}}–{{/if}}</td>
+            <td>{{cost}}{{#unless costKnown}}{{#if isCombat}}<span class="hint" data-tooltip="The document gives no cost for this one: set it by hand"> ?</span>{{/if}}{{/unless}}</td>
+            <td class="cell wrap">{{#if requires}}{{requires}}{{else}}–{{/if}}{{#unless qualifies}}<div class="hint">Missing: {{#each unmet}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</div>{{/unless}}</td>
+            <td class="cell wrap">{{costLine}}</td>
+            <td class="cell wrap itemdesc">{{description}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{/if}}
+  </section>
+</div>

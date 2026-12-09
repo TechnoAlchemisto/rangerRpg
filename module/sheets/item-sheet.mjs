@@ -23,6 +23,7 @@ export class RangerItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       system: this.document.system,
       editable: this.isEditable,
       isCert: type === "certification",
+      civil: type === "certification" && this.document.system.section === "civil",
       isAmmo: type === "ammo",
       isWeapon: type === "weapon",
       showQty: type !== "ammo" && type !== "weapon" && type !== "armor" && type !== "shield",

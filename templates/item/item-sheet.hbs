@@ -8,8 +8,17 @@
     <fieldset><legend>Certification</legend>
       <div class="fields two">
         <label>Cost (points)<input type="number" name="system.cost" value="{{system.cost}}"></label>
-        <label>Limit<input type="number" name="system.limit" value="{{system.limit}}"></label>
+        <label>Tier (0 for none)<input type="number" name="system.tier" min="0" max="3" value="{{system.tier}}"></label>
       </div>
+      <div class="fields two">
+        <label>Type<select name="system.section"><option value="combat" {{#unless civil}}selected{{/unless}}>Combat</option><option value="civil" {{#if civil}}selected{{/if}}>Civil</option></select></label>
+        <label>Action cost<input type="text" name="system.action" value="{{system.action}}" placeholder="Half Action, Bonus Action…"></label>
+      </div>
+      <div class="fields two">
+        <label>Limit<input type="text" name="system.limit" value="{{system.limit}}" placeholder="Once per Day, Once per Combat…"></label>
+        <label>Requires<input type="text" name="system.requires" value="{{system.requires}}" placeholder="Wits 3, Tactics 4"></label>
+      </div>
+      <label class="inline"><input type="checkbox" name="system.used" {{checked system.used}}> Used</label>
     </fieldset>
     {{else}}
     <fieldset><legend>Basics</legend>
@@ -44,7 +53,7 @@
     </fieldset>
     {{/if}}
     {{/if}}
-    <fieldset><legend>Notes and description</legend>
+    <fieldset><legend>{{#if isCert}}Text{{else}}Notes and description{{/if}}</legend>
       <textarea name="system.description" rows="5">{{system.description}}</textarea>
     </fieldset>
   </section>

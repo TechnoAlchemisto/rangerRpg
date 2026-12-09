@@ -6,6 +6,8 @@ const roundAway = n => (n >= 0 ? Math.ceil(n) : Math.floor(n));
 export const mainWeaponSkill = level => level + 1;
 export const secondaryWeaponSkill = level => Math.floor((level + 1) / 2);
 export const certPointsForLevel = level => (level % 2 === 1 ? 2 : 1);
+/** Civil certification points: one every 3 levels (the rules are still a work in progress). */
+export const civilPointsForLevel = level => (level % 3 === 0 ? 1 : 0);
 export const attributeBudget = level => 7 + (level - 1);
 export const skillBudget = (level, wits) =>
   4 + 2 * Math.floor(Math.max(0, wits) / 2) + 2 * Math.floor(level / 2) + (level >= RANGER.maxLevel ? 4 : 0);
@@ -42,10 +44,13 @@ export function levelUp(system) {
   if (system.level >= RANGER.maxLevel) return null;
   const level = system.level + 1;
   const gain = certPointsForLevel(level);
+  const civil = civilPointsForLevel(level);
   const update = { "system.level": level, "system.certPoints": system.certPoints + gain };
+  if (civil) update["system.civilPoints"] = (system.civilPoints ?? 0) + civil;
   const messages = [`Level ${level}: +1 attribute point`];
   if (level % 2 === 0) messages.push("+2 to a general skill");
   messages.push(`+${gain} certification point${gain === 1 ? "" : "s"}`);
+  if (civil) messages.push("+1 civil certification point");
   if (level >= RANGER.maxLevel) {
     update["system.luck"] = system.luck + 1;
     messages.push("Max level: +1 Luck, +2 to two skills, +1 Wound, +2 Initiative");
@@ -58,6 +63,7 @@ export function levelDown(system) {
   return {
     "system.level": system.level - 1,
     "system.certPoints": Math.max(0, system.certPoints - certPointsForLevel(system.level)),
+    "system.civilPoints": Math.max(0, (system.civilPoints ?? 0) - civilPointsForLevel(system.level)),
     "system.luck": system.level >= RANGER.maxLevel ? Math.max(0, system.luck - 1) : system.luck
   };
 }
@@ -66,10 +72,11 @@ export function levelDown(system) {
  * Points a character has earned but not spent: Attribute points, Skill points and Certification points.
  * Only what is left over is listed (overspent is not "unspent").
  */
-export function unspentPoints({ attrSpent, attrBudget, skillSpent, skillBudget, certUnspent }) {
+export function unspentPoints({ attrSpent, attrBudget, skillSpent, skillBudget, certUnspent, civilUnspent = 0 }) {
   return [
     { label: "Attribute", left: attrBudget - attrSpent },
     { label: "Skill", left: skillBudget - skillSpent },
-    { label: "Certification", left: certUnspent }
+    { label: "Certification", left: certUnspent },
+    { label: "Civil certification", left: civilUnspent }
   ].filter(p => p.left > 0).map(p => ({ ...p, text: `${p.left} ${p.label} point${p.left === 1 ? "" : "s"}` }));
 }

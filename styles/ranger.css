@@ -473,3 +473,11 @@
 .ranger-sheet.npc-sheet .special details { padding: 2px 0; }
 .ranger-roll .npc-attack .trow { display: flex; gap: 6px; margin-bottom: 4px; }
 .ranger-roll .npc-attack .trow select { flex: 1; }
+
+/* Certifications */
+.ranger-sheet .certs-table td { vertical-align: top; }
+.ranger-sheet .certs-table tr.used td { opacity: 0.6; }
+.ranger-sheet .certs .row-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.ranger-sheet .cert-hints .cert-hint { cursor: help; }
+.ranger-sheet .cert-hints .cert-hint.used { opacity: 0.6; text-decoration: line-through; }
+.ranger-card.cert-card p { margin: 4px 0; }

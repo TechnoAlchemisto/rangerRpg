@@ -30,6 +30,8 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
       /** Died: ran out of Wounds. */
       dead: new BooleanField({ initial: false }),
       certPoints: int(3, { min: 0 }),
+      /** Civil certification points: one every 3 levels (see rules.mjs). */
+      civilPoints: int(0, { min: 0 }),
       attrs: new SchemaField(attrs),
       skills: new SchemaField(skills),
       bonus: new SchemaField(bonus),
@@ -70,10 +72,10 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     const d = deriveStats(this);
     this.health.hp.max = d.maxHP; // lets token bars read value/max
 
-    let gearLoad = 0, ammoLoad = 0, certSpent = 0;
+    let gearLoad = 0, ammoLoad = 0, certSpent = 0, civilSpent = 0;
     for (const item of this.parent?.items ?? []) {
       const s = item.system;
-      if (item.type === "certification") certSpent += s.cost ?? 0;
+      if (item.type === "certification") { if (s.section === "civil") civilSpent += s.cost ?? 0; else certSpent += s.cost ?? 0; }
       else if (s.ignoreLoad) continue; // flagged to not count toward Load
       else if (item.type === "ammo") {
         ammoLoad += (s.perRound ?? 0) * (s.current ?? 0);
@@ -90,6 +92,8 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     d.cashLeft = Math.round(this.cash * 100) / 100;
     d.certSpent = certSpent;
     d.certUnspent = this.certPoints - certSpent;
+    d.civilSpent = civilSpent;
+    d.civilUnspent = this.civilPoints - civilSpent;
 
     d.weaponSkills = {};
     for (const k of Object.keys(RANGER.weaponSkills)) d.weaponSkills[k] = weaponSkillValue(this, k);

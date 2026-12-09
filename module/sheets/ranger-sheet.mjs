@@ -16,6 +16,8 @@ import { editProfile } from "../edit-profile.mjs";
 import { fitLooseAttachment } from "../fit-loose.mjs";
 import { toggleEquipped } from "../equip.mjs";
 import { openItemMenu } from "../item-menu.mjs";
+import { CertLibrary } from "../apps/cert-library.mjs";
+import { certCardHtml, costLine } from "../certs.mjs";
 import { splitChunks } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
@@ -70,6 +72,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       levelDown: RangerSheet.#onLevelDown,
       adjustLuck: RangerSheet.#onAdjustLuck,
       createCert: RangerSheet.#onCreateCert,
+      openCertLibrary: RangerSheet.#onOpenCertLibrary,
+      showCert: RangerSheet.#onShowCert,
+      certMenu: RangerSheet.#onCertMenu,
+      toggleCertUsed: RangerSheet.#onToggleCertUsed,
+      resetCertUses: RangerSheet.#onResetCertUses,
       openItem: RangerSheet.#onOpenItem,
       deleteItem: RangerSheet.#onDeleteItem,
       deleteGear: RangerSheet.#onDeleteGear,
@@ -184,7 +191,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ammoLoad: d.ammoLoad,
       debugOn: Object.entries(debugOf(this.document)).filter(([, v]) => v).map(([k]) => ({ malfunction: "next attack malfunctions", crit: "next attack crits", ignoreDualLimit: "no dual wield limit" }[k])).join(", "),
       cashText: money(d.cashLeft),
-      certs: this.document.items.filter(i => i.type === "certification"),
+      ...this.#certContext(),
       luckUses: RANGER.luckUses,
       atMaxLevel: system.level >= RANGER.maxLevel,
       canLevelDown: system.level > 1,
@@ -193,7 +200,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         attrSpent, attrBudget: attributeBudget(system.level),
         skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits)
       },
-      unspentText: unspentPoints({ attrSpent, attrBudget: attributeBudget(system.level), skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits), certUnspent: d.certUnspent }).map(p => p.text).join(", ")
+      unspentText: unspentPoints({ attrSpent, attrBudget: attributeBudget(system.level), skillSpent, skillBudget: skillBudget(system.level, system.attrs.wits), certUnspent: d.certUnspent, civilUnspent: d.civilUnspent }).map(p => p.text).join(", ")
     });
   }
 
@@ -333,8 +340,64 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (next !== luck) await this.document.update({ "system.luck": next });
   }
 
-  static async #onCreateCert() {
-    await this.document.createEmbeddedDocuments("Item", [{ name: "New certification", type: "certification" }]);
+  /** Certifications split into combat and civil sections, each with its points. */
+  #certContext() {
+    const d = this.document.system.derived;
+    const rows = this.document.items.filter(i => i.type === "certification").map(i => ({
+      id: i.id, name: i.name, tier: i.system.tier, cost: i.system.cost, description: i.system.description,
+      requires: i.system.requires, used: i.system.used, hasLimit: !!String(i.system.limit ?? "").trim(),
+      costLine: costLine(i.system), section: i.system.section === "civil" ? "civil" : "combat"
+    })).sort((a, b) => (a.tier - b.tier) || a.name.localeCompare(b.name));
+    return {
+      certs: rows.filter(r => r.section === "combat"), civilCerts: rows.filter(r => r.section === "civil"),
+      certSections: [
+        { key: "combat", title: "Combat certifications", unspent: d.certUnspent, total: this.document.system.certPoints, pointsField: "system.certPoints", rows: rows.filter(r => r.section === "combat") },
+        { key: "civil", title: "Civil certifications", wip: true, unspent: d.civilUnspent, total: this.document.system.civilPoints, pointsField: "system.civilPoints", rows: rows.filter(r => r.section === "civil") }
+      ],
+      anyCertUsed: rows.some(r => r.used)
+    };
+  }
+
+  static async #onCreateCert(event, target) {
+    const civil = target?.dataset?.section === "civil";
+    await this.document.createEmbeddedDocuments("Item", [{ name: civil ? "New civil certification" : "New certification", type: "certification", system: { section: civil ? "civil" : "combat", tier: civil ? 0 : 1 } }]);
+  }
+
+  static #onOpenCertLibrary(event, target) {
+    this._certLibrary ??= new CertLibrary(this.document);
+    this._certLibrary.section = target?.dataset?.section === "civil" ? "civil" : "combat";
+    this._certLibrary.render({ force: true });
+  }
+
+  /** Puts the certification's text in chat so everyone can read it. */
+  static async #onShowCert(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (!item) return;
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this.document }),
+      content: certCardHtml({ name: item.name, ...item.system }, { actorName: this.document.name })
+    });
+  }
+
+  static #onCertMenu(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (!item) return;
+    openItemMenu(target, [
+      { label: "Edit text and details…", run: () => item.sheet.render(true) },
+      { label: "Show in chat", run: () => RangerSheet.#onShowCert.call(this, event, target) },
+      { label: "Remove", run: () => item.delete() }
+    ]);
+  }
+
+  static async #onToggleCertUsed(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item) await item.update({ "system.used": !item.system.used });
+  }
+
+  /** New day, new combat or new operation: clear every "used" box. */
+  static async #onResetCertUses() {
+    const updates = this.document.items.filter(i => i.type === "certification" && i.system.used).map(i => ({ _id: i.id, "system.used": false }));
+    if (updates.length) await this.document.updateEmbeddedDocuments("Item", updates);
   }
 
   static #onOpenItem(event, target) {
