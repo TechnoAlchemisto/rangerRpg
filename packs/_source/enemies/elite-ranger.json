@@ -62,36 +62,6 @@
         "name": "Standard",
         "attacks": [
           {
-            "id": "elA1",
-            "name": "Six-Six Compact",
-            "hit": 6,
-            "damage": "1d8 + 2",
-            "pen": 6,
-            "auto": 3,
-            "range": 30,
-            "recoil": 4,
-            "tags": "Unreliable 2, Unwieldy 1",
-            "melee": false,
-            "ammo": 15,
-            "ammoMax": 15,
-            "note": ""
-          },
-          {
-            "id": "elA2",
-            "name": "Antler Kris",
-            "hit": 4,
-            "damage": "3d4",
-            "pen": 8,
-            "auto": 1,
-            "range": 1,
-            "recoil": 0,
-            "tags": "Melee, Sidearm, Crit 17, Rupture 4, Rending",
-            "melee": true,
-            "ammo": 0,
-            "ammoMax": 0,
-            "note": ""
-          },
-          {
             "id": "elA3",
             "name": "Stick Grenade",
             "hit": 4,
@@ -121,21 +91,6 @@
         "id": "eliteMel00000001",
         "name": "Melee ambusher",
         "attacks": [
-          {
-            "id": "elB1",
-            "name": "Antler Kris",
-            "hit": 4,
-            "damage": "3d4",
-            "pen": 8,
-            "auto": 1,
-            "range": 1,
-            "recoil": 0,
-            "tags": "Melee, Sidearm, Crit 17, Rupture 4, Rending",
-            "melee": true,
-            "ammo": 0,
-            "ammoMax": 0,
-            "note": ""
-          },
           {
             "id": "elB2",
             "name": "Stick Grenade",
@@ -174,7 +129,33 @@
   "ownership": {
     "default": 0
   },
-  "flags": {},
+  "flags": {
+    "ranger": {
+      "gearPlan": {
+        "items": [
+          {
+            "key": "rifle",
+            "id": "weapons:six-six-compact",
+            "npcHit": 6
+          },
+          {
+            "key": "kris",
+            "id": "weapons:heart-antler-kris",
+            "npcHit": 4
+          }
+        ],
+        "loadouts": {
+          "eliteStd00000001": [
+            "rifle",
+            "kris"
+          ],
+          "eliteMel00000001": [
+            "kris"
+          ]
+        }
+      }
+    }
+  },
   "_stats": {
     "systemId": "ranger"
   },
