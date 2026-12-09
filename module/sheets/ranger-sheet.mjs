@@ -24,7 +24,7 @@ import { rollWeaponAttack } from "../attack-roll.mjs";
 import { reloadWeapon, cancelReload, unloadWeapon } from "../reload.mjs";
 import { ammoClassesIn } from "../ammo.mjs";
 import { takeDamage } from "../take-damage.mjs";
-import { downState, endureOrCollapse, survivalTest } from "../endure.mjs";
+import { downState, endureOrCollapse, clingToLife } from "../endure.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -95,7 +95,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       unloadWeapon: RangerSheet.#onUnload,
       takeDamage: RangerSheet.#onTakeDamage,
       endureOrCollapse: RangerSheet.#onEndure,
-      survivalTest: RangerSheet.#onSurvival
+      clingToLife: RangerSheet.#onCling
     }
   };
 
@@ -405,7 +405,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static async #onTakeDamage() { await takeDamage(this.document); }
   static async #onEndure() { await endureOrCollapse(this.document); }
-  static async #onSurvival() { await survivalTest(this.document); }
+  static async #onCling() { await clingToLife(this.document); }
 
   static async #onUnload(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
