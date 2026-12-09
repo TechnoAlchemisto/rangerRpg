@@ -202,6 +202,12 @@
     {{#each invSections as |sec|}}
     <fieldset>
       <legend>{{sec.title}}</legend>
+      {{#if sec.isBackpack}}
+      <div class="powered-row">
+        <label class="check powered-check" data-tooltip="Dropping your backpack is a half action. While this is ticked the Load penalties and alerts are ignored."><input type="checkbox" name="system.backpackDropped" {{checked @root.system.backpackDropped}}> Backpack dropped</label>
+        <span class="hint">{{#if @root.system.backpackDropped}}Load is being ignored: no overload alert or penalties. Untick when you pick it back up.{{else}}Tick when you set your backpack down to ignore Load while it is down.{{/if}}</span>
+      </div>
+      {{/if}}
       {{#if sec.isArmor}}
       <div class="powered-row">
         <label class="check powered-check" data-tooltip="Powered armor: Unwieldy -4, load limit +30, movement +2, advantage on Body checks, recoil -1, superheavy weapons without mounting, and dual wielding non-sidearms costs only -3 accuracy and +2 recoil."><input type="checkbox" name="system.powered" {{checked @root.system.powered}}> <strong>Powered</strong></label>

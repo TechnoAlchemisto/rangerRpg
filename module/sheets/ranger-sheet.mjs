@@ -142,7 +142,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const gearTab = GEAR_TABS[key];
       const items = this.document.items.filter(i => gearTab.types.includes(i.type));
       return {
-        ...gearTab,
+        ...gearTab, isBackpack: key === "backpack",
         rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] })),
         load: items.filter(i => !i.system.ignoreLoad).reduce((n, i) => n + (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0)
       };
@@ -191,7 +191,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ammoLoad: d.ammoLoad,
       debugOn: Object.entries(debugOf(this.document)).filter(([, v]) => v).map(([k]) => ({ malfunction: "next attack malfunctions", crit: "next attack crits", ignoreDualLimit: "no dual wield limit" }[k])).join(", "),
       cashText: money(d.cashLeft),
-      loadAlert: loadAlert(d.load, d.maxLoad),
+      loadAlert: system.backpackDropped ? null : loadAlert(d.load, d.maxLoad),
       ...this.#certContext(),
       luckUses: RANGER.luckUses,
       atMaxLevel: system.level >= RANGER.maxLevel,
