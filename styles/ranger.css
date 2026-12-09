@@ -390,6 +390,9 @@
 .ranger-sheet .vehicle { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 8px 0; background: var(--paper-2);  pointer-events: auto; }
 .ranger-sheet .vehicle.inoperable { outline: 2px solid var(--alert); outline-offset: -2px; background: #f0d3cc; }
 .ranger-sheet .vehicle.destroyed { outline: 2px solid var(--alert); outline-offset: -2px; background: #e4b9ae; }
+.ranger-sheet.vehicle-sheet .sheet-body { padding: 8px 10px; }
+.ranger-sheet.vehicle-sheet label.block { display: grid; gap: 3px; margin: 8px 0; }
+.ranger-sheet.vehicle-sheet label.block textarea { width: 100%; }
 .ranger-sheet .vehicle-head { display: flex; align-items: center; gap: 6px; }
 .ranger-sheet .vehicle-head .vname { flex: 1; font-weight: 700; font-size: 15px; }
 .ranger-sheet .vehicle-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0; }

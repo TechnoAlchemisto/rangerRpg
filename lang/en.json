@@ -10,5 +10,7 @@
   "RANGER.SheetRanger": "RANGER Character Sheet",
   "RANGER.SheetItem": "RANGER Item Sheet",
   "TYPES.Actor.npc": "Enemy / NPC",
-  "RANGER.SheetNpc": "RANGER NPC Sheet"
+  "TYPES.Actor.vehicle": "Vehicle",
+  "RANGER.SheetNpc": "RANGER NPC Sheet",
+  "RANGER.SheetVehicle": "RANGER Vehicle Sheet"
 }

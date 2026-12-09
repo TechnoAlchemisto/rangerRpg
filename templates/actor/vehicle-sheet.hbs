@@ -1,0 +1,43 @@
+<div class="ranger-sheet vehicle-sheet">
+  <header class="sheet-header npc-header">
+    <img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" alt="{{actor.name}}">
+    <div class="ident">
+      <input class="name" type="text" name="name" value="{{actor.name}}" placeholder="Vehicle name">
+      <div class="metabar">
+        {{#if v.destroyed}}<span class="chip broken">Destroyed</span>{{else}}{{#if v.disabled}}<span class="chip broken">Disabled</span>{{/if}}{{/if}}
+        {{#if v.reinforced}}<span class="chip" data-tooltip="Hits that don't penetrate deal no damage to its Armor HP.">Reinforced</span>{{/if}}
+        <button type="button" data-action="loadVehicle" data-tooltip="Fill this vehicle's stats from a vehicle in the gear catalog">Load from catalog</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="sheet-body">
+    <div class="vehicle {{#if v.destroyed}}destroyed{{else}}{{#if v.disabled}}inoperable{{/if}}{{/if}}">
+      <div class="vehicle-stats">
+        <label>Speed <input class="mod" type="number" min="0" name="system.speed" value="{{system.speed}}"></label>
+        <span class="eff {{#if v.reduced}}reduced{{/if}}" data-tooltip="Speed after popped tires or treads. 0 means the vehicle can't move.">Now {{v.effSpeed}}</span>
+        <label>Armor Rating <input class="mod" type="number" min="0" name="system.armorRating" value="{{system.armorRating}}"></label>
+        <label>Total Armor HP <input class="mod" type="number" min="0" data-total-hp value="{{v.totalMax}}" data-tooltip="Spreads over the Light, Medium and Severe chunks (and refills them)"></label>
+        <label>Tags <input type="text" name="system.tags" value="{{system.tags}}" placeholder="Reinforced, Enclosed Cabin"></label>
+      </div>
+      <div class="vchunks">
+        {{#each v.chunks}}
+        <div class="vchunk {{key}}">
+          <span class="vlabel">{{label}}</span>
+          <div class="bar"><span class="fill" style="width: {{pct}}%"></span></div>
+          <span class="vnums"><input class="mod" type="number" name="system.chunks.{{key}}.value" value="{{value}}" aria-label="{{label}} Armor HP"> / <input class="mod" type="number" min="0" name="system.chunks.{{key}}.max" value="{{max}}" aria-label="{{label}} max"></span>
+        </div>
+        {{/each}}
+      </div>
+      {{#if v.complications.length}}
+      <div class="vcomps">
+        {{#each v.complications}}<span class="chip comp" data-tooltip="{{text}}">{{label}}{{#if clearable}} <button type="button" class="x" data-action="clearComplication" data-key="{{key}}" aria-label="Clear {{label}}" data-tooltip="Repaired: clear it">✕</button>{{/if}}</span>{{/each}}
+      </div>
+      {{/if}}
+      <label class="block">Mounted weapons <input type="text" name="system.weapons" value="{{system.weapons}}" placeholder="e.g. Heavy machine gun"></label>
+      <div class="vactions"><button type="button" class="primary" data-action="vehicleDamage">Take damage</button></div>
+    </div>
+    <label class="block">Description <textarea name="system.description" rows="3">{{system.description}}</textarea></label>
+    <label class="block">Notes <textarea name="system.note" rows="3">{{system.note}}</textarea></label>
+  </section>
+</div>

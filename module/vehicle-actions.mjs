@@ -1,7 +1,22 @@
-import { COMPLICATIONS, TIERS, TIER_LABEL, effectiveSpeed, planVehicleDamage, reinforcedOf, rollComplication, tableText } from "./vehicles.mjs";
+import { COMPLICATIONS, TIERS, TIER_LABEL, effectiveSpeed, isDestroyed, isDisabled, planVehicleDamage, reinforcedOf, rollComplication, tableText } from "./vehicles.mjs";
 import { esc } from "./util.mjs";
 
-/** The pure rules want a plain vehicle; this reads one off an Item. */
+const pct = (v, m) => (m > 0 ? Math.min(100, Math.max(0, Math.round((100 * v) / m))) : 0);
+
+/** What a vehicle block on a sheet shows, for a vehicle Item or a vehicle Actor. */
+export function vehicleView(doc) {
+  const v = vehicleOf(doc), s = doc.system;
+  return {
+    id: doc.id, name: doc.name, speed: s.speed, effSpeed: effectiveSpeed(v), reduced: effectiveSpeed(v) !== s.speed, armorRating: s.armorRating, tags: s.tags, weapons: s.weapons,
+    reinforced: v.reinforced, disabled: isDisabled(v), destroyed: isDestroyed(v), desc: s.stats?.Description ?? s.description ?? "",
+    cost: s.cost, note: s.note, ignoreLoad: !!s.ignoreLoad,
+    totalMax: TIERS.reduce((n, k) => n + (Number(s.chunks[k].max) || 0), 0),
+    chunks: TIERS.map(k => ({ key: k, label: TIER_LABEL[k], value: s.chunks[k].value, max: s.chunks[k].max, pct: pct(s.chunks[k].value, s.chunks[k].max) })),
+    complications: (s.complications ?? []).map(k => ({ key: k, label: COMPLICATIONS[k]?.label ?? k, text: COMPLICATIONS[k]?.text ?? "", clearable: k !== "destroyed" }))
+  };
+}
+
+/** The pure rules want a plain vehicle; this reads one off an Item or a vehicle Actor. */
 export const vehicleOf = item => ({
   name: item.name, speed: item.system.speed, armorRating: item.system.armorRating, reinforced: reinforcedOf(item.system.tags),
   chunks: JSON.parse(JSON.stringify(item.system.chunks)), complications: [...(item.system.complications ?? [])]
@@ -38,7 +53,7 @@ export async function vehicleDamage(actor, item) {
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     content: damageCard({ item, plan, before, o }),
-    flags: { ranger: { vehicle: { actor: actor.id, item: item.id, events, done: {} } } }
+    flags: { ranger: { vehicle: { actor: actor.id, item: item.id, uuid: item.uuid, events, done: {} } } }
   });
 }
 
@@ -48,7 +63,9 @@ export async function rollComplicationFromMessage(message, button) {
   const i = Number(button.dataset.event);
   const ev = f?.events?.[i];
   if (!ev || f.done?.[i]) return;
-  const actor = game.actors.get(f.actor), item = actor?.items.get(f.item);
+  // a standalone vehicle is its own document; a vehicle on a character is an item of theirs
+  const found = f.uuid ? fromUuidSync(f.uuid) : null;
+  const actor = found?.documentName === "Actor" ? found : game.actors.get(f.actor), item = found ?? actor?.items.get(f.item);
   if (!actor || !item) return ui.notifications.warn("That vehicle or character can't be found any more.");
   if (!game.user.isGM && !actor.isOwner) return;
   button.disabled = true; // a double click can't roll twice
