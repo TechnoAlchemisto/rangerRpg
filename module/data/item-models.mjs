@@ -19,6 +19,12 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       qty: num(1, { integer: true, min: 0 }),
       /** What was paid when it was bought from the shop: { amount, t }. Deleting it soon after offers a refund. */
       paid: new ObjectField({ required: false, nullable: true, initial: null }),
+      /** Stat changes while equipped: { initiative, speed, evasion, ... } (see modifiers.mjs). Set from "Advanced modifiers". */
+      modifiers: new ObjectField({ initial: {} }),
+      /** "backpack" or "frame": only one equipped item per slot. */
+      modSlot: str(),
+      /** Load counts as 0 while it is equipped (the Support Frame). */
+      zeroLoadEquipped: new BooleanField({ initial: false }),
       /** Left out of the character's Load (set from the ⋮ menu). */
       ignoreLoad: new BooleanField({ initial: false }),
       /** The skill modifier an NPC adds when attacking with this weapon (NPCs have no weapon skills). */

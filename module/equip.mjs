@@ -4,6 +4,8 @@
  * Armor with no Armor Rating, Armor Health or Ablative (a poncho that only has Deflect, say) is an accessory:
  * it is worn on top of the main armor instead of replacing it.
  */
+import { modEquippable, slotConflicts } from "./modifiers.mjs";
+
 const field = (stats, re) => {
   const k = Object.keys(stats ?? {}).find(n => re.test(n));
   return k ? stats[k] : undefined;
@@ -53,8 +55,19 @@ export function shieldUpdate(actor, { keep, exclude = [] } = {}) {
   return { "system.health.shieldHp.max": w.hp, "system.health.shieldHp.value": Math.min(keep ?? w.hp, w.hp), "system.health.shieldHp.mitigation": w.mitigation };
 }
 
-/** Wear or take off an item. Returns false if it isn't armor or a shield. */
+/** Gear and MTs with modifiers: equipping one takes off another in the same slot (one backpack, one frame). */
+async function toggleModItem(actor, item) {
+  if (item.system.equipped) { await item.update({ "system.equipped": false }); return true; }
+  const out = slotConflicts([...actor.items], item);
+  for (const o of out) await o.update({ "system.equipped": false });
+  await item.update({ "system.equipped": true });
+  if (out.length) globalThis.ui?.notifications?.info(`${out.map(o => o.name).join(", ")} taken off: only one ${item.system.modSlot} at a time.`);
+  return true;
+}
+
+/** Wear or take off an item. Returns false if it isn't armor, a shield, or gear with modifiers. */
 export async function toggleEquipped(actor, item) {
+  if (modEquippable(item)) return toggleModItem(actor, item);
   if (!isWearable(item)) return false;
   const h = actor.system.health;
   if (item.type === "shield") {

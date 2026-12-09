@@ -1,5 +1,6 @@
 import { RANGER } from "../config.mjs";
 import { deriveStats, weaponSkillValue, loadMovement } from "../rules.mjs";
+import { modifierTotals } from "../modifiers.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponCount } from "../gear/weapon.mjs";
 
@@ -71,7 +72,11 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
   }
 
   prepareDerivedData() {
-    const d = deriveStats(this);
+    const mods = modifierTotals(this.parent?.items ?? []); // equipped gear and armor that change stats
+    const bonus = { ...this.bonus };
+    for (const [k, v] of Object.entries(mods.totals)) bonus[k] = (bonus[k] ?? 0) + v;
+    const d = deriveStats({ attrs: this.attrs, level: this.level, powered: this.powered, bonus });
+    d.modSources = mods.sources;
     this.health.hp.max = d.maxHP; // lets token bars read value/max
 
     let gearLoad = 0, ammoLoad = 0, certSpent = 0, civilSpent = 0, droppedLoad = 0;
@@ -83,7 +88,8 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
         ammoLoad += (s.perRound ?? 0) * (s.current ?? 0);
       } else {
         const qty = item.type === "weapon" ? weaponCount(item) : ["armor", "shield"].includes(item.type) ? 1 : (s.qty ?? 1);
-        if (this.backpackDropped && (item.type === "gear" || item.type === "mt")) droppedLoad += qty * (s.load ?? 0); // set down with the backpack
+        if (s.equipped && s.zeroLoadEquipped) { /* worn: weighs nothing */ }
+        else if (this.backpackDropped && (item.type === "gear" || item.type === "mt")) droppedLoad += qty * (s.load ?? 0); // set down with the backpack
         else gearLoad += qty * (s.load ?? 0);
         if (item.type === "weapon") gearLoad += attachmentTotals(s).load;
       }

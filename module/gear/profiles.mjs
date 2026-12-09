@@ -64,6 +64,8 @@ export function profileGroup(items, item) {
 export const multiModeIds = items =>
   new Set(items.flatMap((_, i) => (isContinuation(items, i) ? [items[i].id, items[i - 1].id] : [])));
 
+import { seedFor } from "../modifiers.mjs";
+
 const baseSystem = (table, item, over = {}) => ({
   ref: item.id, table: table.label, tableKey: table.key,
   load: item.load ?? 0, cost: item.cost ?? 0, rarity: item.rarity ?? null,
@@ -98,5 +100,5 @@ export function itemDocsFor(table, item) {
       }));
     }
   }
-  return [{ name: item.name, type, system: baseSystem(table, item) }];
+  return [{ name: item.name, type, system: { ...baseSystem(table, item), ...(seedFor(item.name) ?? {}) } }];
 }
