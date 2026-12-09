@@ -20,7 +20,7 @@ export function deriveStats({ attrs, level, bonus, powered = false }) {
   return {
     maxWounds: 2 + Math.trunc(body / 3) + bonus.maxWounds + (max ? 1 : 0),
     maxHP: 10 + body + bonus.maxHP,
-    evasion: 8 + bonus.evasion,
+    evasion: 10 + bonus.evasion,
     initiative: roundAway(agi + wits) + bonus.initiative + (max ? 2 : 0),
     speed,
     advance: Math.trunc(speed / 2) + bonus.advance,
@@ -127,7 +127,7 @@ export function statBreakdown({ attrs, level, bonus, powered = false }, d) {
   const out = {
     maxHP: { formula: "10 + Body + bonus", lines: ["Base: 10", `Body: ${sg(body)}`, ...manual("maxHP")] },
     maxWounds: { formula: "2 + Body ÷ 3 (rounded down) + bonus", lines: ["Base: 2", `Body ${body} ÷ 3, rounded down: ${sg(Math.trunc(body / 3))}`, ...manual("maxWounds"), ...(max ? ["Max level reward: +1"] : [])] },
-    evasion: { formula: "8 + bonus", lines: ["Base: 8", ...manual("evasion")] },
+    evasion: { formula: "10 + bonus", lines: ["Base: 10", ...manual("evasion")] },
     initiative: { formula: "Agility + Wits + bonus", lines: [`Agility ${agi} + Wits ${wits}: ${sg(roundAway(agi + wits))}`, ...manual("initiative"), ...(max ? ["Max level reward: +2"] : [])] },
     speed: { formula: "6 + Agility ÷ 2 (rounded up) + bonus", lines: ["Base: 6", `Agility ${agi} ÷ 2, rounded up: ${sg(roundAway(agi / 2))}`, ...manual("speed"), ...(powered ? ["Powered armor: +2"] : [])] },
     advance: { formula: "Speed ÷ 2 (rounded down) + bonus", lines: [`Speed ${d.speed} ÷ 2, rounded down: ${sg(Math.trunc(d.speed / 2))}`, ...manual("advance")] },
