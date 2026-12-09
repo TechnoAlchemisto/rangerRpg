@@ -70,9 +70,24 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
   }
 }
 
+/**
+ * A certification (see certs.mjs). `limit` is text such as "Once per Day"; `used` is the box for it.
+ * `section` is "combat" (spends Certification points) or "civil" (spends Civil points).
+ */
 export class CertificationData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
-    return { description: str(), cost: num(1, { integer: true, min: 0 }), limit: num(1, { integer: true, min: 0 }) };
+    return {
+      description: str(), cost: num(1, { integer: true, min: 0 }),
+      tier: num(0, { integer: true, min: 0, max: 3 }), section: str("combat"),
+      action: str(), limit: str(), requires: str(), ref: str(),
+      used: new BooleanField({ initial: false })
+    };
+  }
+
+  /** Certifications used to have a numeric limit; it is now text. */
+  static migrateData(source) {
+    if (typeof source.limit === "number") source.limit = "";
+    return super.migrateData(source);
   }
 }
 

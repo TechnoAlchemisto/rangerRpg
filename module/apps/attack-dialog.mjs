@@ -25,6 +25,13 @@ function readOpts(form) {
  * An NPC attack adds a target picker: ctx.extraHtml goes under the weapon's numbers, ctx.onRender(root) wires it up,
  * ctx.evasionFor(form) gives the Evasion to preview against, and ctx.collect(form) adds its answers to the result.
  */
+/** Certifications that might help with this attack: a reminder with the text on hover (not applied automatically). */
+export function certHintHtml(hints) {
+  if (!hints?.length) return "";
+  const chips = hints.map(h => `<span class="chip cert-hint${h.used ? " used" : ""}" data-tooltip="${esc([h.line, h.text].filter(Boolean).join(" - "))}">${esc(h.name)}${h.used ? " (used)" : ""}</span>`).join(" ");
+  return `<p class="hint cert-hints" data-role="cert-hints">Certifications that may apply (not applied automatically; hover for text): ${chips}</p>`;
+}
+
 export async function promptAttack(info, ctx) {
   const tracked = (mode = info.modes[0]) => isTracked(info, mode);
   const skillOptions = mode => skillsFor(info, mode).map(k => `<option value="${k}">${esc(RANGER.weaponSkills[k]?.label ?? k)} (${fmt(ctx.actor.weaponSkills[k] ?? 0)})</option>`).join("");
@@ -35,6 +42,7 @@ export async function promptAttack(info, ctx) {
   <div class="attack-prompt">
     <h3 class="weapon-title">${esc(info.name)}${ctx.preset?.label ? ` <small>${esc(ctx.preset.label)}</small>` : ""}</h3>
     <div class="wstats">${stat}${info.capMax != null ? `<span><em>Loaded</em> ${info.rounds} / ${info.capMax}</span>` : ""}</div>
+    ${certHintHtml(ctx.certHints)}
     ${ctx.targetName ? `<p class="hint">Target: <strong>${esc(ctx.targetName)}</strong></p>` : ""}
     ${ctx.extraHtml ?? ""}
     ${info.modes.length > 1

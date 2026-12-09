@@ -405,25 +405,40 @@
     {{/if}}
 
     {{#if show.certs}}
-    <fieldset>
-      <legend>Certifications <small>{{derived.certUnspent}} of {{system.certPoints}} points unspent</small></legend>
-      <label class="inline">Total points <input class="mod" type="number" name="system.certPoints" value="{{system.certPoints}}"></label>
-      {{#if certs.length}}
-      <table>
-        <thead><tr><th>Name</th><th>Cost</th><th>Limit</th><th></th></tr></thead>
+    {{#each certSections as |sec|}}
+    <fieldset class="certs {{sec.key}}">
+      <legend>{{sec.title}} <small>{{sec.unspent}} of {{sec.total}} points unspent{{#if sec.wip}} · work in progress{{/if}}</small></legend>
+      <label class="inline">Total points <input class="mod" type="number" name="{{sec.pointsField}}" value="{{sec.total}}"></label>
+      {{#if sec.rows.length}}
+      <table class="certs-table">
+        <thead><tr><th>Certification</th><th>Cost</th><th>Action and limit</th><th>Used</th><th></th></tr></thead>
         <tbody>
-          {{#each certs}}
-          <tr data-item-id="{{id}}">
-            <td><a data-action="openItem">{{name}}</a></td>
-            <td>{{system.cost}}</td><td>{{system.limit}}</td>
-            <td><button type="button" class="icon" data-action="deleteItem" aria-label="Remove certification">✕</button></td>
+          {{#each sec.rows}}
+          <tr data-item-id="{{id}}" class="{{#if used}}used{{/if}}">
+            <td>
+              <b>{{name}}</b>{{#if tier}} <span class="chip" data-tooltip="Tier {{tier}}">T{{tier}}</span>{{/if}}
+              {{#if requires}}<div class="hint">Requires: {{requires}}</div>{{/if}}
+              {{#if description}}<p class="hint itemdesc">{{description}}</p>{{/if}}
+            </td>
+            <td>{{cost}}</td>
+            <td>{{costLine}}</td>
+            <td>{{#if hasLimit}}<input type="checkbox" data-action="toggleCertUsed" {{checked used}} aria-label="Used" data-tooltip="Tick when used. Untick (or use Reset uses) on a new combat, day or operation.">{{/if}}</td>
+            <td class="nowrap">
+              <button type="button" data-action="showCert" data-tooltip="Post this certification's text in chat">Show</button>
+              <button type="button" class="icon meatball" data-action="certMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions">⋮</button>
+            </td>
           </tr>
           {{/each}}
         </tbody>
       </table>
-      {{else}}<p class="hint">No certifications yet. Add one, then open it to set its cost and description.</p>{{/if}}
-      <button type="button" data-action="createCert">Add certification</button>
+      {{else}}<p class="hint">None yet. Add one from the library or make your own.</p>{{/if}}
+      <div class="row-actions">
+        <button type="button" class="primary" data-action="openCertLibrary" data-section="{{sec.key}}">Add from library</button>
+        <button type="button" data-action="createCert" data-section="{{sec.key}}">Add custom</button>
+        {{#if @root.anyCertUsed}}{{#if @first}}<button type="button" data-action="resetCertUses" data-tooltip="Clear every Used box">Reset uses</button>{{/if}}{{/if}}
+      </div>
     </fieldset>
+    {{/each}}
     {{/if}}
 
     {{#if show.notes}}
