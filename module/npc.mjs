@@ -36,6 +36,9 @@ export const blankLoadout = (id, attackId, name = "Default") => ({
   id, name, attacks: [blankAttack(attackId)], armorMax: 0, rating: 0, resist: 0, deflect: 0, ablative: 0, shieldMax: 0, mitigation: 0, suit: false, note: ""
 });
 
+/** An empty set to build from scratch: no attacks, no gear, no armor. Marked so the sheet can tell it apart from the presets. */
+export const customLoadout = id => ({ ...blankLoadout(id, id, "Custom"), attacks: [], gear: [], custom: true });
+
 /** The loadout in use (the first one if the saved id has gone missing). */
 export function activeLoadout(system) {
   const list = system.loadouts ?? [];

@@ -1,4 +1,4 @@
-import { activeLoadout, blankAttack, blankLoadout, eliteNotes, gearIds, itemAttackInfo } from "../npc.mjs";
+import { activeLoadout, blankAttack, blankLoadout, customLoadout, eliteNotes, gearIds, itemAttackInfo } from "../npc.mjs";
 import { activateLoadout, restoreGear, setInLoadout } from "../npc-gear.mjs";
 import { GearLibrary } from "../apps/library.mjs";
 import { AttachmentPicker } from "../apps/attachments.mjs";
@@ -10,6 +10,7 @@ import { RANGER } from "../config.mjs";
 import { getCatalog } from "../gear/catalog.mjs";
 import { withValue } from "../gear/display.mjs";
 
+const CUSTOM = "__custom";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
@@ -88,7 +89,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ...a, index: i, limited: Number(a.ammoMax) > 0,
         summary: [`+${a.hit}`, a.damage, `Pen ${a.pen}`, a.auto > 1 ? `Auto ${a.auto}` : "", a.range ? `Range ${a.range}` : "", a.recoil ? `Recoil ${a.recoil}` : ""].filter(Boolean).join(" · ")
       })),
-      special: s.special ?? [], hasLoadouts: (s.loadouts ?? []).length > 0,
+      special: s.special ?? [], hasLoadouts: (s.loadouts ?? []).length > 0, hasCustom: (s.loadouts ?? []).some(l => l.custom),
       gear: this.#gearRows(active, catalog), gearAttacks: this.#gearAttacks(active, catalog), infiniteAmmo: !!s.infiniteAmmo
     });
   }
@@ -162,7 +163,11 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   async #switchLoadout(loadoutId) {
-    const l = (this.document.system.loadouts ?? []).find(x => x.id === loadoutId);
+    let l = (this.document.system.loadouts ?? []).find(x => x.id === loadoutId);
+    if (!l && loadoutId === CUSTOM) { // the first time Custom is picked: an empty set, so none of the preset attacks or gear come along
+      l = customLoadout(id());
+      await this.document.update({ "system.loadouts": [...foundry.utils.deepClone(this.document.system.loadouts ?? []), l] });
+    }
     if (l) await activateLoadout(this.document, l);
   }
 
