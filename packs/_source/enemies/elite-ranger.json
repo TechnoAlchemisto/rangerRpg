@@ -60,23 +60,7 @@
       {
         "id": "eliteStd00000001",
         "name": "Standard",
-        "attacks": [
-          {
-            "id": "elA3",
-            "name": "Stick Grenade",
-            "hit": 4,
-            "damage": "1d8 + 3",
-            "pen": 3,
-            "auto": 1,
-            "range": 15,
-            "recoil": 0,
-            "tags": "Explosive, Slow",
-            "melee": false,
-            "ammo": 1,
-            "ammoMax": 1,
-            "note": "Area 4. Targets in the blast resolve by hand."
-          }
-        ],
+        "attacks": [],
         "armorMax": 18,
         "rating": 6,
         "resist": 0,
@@ -90,23 +74,7 @@
       {
         "id": "eliteMel00000001",
         "name": "Melee ambusher",
-        "attacks": [
-          {
-            "id": "elB2",
-            "name": "Stick Grenade",
-            "hit": 4,
-            "damage": "1d8 + 3",
-            "pen": 3,
-            "auto": 1,
-            "range": 15,
-            "recoil": 0,
-            "tags": "Explosive, Slow",
-            "melee": false,
-            "ammo": 1,
-            "ammoMax": 1,
-            "note": "Area 4. Targets in the blast resolve by hand."
-          }
-        ],
+        "attacks": [],
         "armorMax": 18,
         "rating": 6,
         "resist": 0,
@@ -142,15 +110,22 @@
             "key": "kris",
             "id": "weapons:heart-antler-kris",
             "npcHit": 4
+          },
+          {
+            "key": "grenade",
+            "id": "weapons:stick-grenade",
+            "npcHit": 7
           }
         ],
         "loadouts": {
           "eliteStd00000001": [
             "rifle",
-            "kris"
+            "kris",
+            "grenade"
           ],
           "eliteMel00000001": [
-            "kris"
+            "kris",
+            "grenade"
           ]
         }
       }
