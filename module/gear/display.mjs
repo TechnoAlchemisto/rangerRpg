@@ -1,4 +1,4 @@
-import { modEquippable, modifierChips, SLOTS } from "../modifiers.mjs";
+import { modEquippable, modifierChips, dropModifierTags, SLOTS } from "../modifiers.mjs";
 import { weaponInfo } from "./weapon.mjs";
 import { conditionOf, isBroken } from "./condition.mjs";
 import { reloadHint } from "../reload.mjs";
@@ -42,13 +42,13 @@ export function descOf(stats, fallback = "") {
 /** ctx: { ammoClasses: Set of ammo classes the catalog has, items: the actor's Items } so weapons can see their ammo stacks. */
 export function gearRow(item, catalog, ctx = {}) {
   const s = item.system;
-  let stats = statRows(s.stats), tags = tagList(s.stats, catalog);
+  let stats = statRows(s.stats), tags = dropModifierTags(tagList(s.stats, catalog), s.modifiers);
   const desc = descOf(s.stats, s.description);
   const p = s.profile;
   let weapon = {};
   if (item.type === "weapon") {
     const info = weaponInfo(item);
-    if (info.attachments.count) { stats = statRows(info.stats); tags = tagList(info.stats, catalog); } // show the weapon as fitted
+    if (info.attachments.count) { stats = statRows(info.stats); tags = dropModifierTags(tagList(info.stats, catalog), s.modifiers); } // show the weapon as fitted
     const meleeOnly = info.melee && !info.thrown;
     const capEditable = !s.ref && !meleeOnly;
     const tracked = !!(info.ammoClass && ctx.ammoClasses?.has(info.ammoClass));
