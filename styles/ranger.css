@@ -497,3 +497,9 @@
 
 .ranger-sheet .load-bang { display: inline-block; min-width: 14px; height: 14px; line-height: 14px; border-radius: 50%; background: #d9b400; color: #3b3000; font-size: 11px; font-weight: 800; text-align: center; cursor: help; text-transform: none; }
 .ranger-sheet .calc { cursor: help; border-bottom: 1px dotted var(--line); }
+
+/* Library: profiles of a multi-profile weapon, one under another with a thin rule */
+.ranger-library table.library-table td.cell .part + .part { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 3px; }
+.ranger-library table.library-table td.cell .part { white-space: normal; }
+.ranger-library table.library-table td.fit { width: 1%; }
+.ranger-library table.library-table td.fit div { white-space: normal; max-width: 18ch; }

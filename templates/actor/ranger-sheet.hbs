@@ -431,7 +431,7 @@
               {{#if description}}<p class="hint itemdesc">{{description}}</p>{{/if}}
             </td>
             <td>{{cost}}</td>
-            <td>{{costLine}}</td>
+            <td>{{#if action}}<div>{{action}}</div>{{/if}}{{#if limit}}<div class="hint">{{limit}}</div>{{/if}}</td>
             <td>{{#if hasLimit}}<input type="checkbox" data-action="toggleCertUsed" {{checked used}} aria-label="Used" data-tooltip="Tick when used. Untick (or use Reset uses) on a new combat, day or operation.">{{/if}}</td>
             <td class="nowrap">
               <button type="button" data-action="showCert" data-tooltip="Post this certification's text in chat">Show</button>

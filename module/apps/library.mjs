@@ -5,6 +5,9 @@ import { classOfName, weaponAmmoClass } from "../ammo.mjs";
 import { groupOf, money as moneyText } from "../ledger.mjs";
 import { purchase } from "../shop.mjs";
 
+/** A catalog cell with several profiles separates them with a line of dashes: returns the separate pieces. */
+export const splitProfiles = text => String(text ?? "").split(/\s*\n\s*-{3,}\s*\n\s*/).map(t => t.trim());
+
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -68,7 +71,9 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
           const v = item.fields[col];
           const isTags = /tags/i.test(col);
           const text = typeof v === "number" && /cost|value/i.test(col) ? money(v) : (v ?? "");
-          return { isTags, tags: isTags ? tagList({ [col]: v }, catalog) : [], text, wrap: String(text).length > 40, shrink: SHRINK.test(col) };
+          // multi-profile weapons ("1d8 / ---- / 1d6 + 5"): each profile is its own line with a thin rule between, not a run of dashes that widens the column
+          const parts = splitProfiles(text).map(t => ({ text: t, isTags, tags: isTags ? tagList({ [col]: t }, catalog) : [] }));
+          return { isTags, parts, multi: parts.length > 1, wrap: Math.max(...parts.map(p => String(p.text).length)) > 40, shrink: SHRINK.test(col) };
         })
       };
     });

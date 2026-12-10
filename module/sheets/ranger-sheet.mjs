@@ -371,7 +371,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const rows = this.document.items.filter(i => i.type === "certification").map(i => ({
       id: i.id, name: i.name, tier: i.system.tier, cost: i.system.cost, description: i.system.description,
       requires: i.system.requires, used: i.system.used, hasLimit: !!String(i.system.limit ?? "").trim(),
-      costLine: costLine(i.system), section: i.system.section === "civil" ? "civil" : "combat"
+      costLine: costLine(i.system), action: i.system.action, limit: i.system.limit, section: i.system.section === "civil" ? "civil" : "combat"
     })).sort((a, b) => (a.tier - b.tier) || a.name.localeCompare(b.name));
     return {
       certs: rows.filter(r => r.section === "combat"), civilCerts: rows.filter(r => r.section === "civil"),
