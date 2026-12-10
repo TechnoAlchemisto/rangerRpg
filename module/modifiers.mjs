@@ -55,3 +55,18 @@ const SEEDS = {
   "hullplate armor": { modifiers: { speed: -2, initiative: -5 } }
 };
 export const seedFor = name => SEEDS[String(name ?? "").trim().toLowerCase()] ?? null;
+
+const TAG_STATS = { speed: "speed", init: "initiative", initiative: "initiative", evasion: "evasion", advance: "advance", hp: "maxHP", wounds: "maxWounds", ld: "maxLoad", load: "maxLoad", "max ld": "maxLoad", "max load": "maxLoad" };
+
+/**
+ * Tags like "-2 Speed" or "-5 Init" are already shown as modifier chips once the item has that modifier,
+ * so they are dropped from the tag list instead of appearing twice. Tags that don't match stay.
+ */
+export function dropModifierTags(tags, modifiers) {
+  const mods = cleanModifiers(modifiers);
+  return tags.filter(t => {
+    const m = String(t.name).trim().match(/^([+-]?\d+)\s+(.+)$/);
+    const key = m && TAG_STATS[m[2].trim().toLowerCase()];
+    return !(key && mods[key] === Number(m[1]));
+  });
+}
