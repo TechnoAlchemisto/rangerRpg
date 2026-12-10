@@ -45,6 +45,8 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       mounted: new BooleanField({ initial: false }),
       /** Armor or a shield being worn: its numbers fill in the character's Armor HP, Shield HP, Armor rating, Resist and Suit. */
       equipped: new BooleanField({ initial: false }),
+      /** Single use items (the Blast Poncho) once used up; repaired from the ⋮ menu. */
+      spent: new BooleanField({ initial: false }),
       /** HP left on armor/shield while it is not equipped, so swapping back does not repair it. */
       hpLeft: new NumberField({ required: false, nullable: true, integer: true, initial: null }),
       /** Ablative uses left while not worn. */

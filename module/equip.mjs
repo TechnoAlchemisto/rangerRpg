@@ -5,6 +5,7 @@
  * it is worn on top of the main armor instead of replacing it.
  */
 import { modEquippable, slotConflicts } from "./modifiers.mjs";
+import { isPoncho } from "./poncho.mjs";
 
 const field = (stats, re) => {
   const k = Object.keys(stats ?? {}).find(n => re.test(n));
@@ -88,6 +89,9 @@ export async function toggleEquipped(actor, item) {
     return true;
   }
   if (!w.accessory) for (const o of worn(actor).filter(i => i.id !== item.id && !wornNumbers(i).accessory)) await o.update({ "system.equipped": false, "system.hpLeft": cur.hp, "system.usesLeft": cur.uses });
+  const otherPonchos = isPoncho(item) ? worn(actor).filter(i => i.id !== item.id && isPoncho(i)) : []; // one poncho at a time
+  for (const o of otherPonchos) await o.update({ "system.equipped": false });
+  if (otherPonchos.length) globalThis.ui?.notifications?.info(`${otherPonchos.map(o => o.name).join(", ")} taken off: only one poncho at a time.`);
   await item.update({ "system.equipped": true });
   await actor.update(armorUpdate(actor, { keep: w.accessory ? cur : { hp: item.system.hpLeft ?? undefined, uses: item.system.usesLeft ?? undefined } }));
   return true;

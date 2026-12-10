@@ -2,6 +2,7 @@ import { resolveShots } from "./damage.mjs";
 import { promptTakeDamage } from "./apps/damage-dialog.mjs";
 import { esc } from "./util.mjs";
 import { damageNumber } from "./breakdown.mjs";
+import { activeBlastPoncho, spendBlastPoncho, BLAST_PONCHO_NOTE } from "./poncho.mjs";
 
 const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
 
@@ -11,7 +12,7 @@ export function targetFromActor(actor) {
   return {
     name: actor.name,
     shield: { value: h.shieldHp.value, max: h.shieldHp.max, mitigation: h.shieldHp.mitigation ?? 0 },
-    armor: { value: h.armorHp.value, max: h.armorHp.max, rating: h.armorRating, resist: h.resist, deflect: h.deflect ?? 0, suit: !!actor.system.suit, ablative: { value: h.ablative?.value ?? 0, max: h.ablative?.max ?? 0 } },
+    armor: { value: h.armorHp.value, max: h.armorHp.max, rating: h.armorRating, resist: h.resist, deflect: h.deflect ?? 0, suit: !!actor.system.suit, blastPoncho: !!activeBlastPoncho(actor.items ?? []), ablative: { value: h.ablative?.value ?? 0, max: h.ablative?.max ?? 0 } },
     hp: { value: h.hp.value, max: d.maxHP ?? h.hp.max ?? h.hp.value, resist: h.hpResist ?? 0 }
   };
 }
@@ -56,6 +57,8 @@ export async function takeDamage(actor) {
   const after = { hp: c.hp.value, armor: c.armor.value, shield: c.shield.value, ablative: c.armor.ablative.value };
   await actor.update({ "system.health.hp.value": after.hp, "system.health.armorHp.value": after.armor, "system.health.shieldHp.value": after.shield, ...(current.armor.ablative.max > 0 ? { "system.health.ablative.value": after.ablative } : {}) });
 
+  const poncho = await spendBlastPoncho(actor, result);
+  if (poncho) result.ponchoNote = BLAST_PONCHO_NOTE(poncho.name);
   const luck = actor.system.luck ?? 0, maxHP = current.hp.max;
   const owners = game.users.filter(u => u.isGM || actor.testUserPermission?.(u, "OWNER")).map(u => u.id);
   await ChatMessage.create({
@@ -70,6 +73,7 @@ function damageCard({ actor, o, result, halved, damage, tags, before, after, max
   const rows = result.hits.map(h => `
     <tr><td>${h.n}</td><td>${damageNumber(h.damage, h.steps)}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>`).join("");
   const flags = [], npc = actor.type === "npc";
+  if (result.ponchoNote) flags.push(result.ponchoNote);
   if (halved) flags.push(`Agility check passed: half damage (${o.damage} → ${damage}, rounded down).`);
   if (npc) {
     if (result.staggered) flags.push("Staggered: took HP damage, can't Advance on its next turn.");
