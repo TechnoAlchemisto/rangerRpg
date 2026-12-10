@@ -1,4 +1,4 @@
-import { modEquippable, modifierChips, dropModifierTags, SLOTS } from "../modifiers.mjs";
+import { modEquippable, modifierChips, dropModifierTags, effectiveModifiers, SLOTS } from "../modifiers.mjs";
 import { weaponInfo } from "./weapon.mjs";
 import { conditionOf, isBroken } from "./condition.mjs";
 import { reloadHint } from "../reload.mjs";
@@ -42,13 +42,13 @@ export function descOf(stats, fallback = "") {
 /** ctx: { ammoClasses: Set of ammo classes the catalog has, items: the actor's Items } so weapons can see their ammo stacks. */
 export function gearRow(item, catalog, ctx = {}) {
   const s = item.system;
-  let stats = statRows(s.stats), tags = dropModifierTags(tagList(s.stats, catalog), s.modifiers);
+  let stats = statRows(s.stats), tags = dropModifierTags(tagList(s.stats, catalog), effectiveModifiers(item));
   const desc = descOf(s.stats, s.description);
   const p = s.profile;
   let weapon = {};
   if (item.type === "weapon") {
     const info = weaponInfo(item);
-    if (info.attachments.count) { stats = statRows(info.stats); tags = dropModifierTags(tagList(info.stats, catalog), s.modifiers); } // show the weapon as fitted
+    if (info.attachments.count) { stats = statRows(info.stats); tags = dropModifierTags(tagList(info.stats, catalog), effectiveModifiers(item)); } // show the weapon as fitted
     const meleeOnly = info.melee && !info.thrown;
     const capEditable = !s.ref && !meleeOnly;
     const tracked = !!(info.ammoClass && ctx.ammoClasses?.has(info.ammoClass));
@@ -73,7 +73,7 @@ export function gearRow(item, catalog, ctx = {}) {
     ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items), dual: { can: !(p?.index > 0) && canDualWield(weaponInfo(item)), on: !!s.dualWield && !(p?.index > 0), ready: !!s.dualWield && !(p?.index > 0) && (ctx.items ?? []).filter(i => i.type === "weapon" && i.system.dualWield && !(i.system.profile?.index > 0)).length >= 2 } } : {}),
     canFitAttachment: isLooseAttachment(item),
     canEquip: item.type === "armor" || item.type === "shield" || modEquippable(item), equipped: !!s.equipped,
-    modChips: modifierChips(s.modifiers), modSlotLabel: s.modSlot ? SLOTS[s.modSlot] : "", zeroLoadEquipped: !!s.zeroLoadEquipped,
+    modChips: modifierChips(effectiveModifiers(item)), modSlotLabel: s.modSlot ? SLOTS[s.modSlot] : "", zeroLoadEquipped: !!s.zeroLoadEquipped,
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,
     isSub: !!p && p.index > 0,

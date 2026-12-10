@@ -7,7 +7,7 @@
 import { RANGER } from "./config.mjs";
 
 export const MOD_KEYS = Object.keys(RANGER.bonusStats);
-export const SLOTS = { "": "No slot", backpack: "Backpack (only one)", frame: "Frame (only one)" };
+export const SLOTS = { "": "No slot", backpack: "Backpack (only one)", frame: "Frame (only one)", rig: "Rig (only one)" };
 
 /** Keep only the known stats, as whole numbers, dropping zeros. */
 export function cleanModifiers(obj) {
@@ -19,7 +19,30 @@ export function cleanModifiers(obj) {
   return out;
 }
 
-export const hasModifiers = item => Object.keys(cleanModifiers(item.system?.modifiers)).length > 0;
+const TAG_STATS = { speed: "speed", init: "initiative", initiative: "initiative", evasion: "evasion", advance: "advance", hp: "maxHP", wounds: "maxWounds", ld: "maxLoad", load: "maxLoad", "max ld": "maxLoad", "max load": "maxLoad" };
+
+/** Armor's own tags such as "-2 Speed" or "-5 Init" are its modifiers: read them from the catalog text. */
+export function tagModifiers(stats) {
+  const key = Object.keys(stats ?? {}).find(k => /tags/i.test(k));
+  const out = {};
+  for (const raw of String(key ? stats[key] ?? "" : "").split(/[,\n]/)) {
+    const m = raw.trim().replace(/\.$/, "").match(/^([+-]?\d+)\s+(.+)$/);
+    const stat = m && TAG_STATS[m[2].trim().toLowerCase()];
+    if (stat) out[stat] = (out[stat] ?? 0) + Number(m[1]);
+  }
+  return out;
+}
+
+/**
+ * What an item changes while equipped. Armor: the numbers in its tags, and anything set in Advanced modifiers
+ * replaces the tag's number for that stat. Gear and MTs: only what is set in Advanced modifiers.
+ */
+export function effectiveModifiers(item) {
+  const manual = cleanModifiers(item.system?.modifiers);
+  return item.type === "armor" ? { ...tagModifiers(item.system?.stats), ...manual } : manual;
+}
+
+export const hasModifiers = item => Object.keys(effectiveModifiers(item)).length > 0;
 
 /** Does this item get an Equip button for its modifiers (gear and MTs; armor and shields already have one)? */
 export const modEquippable = item => (item.type === "gear" || item.type === "mt") && (hasModifiers(item) || !!item.system?.modSlot);
@@ -31,7 +54,7 @@ export function modifierTotals(items) {
   const totals = {}, sources = {};
   for (const it of items) {
     if (!it.system?.equipped) continue;
-    for (const [k, v] of Object.entries(cleanModifiers(it.system.modifiers))) {
+    for (const [k, v] of Object.entries(effectiveModifiers(it))) {
       totals[k] = (totals[k] ?? 0) + v;
       (sources[k] ??= []).push({ name: it.name, value: v });
     }
@@ -52,11 +75,9 @@ export const slotConflicts = (items, item) => {
 const SEEDS = {
   "atlanttech support frame": { modifiers: { maxLoad: 10, speed: 2 }, modSlot: "frame", zeroLoadEquipped: true },
   "wetworx ergonomic backpack": { modifiers: { maxLoad: 4 }, modSlot: "backpack" },
-  "hullplate armor": { modifiers: { speed: -2, initiative: -5 } }
+  "objeko support rig": { modifiers: { maxLoad: 2 }, modSlot: "rig" }
 };
 export const seedFor = name => SEEDS[String(name ?? "").trim().toLowerCase()] ?? null;
-
-const TAG_STATS = { speed: "speed", init: "initiative", initiative: "initiative", evasion: "evasion", advance: "advance", hp: "maxHP", wounds: "maxWounds", ld: "maxLoad", load: "maxLoad", "max ld": "maxLoad", "max load": "maxLoad" };
 
 /**
  * Tags like "-2 Speed" or "-5 Init" are already shown as modifier chips once the item has that modifier,
@@ -65,7 +86,7 @@ const TAG_STATS = { speed: "speed", init: "initiative", initiative: "initiative"
 export function dropModifierTags(tags, modifiers) {
   const mods = cleanModifiers(modifiers);
   return tags.filter(t => {
-    const m = String(t.name).trim().match(/^([+-]?\d+)\s+(.+)$/);
+    const m = String(t.name).trim().replace(/\.$/, "").match(/^([+-]?\d+)\s+(.+)$/);
     const key = m && TAG_STATS[m[2].trim().toLowerCase()];
     return !(key && mods[key] === Number(m[1]));
   });
