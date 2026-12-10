@@ -228,6 +228,7 @@
                 <input type="text" data-item-field="name" value="{{name}}" aria-label="Item name">
                 <div class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</div>
                 {{#each modChips}}<span class="chip mod" data-tooltip="{{../name}} changes this stat while equipped">{{text}}</span>{{/each}}
+                {{#if spent}}<span class="chip mod" data-tooltip="Single use: it has done its job. Repair it from the ⋮ menu.">Spent</span>{{/if}}
                 {{#if modSlotLabel}}<span class="chip" data-tooltip="Only one item in this slot can be equipped">{{modSlotLabel}}</span>{{/if}}
                 {{#if zeroLoadEquipped}}<span class="chip" data-tooltip="Counts as 0 Load while equipped">Load 0 when worn</span>{{/if}}
                 {{#if ignoreLoad}}<span class="chip" data-tooltip="Not counted toward your Load. Change it in the ⋮ menu.">Load ignored</span>{{/if}}

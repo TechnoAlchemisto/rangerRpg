@@ -27,7 +27,7 @@ export function normalizeCreature(c = {}) {
   return {
     id: c.id, name: c.name ?? "", defeated: !!c.defeated,
     shield: pool(c.shield, ["mitigation"]),
-    armor: { ...pool(c.armor, ["rating", "resist", "deflect"]), suit: !!c.armor?.suit, ablative: pool(c.armor?.ablative) },
+    armor: { ...pool(c.armor, ["rating", "resist", "deflect"]), suit: !!c.armor?.suit, blastPoncho: !!c.armor?.blastPoncho, ablative: pool(c.armor?.ablative) },
     hp: { value: Math.trunc(Number(c.hp?.value)) || 0, max: Math.max(num(c.hp?.max), num(c.hp?.value)), resist: num(c.hp?.resist) }
   };
 }
@@ -111,11 +111,14 @@ export function resolveHit(t, shot, w = {}) {
     log(flame ? "Flame ignores armor." : "Critical hit ignores armor.");
   }
 
+  // Blast Poncho: an explosion that does not beat the Armor Rating does no damage to HP
+  const blastSafe = !!(explosive && t.armor.blastPoncho && r.pen <= t.armor.rating && !shot.ignoreArmor);
   // 3. HP. Explosives hit HP with everything that got past the shield, on top of what armor takes.
-  if (explosive && armorUp && !ignoresArmor) {
+  if (explosive && armorUp && !ignoresArmor && !blastSafe) {
     hpBase = remaining;
     log(`Explosive: the full ${remaining} also hits HP.`);
   }
+  if (blastSafe) { hpBase = 0; r.blastPoncho = true; log(`Blast Poncho: Pen ${r.pen} does not beat Armor Rating ${t.armor.rating}, so the blast does no damage to HP.`); }
   let hpDamage = hpBase * (w.antiPersonnel ? 2 : 1);
   if (hpBase > 0 && w.antiPersonnel) log(`Anti-Personnel doubles ${hpBase} to ${hpDamage}.`);
   if (num(w.rupture) && !shieldHit && !ignoresArmor && (r.penetrated || !armorUp)) {

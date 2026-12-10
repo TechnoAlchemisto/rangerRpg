@@ -1,3 +1,4 @@
+import { isBlastPoncho } from "../poncho.mjs";
 import { modEquippable, modifierChips, dropModifierTags, effectiveModifiers, SLOTS } from "../modifiers.mjs";
 import { weaponInfo } from "./weapon.mjs";
 import { conditionOf, isBroken } from "./condition.mjs";
@@ -73,7 +74,7 @@ export function gearRow(item, catalog, ctx = {}) {
     ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items), dual: { can: !(p?.index > 0) && canDualWield(weaponInfo(item)), on: !!s.dualWield && !(p?.index > 0), ready: !!s.dualWield && !(p?.index > 0) && (ctx.items ?? []).filter(i => i.type === "weapon" && i.system.dualWield && !(i.system.profile?.index > 0)).length >= 2 } } : {}),
     canFitAttachment: isLooseAttachment(item),
     canEquip: item.type === "armor" || item.type === "shield" || modEquippable(item), equipped: !!s.equipped,
-    modChips: modifierChips(effectiveModifiers(item)), modSlotLabel: s.modSlot ? SLOTS[s.modSlot] : "", zeroLoadEquipped: !!s.zeroLoadEquipped,
+    modChips: modifierChips(effectiveModifiers(item)), spent: !!s.spent && isBlastPoncho(item), modSlotLabel: s.modSlot ? SLOTS[s.modSlot] : "", zeroLoadEquipped: !!s.zeroLoadEquipped,
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,
     isSub: !!p && p.index > 0,

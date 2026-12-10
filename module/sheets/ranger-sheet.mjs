@@ -14,6 +14,7 @@ import { money as moneyText, newestFirst, openingBalance, spentByGroup } from ".
 import { adjustCash, deleteEntry, deleteWithRefund, sellAttachments, sellItem } from "../shop.mjs";
 import { editProfile } from "../edit-profile.mjs";
 import { editModifiers } from "../apps/modifiers-dialog.mjs";
+import { isBlastPoncho } from "../poncho.mjs";
 import { fitLooseAttachment } from "../fit-loose.mjs";
 import { toggleEquipped, wornWithTag, CLUMSY_SKILLS, CLUMSY_TEXT } from "../equip.mjs";
 import { openItemMenu } from "../item-menu.mjs";
@@ -465,6 +466,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const ignored = !!item.system.ignoreLoad;
     openItemMenu(target, [
       { label: "Edit profile…", run: () => editProfile(item) },
+      ...(isBlastPoncho(item) ? [{ label: item.system.spent ? "Repair (clear Spent)" : "Mark as spent", run: () => item.update({ "system.spent": !item.system.spent }) }] : []),
       ...(["armor", "gear", "mt"].includes(item.type) ? [{ label: "Advanced modifiers…", run: () => editModifiers(item) }] : []),
       { label: "Sell…", run: () => sellItem(this.document, item) },
       ...(item.type === "weapon" && item.system.attachments?.length ? [{ label: "Sell attachments…", run: () => sellAttachments(this.document, item) }] : []),
