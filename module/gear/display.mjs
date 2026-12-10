@@ -32,7 +32,7 @@ export function tagList(stats, catalog) {
 export function statRows(stats) {
   return Object.entries(stats ?? {})
     .filter(([k, v]) => !HIDDEN.has(k.toLowerCase()) && !/tags/i.test(k) && !/^desc/i.test(k) && v !== "" && v != null)
-    .map(([name, value]) => ({ name, value: String(value) }));
+    .map(([name, value]) => ({ name, value: String(value).replace(/\s*\n\s*-{3,}\s*\n\s*/g, " / ") })); // legacy multi-profile text: no row of dashes
 }
 
 export function descOf(stats, fallback = "") {
