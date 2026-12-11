@@ -32,7 +32,6 @@ Hooks.once("init", () => {
   });
 
   // Remembers the library's rarity filter on this browser (-1 = any).
-  game.settings.register("ranger", "maxRarity", { scope: "client", config: false, type: Number, default: -1 });
 
   // Initiative is a score (Agility + Wits + bonuses), not a roll. Agility breaks ties.
   CONFIG.Combat.initiative = { formula: "@derived.initiative + @attrs.agi / 100", decimals: 2 };

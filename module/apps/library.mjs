@@ -3,6 +3,7 @@ import { LIBRARY_KINDS, itemDocsFor, multiModeIds } from "../gear/profiles.mjs";
 import { tagList } from "../gear/display.mjs";
 import { classOfName, weaponAmmoClass } from "../ammo.mjs";
 import { groupOf, money as moneyText } from "../ledger.mjs";
+import { getPrefs, setPrefs } from "../library-prefs.mjs";
 import { purchase } from "../shop.mjs";
 import { weaponSkillKeys } from "../gear/weapon.mjs";
 
@@ -37,8 +38,9 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     this.actor = actor;
     this.kind = kind;
     this.tableKey = LIBRARY_KINDS[kind].tables[0];
-    this.recommended = false; // weapons: only those the character has a skill in
-    this.prioritize = true; // ammo for weapons the character owns goes first
+    const prefs = getPrefs(game.user, actor.id);
+    this.recommended = prefs.recommended; // weapons: only those the character has a skill in
+    this.prioritize = prefs.prioritize; // ammo for weapons the character owns goes first
   }
 
   async _prepareContext(options) {
@@ -89,7 +91,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     // Stable sort: owned-weapon ammo first, everything else keeps catalog order
     if (isAmmo && this.prioritize) rows.sort((a, b) => Number(b.owned) - Number(a.owned));
-    const maxRarity = game.settings.get("ranger", "maxRarity");
+    const maxRarity = getPrefs(game.user, this.actor.id).rarity;
     const rarities = [...new Set(table.items.map(i => i.rarity).filter(r => Number.isInteger(r)))].sort((a, b) => a - b);
     return Object.assign(context, {
       tables: tables.map(t => ({ key: t.key, label: t.label, active: t.key === table.key })),
@@ -137,12 +139,13 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     search.addEventListener("input", apply);
     section?.addEventListener("change", apply);
     rarity.addEventListener("change", () => {
-      game.settings.set("ranger", "maxRarity", rarity.value === "" ? -1 : Number(rarity.value));
+      setPrefs(game.user, this.actor.id, { rarity: rarity.value === "" ? -1 : Number(rarity.value) });
       apply();
     });
-    root.querySelector("[data-role=recommended]")?.addEventListener("change", ev => { this.recommended = ev.currentTarget.checked; apply(); });
+    root.querySelector("[data-role=recommended]")?.addEventListener("change", ev => { this.recommended = ev.currentTarget.checked; setPrefs(game.user, this.actor.id, { recommended: this.recommended }); apply(); });
     root.querySelector("[data-role=prioritize]")?.addEventListener("change", ev => {
       this.prioritize = ev.currentTarget.checked;
+      setPrefs(game.user, this.actor.id, { prioritize: this.prioritize });
       this.render();
     });
     root.querySelector("[data-role=table]")?.addEventListener("change", ev => {
