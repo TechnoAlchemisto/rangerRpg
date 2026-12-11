@@ -34,7 +34,7 @@
         <tbody>
           {{#each rows}}
           <tr data-text="{{text}}" data-section="{{sections}}" data-rarity="{{rarity}}" data-cost="{{cost}}" data-rec="{{recSkills}}">
-            <td><button type="button" class="primary" data-action="addItem" data-id="{{id}}">{{addLabel}}</button>{{#if owned}}<div class="hint owned-tag">Owned</div>{{/if}}</td>
+            <td><button type="button" class="primary" data-action="addItem" data-id="{{id}}">{{addLabel}}</button>{{#if costText}}<div class="buy-cost">{{costText}}</div>{{/if}}{{#if owned}}<div class="hint owned-tag">Owned</div>{{/if}}</td>
             {{#each cells}}
             <td class="cell {{#if wrap}}wrap{{/if}} {{#if shrink}}shrink{{/if}} {{#if costCell}}cost-cell{{/if}}">{{#each parts}}<div class="part">{{#if isTags}}{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}{{else}}{{text}}{{/if}}</div>{{/each}}</td>
             {{/each}}

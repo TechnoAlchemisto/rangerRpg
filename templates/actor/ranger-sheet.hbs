@@ -167,7 +167,7 @@
       <legend>Weapon skills</legend>
       <label class="inline"><input type="checkbox" name="system.weapons.manual" {{checked manualWeapons}}> Manual weapon leveling</label>
       {{#unless manualWeapons}}
-      <p class="hint">Pick a main and a secondary skill. Main = level + 1 (now {{mainSkill}}). Secondary is half the main, rounded down.</p>
+      <p class="hint">Pick a main and a secondary skill. Main = level + 1 (now {{mainSkill}}). Secondary is half the main, rounded down.{{#if crossTraining}} Cross Training lets you pick a third main skill.{{/if}}</p>
       {{/unless}}
       <table>
         <thead><tr>{{#unless manualWeapons}}<th>Role</th>{{/unless}}<th>Skill</th><th>Mod</th></tr></thead>
@@ -178,9 +178,10 @@
             <td class="roles">
               <button type="button" class="toggle {{#if isMain}}on{{/if}}" data-action="setRole" data-role="main" data-key="{{key}}">Main</button>
               <button type="button" class="toggle {{#if isSecondary}}on{{/if}}" data-action="setRole" data-role="secondary" data-key="{{key}}">Secondary</button>
+              {{#if ../crossTraining}}<button type="button" class="toggle {{#if isThird}}on{{/if}}" data-action="setRole" data-role="third" data-key="{{key}}" data-tooltip="Cross Training II: a third main weapon skill">Third</button>{{/if}}
             </td>
             {{/unless}}
-            <td><a data-action="rollWeapon" data-skill="{{key}}" data-tooltip="{{desc}}">{{label}}</a></td>
+            <td><a data-action="rollWeapon" data-skill="{{key}}" data-tooltip="{{desc}}">{{label}}</a>{{#if note}} <span class="load-bang" data-tooltip="{{note}}">!</span>{{/if}}</td>
             <td>
               {{#if hasRole}}<span class="auto">{{value}}</span>
               {{else}}<input class="mod" type="number" name="system.skills.{{key}}" value="{{raw}}">{{/if}}

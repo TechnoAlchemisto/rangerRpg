@@ -1,5 +1,5 @@
 import { RANGER } from "../config.mjs";
-import { deriveStats, weaponSkillValue, loadMovement } from "../rules.mjs";
+import { deriveStats, weaponSkillValue, crossTrainingNote, crossTrainingLevel, loadMovement } from "../rules.mjs";
 import { modifierTotals } from "../modifiers.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponCount } from "../gear/weapon.mjs";
@@ -52,6 +52,7 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
       weapons: new SchemaField({
         main: new StringField({ initial: "" }),
         secondary: new StringField({ initial: "" }),
+        third: new StringField({ initial: "" }), // Cross Training II
         manual: new BooleanField({ initial: false })
       }),
       bio: new SchemaField({
@@ -107,8 +108,9 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     d.civilSpent = civilSpent;
     d.civilUnspent = this.civilPoints - civilSpent;
 
-    d.weaponSkills = {};
-    for (const k of Object.keys(RANGER.weaponSkills)) d.weaponSkills[k] = weaponSkillValue(this, k);
+    d.crossTraining = crossTrainingLevel([...(this.parent?.items ?? [])].filter(i => i.type === "certification").map(i => i.name));
+    d.weaponSkills = {}; d.weaponNotes = {};
+    for (const k of Object.keys(RANGER.weaponSkills)) { d.weaponSkills[k] = weaponSkillValue(this, k, d.crossTraining); d.weaponNotes[k] = crossTrainingNote(this, k, d.crossTraining); }
     this.derived = d;
   }
 }

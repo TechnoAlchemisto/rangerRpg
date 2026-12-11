@@ -513,3 +513,5 @@
 /* Shop: what the character cannot afford */
 .ranger-library tr.poor td.cost-cell { color: #b3412e; font-weight: 700; }
 .ranger-library tr.poor button[data-action=addItem] { color: #b3412e; border-color: #b3412e; background: #b3412e1f; }
+.ranger-library .buy-cost { font-size: 11px; text-align: center; margin-top: 2px; opacity: .85; }
+.ranger-library tr.poor .buy-cost { color: #b3412e; font-weight: 700; opacity: 1; }
