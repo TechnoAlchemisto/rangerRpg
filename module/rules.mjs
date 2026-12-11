@@ -30,13 +30,33 @@ export function deriveStats({ attrs, level, bonus, powered = false }) {
   };
 }
 
-/** Effective weapon skill value, honouring main/secondary roles unless manual. */
-export function weaponSkillValue(system, key) {
+/** The Cross Training level (0, 1 or 2) among the names of the certifications a character has. */
+export function crossTrainingLevel(names) {
+  let lvl = 0;
+  for (const n of names ?? []) { const m = /^\s*cross training\s+(i{1,2})\s*$/i.exec(String(n)); if (m) lvl = Math.max(lvl, m[1].length); }
+  return lvl;
+}
+
+/**
+ * Effective weapon skill value, honouring main/secondary roles unless manual.
+ * `cross` is the Cross Training level: I makes the secondary skill as high as the main one, II adds a third main skill.
+ */
+export function weaponSkillValue(system, key, cross = 0) {
   if (!system.weapons.manual) {
     if (key === system.weapons.main) return mainWeaponSkill(system.level);
-    if (key === system.weapons.secondary) return secondaryWeaponSkill(system.level);
+    if (key === system.weapons.secondary) return cross >= 1 ? mainWeaponSkill(system.level) : secondaryWeaponSkill(system.level);
+    if (cross >= 2 && key === system.weapons.third) return mainWeaponSkill(system.level);
   }
   return system.skills[key] ?? 0;
+}
+
+/** Hover text for a weapon skill that Cross Training has changed, or "". */
+export function crossTrainingNote(system, key, cross = 0) {
+  if (system.weapons.manual || cross < 1) return "";
+  const main = mainWeaponSkill(system.level);
+  if (key === system.weapons.secondary) return `Cross Training I: your secondary weapon skill is always as high as your main one. It is ${main} instead of ${secondaryWeaponSkill(system.level)}.`;
+  if (cross >= 2 && key === system.weapons.third) return `Cross Training II: this is your third main weapon skill, so it is as high as your main skill (${main}).`;
+  return "";
 }
 
 /** Returns an update object and messages for a level up, or null at max level. */

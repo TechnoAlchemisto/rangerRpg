@@ -16,6 +16,8 @@ const money = n => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 2 })
 
 /** Browse the gear catalog and add items to a character. */
 /** Columns sized to their longest entry instead of sharing the spare width. */
+/** Columns that are not shown in the library. */
+const HIDDEN_COLS = /^condition$/i;
 const SHRINK = /^(name|vehicle name|standard ammo|ammo class|ammo type)$/i;
 
 export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -55,6 +57,8 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       return item.section ? [item.section] : [];
     };
+    // Condition is not shown, and in a shop the cost sits under the Buy button instead of in its own column
+    const columns = table.columns.filter(c => !HIDDEN_COLS.test(c) && !(this.shop && /^(cost|value)\b/i.test(c)));
     const both = multiModeIds(table.items);
     const isAmmo = table.key === "ammo";
     const isWeapons = LIBRARY_KINDS[this.kind].tables.length && ["weapons", "unique"].includes(table.key);
@@ -70,10 +74,10 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         text: Object.values(item.fields).join(" ").toLowerCase(),
         sections: secs.join("|"),
         rarity: item.rarity ?? "",
-        cost: Number(item.cost ?? 0) || 0,
+        cost: Number(item.cost ?? 0) || 0, costText: this.shop && item.cost != null ? moneyText(Number(item.cost) || 0) : "",
         recSkills: isWeapons ? weaponSkillKeys(item.fields).filter(k => (skills[k] ?? 0) >= 1).join("|") : "",
         addLabel: this.shop ? (both.has(item.id) ? "Buy both" : "Buy") : both.has(item.id) ? "Add both" : "Add",
-        cells: table.columns.map(col => {
+        cells: columns.map(col => {
           const v = item.fields[col];
           const isTags = /tags/i.test(col);
           const text = typeof v === "number" && /cost|value/i.test(col) ? money(v) : (v ?? "");
@@ -90,7 +94,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     return Object.assign(context, {
       tables: tables.map(t => ({ key: t.key, label: t.label, active: t.key === table.key })),
       multipleTables: tables.length > 1,
-      columns: table.columns.map(c => ({ name: c, shrink: SHRINK.test(c) })), rows,
+      columns: columns.map(c => ({ name: c, shrink: SHRINK.test(c) })), rows,
       sections: [...sections].sort((a, b) => a.localeCompare(b)),
       showSections: sections.size > 1,
       rarities: rarities.map(r => ({ value: r, selected: r === maxRarity })),

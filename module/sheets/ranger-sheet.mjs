@@ -143,8 +143,10 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       value: d.weaponSkills[key],
       raw: system.skills[key],
       isMain: !manual && system.weapons.main === key,
-      isSecondary: !manual && system.weapons.secondary === key
-    })).map(r => ({ ...r, hasRole: r.isMain || r.isSecondary }));
+      isSecondary: !manual && system.weapons.secondary === key,
+      isThird: !manual && d.crossTraining >= 2 && system.weapons.third === key,
+      note: d.weaponNotes?.[key] ?? ""
+    })).map(r => ({ ...r, hasRole: r.isMain || r.isSecondary || r.isThird }));
     const catalog = await getCatalog();
     // the Armor tab holds two sections (armor, then shields); the others hold one
     const invSections = (SECTIONS[this._tab] ?? []).map(key => {
@@ -190,7 +192,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, value: system.attrs[key], clumsyFlag: key === "agi" && clumsy.length ? CLUMSY_TEXT(clumsy) : "" })),
       bonusStats: Object.entries(RANGER.bonusStats).map(([key, label]) => ({ key, label, value: system.bonus[key], tip: statTip(this.#statParts[key], d[key]) })),
       presTip: statTip(this.#statParts.pres, d.pres), meleePenTip: statTip(this.#statParts.meleePen, d.meleePen),
-      skillRows, weaponRows, bars, manualWeapons: manual,
+      skillRows, weaponRows, bars, manualWeapons: manual, crossTraining: d.crossTraining >= 2,
       invSections, vehicleRows, showStats: this._showStats,
       ...(this._tab === "notes" ? this.#ledgerContext() : { ledger: [], spentGroups: [], opening: "" }),
       spendingOpen: !!this._spendingOpen,
@@ -318,12 +320,11 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onSetRole(event, target) {
     const { key, role } = target.dataset;
     const w = this.document.system.weapons;
-    const other = role === "main" ? "secondary" : "main";
     const update = {};
     if (w[role] === key) update[`system.weapons.${role}`] = "";
     else {
       update[`system.weapons.${role}`] = key;
-      if (w[other] === key) update[`system.weapons.${other}`] = "";
+      for (const other of ["main", "secondary", "third"]) if (other !== role && w[other] === key) update[`system.weapons.${other}`] = "";
     }
     await this.document.update(update);
   }
