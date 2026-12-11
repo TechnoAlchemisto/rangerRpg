@@ -153,11 +153,24 @@ export const certWho = actor => ({
   level: actor.system.level, certNames: actor.items.filter(i => i.type === "certification").map(i => i.name)
 });
 
+/** A requirement for display: one line per comma-separated part (not splitting inside parentheses), "of 2 or Higher" as "2+". */
+export function requirementLines(text) {
+  const parts = []; let depth = 0, cur = "";
+  for (const ch of String(text ?? "")) {
+    if (ch === "(") depth++; else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === "," && !depth) { parts.push(cur); cur = ""; } else cur += ch;
+  }
+  parts.push(cur);
+  return parts.map(t => t.trim().replace(/\s+/g, " ")
+    .replace(/\s+(?:of\s+)?(\d+)\s+or\s+(?:higher|more|greater|above)\b/i, " $1+")
+    .replace(/:\s*(\d)/, " $1")).filter(Boolean);
+}
+
 /** Library entries with whether this character qualifies, what is missing, and whether they already have it. */
 export function libraryRows(entries, who) {
   const have = new Set(who.certNames.map(plain));
   return entries.map(e => {
     const r = meetsRequirements(e.requires, who);
-    return { ...e, qualifies: r.ok, unmet: r.unmet, owned: have.has(plain(e.name)), costLine: costLine(e) };
+    return { ...e, qualifies: r.ok, unmet: r.unmet.flatMap(requirementLines), reqLines: requirementLines(e.requires), owned: have.has(plain(e.name)), costLine: costLine(e) };
   });
 }

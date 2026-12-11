@@ -427,7 +427,7 @@
           <tr data-item-id="{{id}}" class="{{#if used}}used{{/if}}">
             <td>
               <b>{{name}}</b>{{#if tier}} <span class="chip" data-tooltip="Tier {{tier}}">T{{tier}}</span>{{/if}}
-              {{#if requires}}<div class="hint">Requires: {{requires}}</div>{{/if}}
+              {{#if requires}}<div class="hint">Requires:{{#each reqLines}} <div>{{this}}</div>{{/each}}</div>{{/if}}
               {{#if description}}<p class="hint itemdesc">{{description}}</p>{{/if}}
             </td>
             <td>{{cost}}</td>
