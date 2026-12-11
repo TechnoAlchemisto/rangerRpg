@@ -44,6 +44,16 @@ export function parseDamage(v) {
   return /\d/.test(s) && /^[\dd+\-*\s()]+$/i.test(s) ? s : null;
 }
 
+/** The weapon skills that drive a catalog weapon (from its Type, plus melee), for "recommended" filtering. */
+export function weaponSkillKeys(fields = {}) {
+  const typeKey = Object.keys(fields).find(k => /^type$/i.test(k));
+  const tagKey = Object.keys(fields).find(k => /tags/i.test(k));
+  const typeStr = String(fields[typeKey] ?? "").toLowerCase();
+  const keys = new Set(typeStr.replace(/\([^)]*\)/g, "").split(/\n|\/|,|\bor\b/).map(t => TYPE_SKILL[t.trim()]).filter(Boolean));
+  if (/\bmelee\b/i.test(String(fields[tagKey] ?? "")) || /^melee/i.test(String(fields["Standard Ammo"] ?? "")) || /\bmelee\b/.test(typeStr)) keys.add("melee");
+  return [...keys];
+}
+
 export function weaponInfo(item, { body = 0, powered = false } = {}) {
   const rawStats = item.system.stats ?? {};
   // Fitted attachments change the weapon's numbers and tags before anything else is read from it

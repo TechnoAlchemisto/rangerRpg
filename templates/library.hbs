@@ -24,6 +24,7 @@
         </select>
       </label>
       {{#if isAmmo}}<label class="check-hand" data-tooltip="Ammo for weapons this character owns is listed first ({{ownedCount}} here)"><input type="checkbox" data-role="prioritize" {{#if prioritize}}checked{{/if}}> Prioritize owned weapons</label>{{/if}}
+      {{#if isWeapons}}<label class="check-hand" data-tooltip="Only weapons using a weapon skill this character has at least 1 in"><input type="checkbox" data-role="recommended" {{#if recommended}}checked{{/if}}> Show recommended</label>{{/if}}
       {{#if shop}}<span class="cashline" data-tooltip="Click Buy to be asked the price. Shift-click buys at the listed price.">Cash <b data-role="cash">{{cash}}</b></span>{{/if}}
       <span class="hint count" data-role="count">{{total}} of {{total}}</span>
     </div>
@@ -32,10 +33,10 @@
         <thead><tr><th></th>{{#each columns}}<th class="{{#if shrink}}shrink{{/if}}">{{name}}</th>{{/each}}</tr></thead>
         <tbody>
           {{#each rows}}
-          <tr data-text="{{text}}" data-section="{{sections}}" data-rarity="{{rarity}}">
+          <tr data-text="{{text}}" data-section="{{sections}}" data-rarity="{{rarity}}" data-cost="{{cost}}" data-rec="{{recSkills}}">
             <td><button type="button" class="primary" data-action="addItem" data-id="{{id}}">{{addLabel}}</button>{{#if owned}}<div class="hint owned-tag">Owned</div>{{/if}}</td>
             {{#each cells}}
-            <td class="cell {{#if wrap}}wrap{{/if}} {{#if shrink}}shrink{{/if}}">{{#each parts}}<div class="part">{{#if isTags}}{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}{{else}}{{text}}{{/if}}</div>{{/each}}</td>
+            <td class="cell {{#if wrap}}wrap{{/if}} {{#if shrink}}shrink{{/if}} {{#if costCell}}cost-cell{{/if}}">{{#each parts}}<div class="part">{{#if isTags}}{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}{{else}}{{text}}{{/if}}</div>{{/each}}</td>
             {{/each}}
           </tr>
           {{/each}}

@@ -4,6 +4,7 @@ import { tagList } from "../gear/display.mjs";
 import { classOfName, weaponAmmoClass } from "../ammo.mjs";
 import { groupOf, money as moneyText } from "../ledger.mjs";
 import { purchase } from "../shop.mjs";
+import { weaponSkillKeys } from "../gear/weapon.mjs";
 
 /** A catalog cell with several profiles separates them with a line of dashes: returns the separate pieces. */
 export const splitProfiles = text => String(text ?? "").split(/\s*\n\s*-{3,}\s*\n\s*/).map(t => t.trim());
@@ -34,6 +35,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     this.actor = actor;
     this.kind = kind;
     this.tableKey = LIBRARY_KINDS[kind].tables[0];
+    this.recommended = false; // weapons: only those the character has a skill in
     this.prioritize = true; // ammo for weapons the character owns goes first
   }
 
@@ -55,6 +57,8 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     };
     const both = multiModeIds(table.items);
     const isAmmo = table.key === "ammo";
+    const isWeapons = LIBRARY_KINDS[this.kind].tables.length && ["weapons", "unique"].includes(table.key);
+    const skills = this.actor.system?.derived?.weaponSkills ?? {};
     const ownedClasses = new Set(this.actor.items.filter(i => i.type === "weapon").map(i => weaponAmmoClass(i.system.stats)).filter(Boolean));
     const sections = new Set();
     const rows = table.items.map(item => {
@@ -66,6 +70,8 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         text: Object.values(item.fields).join(" ").toLowerCase(),
         sections: secs.join("|"),
         rarity: item.rarity ?? "",
+        cost: Number(item.cost ?? 0) || 0,
+        recSkills: isWeapons ? weaponSkillKeys(item.fields).filter(k => (skills[k] ?? 0) >= 1).join("|") : "",
         addLabel: this.shop ? (both.has(item.id) ? "Buy both" : "Buy") : both.has(item.id) ? "Add both" : "Add",
         cells: table.columns.map(col => {
           const v = item.fields[col];
@@ -73,7 +79,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
           const text = typeof v === "number" && /cost|value/i.test(col) ? money(v) : (v ?? "");
           // multi-profile weapons ("1d8 / ---- / 1d6 + 5"): each profile is its own line with a thin rule between, not a run of dashes that widens the column
           const parts = splitProfiles(text).map(t => ({ text: t, isTags, tags: isTags ? tagList({ [col]: t }, catalog) : [] }));
-          return { isTags, parts, multi: parts.length > 1, wrap: Math.max(...parts.map(p => String(p.text).length)) > 40, shrink: SHRINK.test(col) };
+          return { isTags, costCell: /^(cost|value)\b/i.test(col), parts, multi: parts.length > 1, wrap: Math.max(...parts.map(p => String(p.text).length)) > 40, shrink: SHRINK.test(col) };
         })
       };
     });
@@ -91,7 +97,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       anyRarity: maxRarity < 0,
       total: rows.length,
       shop: this.shop, cash: moneyText(this.actor.system?.cash ?? 0),
-      isAmmo, prioritize: this.prioritize, ownedCount: rows.filter(r => r.owned).length
+      isAmmo, isWeapons, recommended: this.recommended, prioritize: this.prioritize, ownedCount: rows.filter(r => r.owned).length
     });
   }
 
@@ -109,23 +115,28 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       const q = search.value.trim().toLowerCase();
       const sec = section?.value ?? "";
       const max = rarity.value === "" ? null : Number(rarity.value);
+      const rec = root.querySelector("[data-role=recommended]")?.checked ?? false;
       let shown = 0;
       for (const tr of rows) {
         const r = tr.dataset.rarity === "" ? null : Number(tr.dataset.rarity);
         const ok = (!q || tr.dataset.text.includes(q))
           && (!sec || tr.dataset.section.split("|").includes(sec))
-          && (max === null || (r !== null && r <= max));
+          && (max === null || (r !== null && r <= max))
+          && (!rec || !!tr.dataset.rec);
         tr.hidden = !ok;
         if (ok) shown++;
       }
       count.textContent = `${shown} of ${rows.length}`;
     };
+    this.markAffordable();
+    apply();
     search.addEventListener("input", apply);
     section?.addEventListener("change", apply);
     rarity.addEventListener("change", () => {
       game.settings.set("ranger", "maxRarity", rarity.value === "" ? -1 : Number(rarity.value));
       apply();
     });
+    root.querySelector("[data-role=recommended]")?.addEventListener("change", ev => { this.recommended = ev.currentTarget.checked; apply(); });
     root.querySelector("[data-role=prioritize]")?.addEventListener("change", ev => {
       this.prioritize = ev.currentTarget.checked;
       this.render();
@@ -150,6 +161,13 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     ui.notifications.info(`Added ${docs.length > 1 ? `${item.name} (${docs.length} profiles)` : item.name} to ${this.actor.name}.`);
   }
 
+  /** In a shop, rows costing more than the character has get the "poor" class (Buy button and cost turn red). */
+  markAffordable() {
+    if (!this.shop || !this.element) return;
+    const cash = Number(this.actor.system?.cash ?? 0);
+    for (const tr of this.element.querySelectorAll("tbody tr[data-cost]")) tr.classList.toggle("poor", Number(tr.dataset.cost) > cash + 1e-9);
+  }
+
   /** Buy from the shop: ask the price (shift-click skips that), charge the ledger, add the item. */
   async #buy(item, docs, tableKey, shift) {
     const first = docs[0], isAmmo = tableKey === "ammo";
@@ -171,7 +189,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         return this.actor.createEmbeddedDocuments("Item", made);
       }
     });
-    if (ok) this.element?.querySelector("[data-role=cash]")?.replaceChildren(moneyText(this.actor.system.cash));
+    if (ok) { this.element?.querySelector("[data-role=cash]")?.replaceChildren(moneyText(this.actor.system.cash)); this.markAffordable(); }
   }
 
   /** Ammo comes as a stack, so ask how many rounds to start with. Adding more of a stack you already have tops it up. */
