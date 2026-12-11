@@ -19,7 +19,7 @@ import { fitLooseAttachment } from "../fit-loose.mjs";
 import { toggleEquipped, wornWithTag, CLUMSY_SKILLS, CLUMSY_TEXT } from "../equip.mjs";
 import { openItemMenu } from "../item-menu.mjs";
 import { CertLibrary } from "../apps/cert-library.mjs";
-import { certCardHtml, costLine } from "../certs.mjs";
+import { certCardHtml, costLine, requirementLines } from "../certs.mjs";
 import { splitChunks } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
@@ -370,7 +370,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const d = this.document.system.derived;
     const rows = this.document.items.filter(i => i.type === "certification").map(i => ({
       id: i.id, name: i.name, tier: i.system.tier, cost: i.system.cost, description: i.system.description,
-      requires: i.system.requires, used: i.system.used, hasLimit: !!String(i.system.limit ?? "").trim(),
+      requires: i.system.requires, reqLines: requirementLines(i.system.requires), used: i.system.used, hasLimit: !!String(i.system.limit ?? "").trim(),
       costLine: costLine(i.system), action: i.system.action, limit: i.system.limit, section: i.system.section === "civil" ? "civil" : "combat"
     })).sort((a, b) => (a.tier - b.tier) || a.name.localeCompare(b.name));
     return {

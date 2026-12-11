@@ -502,4 +502,10 @@
 .ranger-library table.library-table td.cell .part + .part { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 3px; }
 .ranger-library table.library-table td.cell .part { white-space: normal; }
 .ranger-library table.library-table td.fit { width: 1%; }
-.ranger-library table.library-table td.fit div { white-space: normal; max-width: 18ch; }
+.ranger-library table.library-table td.fit div { white-space: normal; max-width: 26ch; }
+
+/* Library: compact so a weapon's stats fit on screen: name and ammo wrap, small chips, tight cells */
+.ranger-library table.library-table td, .ranger-library table.library-table th { padding: 3px 5px; }
+.ranger-library table.library-table td.cell.shrink, .ranger-library table.library-table th.shrink { white-space: normal; width: auto; max-width: 15ch; }
+.ranger-library table.library-table td.cell .chip { padding: 0 6px; margin: 1px 3px 1px 0; font-size: 11px; }
+.ranger-library table.library-table td.cell:has(.chip) { min-width: 24ch; max-width: 34ch; }
