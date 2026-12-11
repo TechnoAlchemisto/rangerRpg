@@ -7,7 +7,7 @@ import { purchase } from "../shop.mjs";
 import { weaponSkillKeys } from "../gear/weapon.mjs";
 
 /** A catalog cell with several profiles separates them with a line of dashes: returns the separate pieces. */
-export const splitProfiles = text => String(text ?? "").split(/\s*\n\s*-{3,}\s*\n\s*/).map(t => t.trim());
+export const splitProfiles = (text, { lines = false } = {}) => String(text ?? "").split(lines ? /\s*\n(?:\s*-{3,}\s*\n)?\s*/ : /\s*\n\s*-{3,}\s*\n\s*/).map(t => t.trim());
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -82,7 +82,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
           const isTags = /tags/i.test(col);
           const text = typeof v === "number" && /cost|value/i.test(col) ? money(v) : (v ?? "");
           // multi-profile weapons ("1d8 / ---- / 1d6 + 5"): each profile is its own line with a thin rule between, not a run of dashes that widens the column
-          const parts = splitProfiles(text).map(t => ({ text: t, isTags, tags: isTags ? tagList({ [col]: t }, catalog) : [] }));
+          const parts = splitProfiles(text, { lines: !/^desc/i.test(col) }).map(t => ({ text: t, isTags, tags: isTags ? tagList({ [col]: t }, catalog) : [] }));
           return { isTags, costCell: /^(cost|value)\b/i.test(col), parts, multi: parts.length > 1, wrap: Math.max(...parts.map(p => String(p.text).length)) > 40, shrink: SHRINK.test(col) };
         })
       };

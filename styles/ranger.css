@@ -500,7 +500,7 @@
 
 /* Library: profiles of a multi-profile weapon, one under another with a thin rule */
 .ranger-library table.library-table td.cell .part + .part { border-top: 1px solid var(--line); margin-top: 3px; padding-top: 3px; }
-.ranger-library table.library-table td.cell .part { white-space: normal; }
+.ranger-library table.library-table td.cell .part { white-space: pre-line; }
 .ranger-library table.library-table td.fit { width: 1%; }
 .ranger-library table.library-table td.fit div { white-space: normal; max-width: 26ch; }
 
