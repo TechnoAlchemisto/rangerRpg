@@ -509,3 +509,7 @@
 .ranger-library table.library-table td.cell.shrink, .ranger-library table.library-table th.shrink { white-space: normal; width: auto; max-width: 15ch; }
 .ranger-library table.library-table td.cell .chip { padding: 0 6px; margin: 1px 3px 1px 0; font-size: 11px; }
 .ranger-library table.library-table td.cell:has(.chip) { min-width: 24ch; max-width: 34ch; }
+
+/* Shop: what the character cannot afford */
+.ranger-library tr.poor td.cost-cell { color: #b3412e; font-weight: 700; }
+.ranger-library tr.poor button[data-action=addItem] { color: #b3412e; border-color: #b3412e; background: #b3412e1f; }
