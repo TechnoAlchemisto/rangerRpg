@@ -31,7 +31,8 @@ export function tagList(stats, catalog) {
 /** Stat name/value pairs worth showing (everything except names, load, cost, tags, description). */
 export function statRows(stats) {
   return Object.entries(stats ?? {})
-    .filter(([k, v]) => !HIDDEN.has(k.toLowerCase()) && !/tags/i.test(k) && !/^desc/i.test(k) && v !== "" && v != null)
+    .filter(([k, v]) => !HIDDEN.has(k.toLowerCase()) && !(/^condition$/i.test(k.trim()) && /^[\s\-–—0]*$/.test(String(v))) && // a default Condition (0 or blank) is just noise: players track the live value in the Condition field
+       !/tags/i.test(k) && !/^desc/i.test(k) && v !== "" && v != null)
     .map(([name, value]) => ({
       name, value: String(value).replace(/\s*\n\s*-{3,}\s*\n\s*/g, " / "), // legacy multi-profile text: no row of dashes
       minor: /^(rarity|type|condition)$/i.test(name.trim()), // shown smaller: the combat numbers stand out
