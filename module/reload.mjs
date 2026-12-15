@@ -134,7 +134,7 @@ export async function reloadWeapon(actor, item) {
   const hasClass = !!cls && ammoClassesIn(catalog.table("ammo")).has(cls);
   const standardName = standardAmmoName(item.system.stats);
   const loadedName = item.system.loadedAmmo?.name ?? standardName;
-  if (hasClass && option("simpleAmmo")) return reloadSimple(actor, item, info, { cls, standardName, loadedName });
+  if (hasClass && option("simpleAmmo", actor)) return reloadSimple(actor, item, info, { cls, standardName, loadedName });
   const tracked = hasClass;
 
   let stack = null, actions = 1;
@@ -211,7 +211,7 @@ export async function unloadWeapon(actor, item) {
   if (!info.rounds) return ui.notifications.info(`${item.name} is already empty.`);
   const catalog = await getCatalog();
   const cls = info.ammoClass;
-  const tracked = !!cls && ammoClassesIn(catalog.table("ammo")).has(cls) && !option("simpleAmmo"); // Simple Ammo: the rounds just go
+  const tracked = !!cls && ammoClassesIn(catalog.table("ammo")).has(cls) && !option("simpleAmmo", actor); // Simple Ammo: the rounds just go
   const name = item.system.loadedAmmo?.name ?? standardAmmoName(item.system.stats);
   if (tracked) await returnRounds(actor, name, cls, info.rounds, catalog);
   await item.update({ "system.rounds": 0, "system.reloadProgress": 0 });

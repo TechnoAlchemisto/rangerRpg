@@ -113,7 +113,7 @@ export async function npcAttack(actor, attackId, opts = {}) {
     const res = await resolveAttack({
       info, mods, o,
       rollNat: async mode => (await evaluate(mode === "adv" ? "2d20kh" : mode === "dis" ? "2d20kl" : "1d20")).dice[0].total,
-      rollDamage: damageRoller(evaluate),
+      rollDamage: damageRoller(evaluate, actor),
       rollDrift: async () => ({ direction: (await evaluate("1d2")).total, spaces: (await evaluate("2d4")).total })
     });
     rounds -= spent;

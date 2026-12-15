@@ -107,10 +107,10 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     }
     d.gearLoad = gearLoad;
     d.droppedLoad = droppedLoad;
-    d.ammoLoad = option("simpleAmmo") ? 0 : Math.trunc(Math.round(ammoLoad * 1e6) / 1e6); // rounded down, like the web app. Simple Ammo: ammo has no weight
+    d.ammoLoad = option("simpleAmmo", this.parent) ? 0 : Math.trunc(Math.round(ammoLoad * 1e6) / 1e6); // rounded down, like the web app. Simple Ammo: ammo has no weight
     d.load = this.extraLoad + gearLoad + d.ammoLoad;
     // Simple Load: the real total is not tracked; the Overweight toggle stands in for being over the max
-    d.simpleLoad = option("simpleLoad");
+    d.simpleLoad = option("simpleLoad", this.parent);
     d.effectiveLoad = d.simpleLoad ? (this.overweight ? d.maxLoad + 1 : 0) : d.load;
     d.overloaded = d.effectiveLoad > d.maxLoad;
     d.baseSpeed = d.speed; // before the Load penalty

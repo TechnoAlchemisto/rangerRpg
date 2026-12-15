@@ -7,6 +7,7 @@ import { gearRow, ammoRow } from "../gear/display.mjs";
 import { GearLibrary } from "../apps/library.mjs";
 import { AttachmentPicker } from "../apps/attachments.mjs";
 import { promptDebug } from "../apps/debug-dialog.mjs";
+import { promptNote } from "../apps/note-dialog.mjs";
 import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
 import { clearComplication, vehicleDamage, vehicleView } from "../vehicle-actions.mjs";
@@ -22,7 +23,7 @@ import { CertLibrary } from "../apps/cert-library.mjs";
 import { certCardHtml, costLine, requirementLines } from "../certs.mjs";
 import { weaponCardHtml } from "../weapon-card.mjs";
 import { logRows, purgeDamageLogs } from "../damage-log.mjs";
-import { option, OPTIONS } from "../options.mjs";
+import { option, optionsOf } from "../options.mjs";
 import { overviewWeaponItems } from "../overview-weapons.mjs";
 import { splitChunks } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
@@ -65,7 +66,7 @@ const shortWeapon = label => label.replace(/^Weapons \((.*)\)$/, "$1");
 export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["ranger", "sheet", "actor"],
-    position: { width: 780, height: 800 },
+    position: { width: 1040, height: 800 },
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
@@ -160,7 +161,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const items = this.document.items.filter(i => gearTab.types.includes(i.type));
       return {
         ...gearTab, isBackpack: key === "backpack",
-        rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo") })),
+        rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo", this.document) })),
         load: items.filter(i => !i.system.ignoreLoad).reduce((n, i) => n + (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0)
       };
     });
@@ -452,7 +453,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const items = overviewWeaponItems([...this.document.items]);
     if (!items.length) return [];
     const catalog = await getCatalog();
-    const ctx = { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo") };
+    const ctx = { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo", this.document) };
     return items.map(i => gearRow(i, catalog, ctx));
   }
 
@@ -473,7 +474,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (!item) return;
     const catalog = await getCatalog();
-    const row = gearRow(item, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo") });
+    const row = gearRow(item, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo", this.document) });
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.document }), content: weaponCardHtml(row, { actorName: this.document.name }) });
   }
 
@@ -515,6 +516,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       { label: "Sell…", run: () => sellItem(this.document, item) },
       ...(item.type === "weapon" && item.system.attachments?.length ? [{ label: "Sell attachments…", run: () => sellAttachments(this.document, item) }] : []),
       { label: ignored ? "Count toward Load" : "Ignore Load", run: () => item.update({ "system.ignoreLoad": !ignored }) },
+      { label: item.system.note ? "Edit note…" : "Add note…", run: async () => { const t = await promptNote(item.name, item.system.note); if (t !== null) await item.update({ "system.note": t }); } },
       { label: item.system.profile ? "Remove weapon and all profiles…" : "Remove…", run: () => RangerSheet.#onDeleteGear.call(this, event, target) }
     ]);
   }
@@ -532,7 +534,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onOpenDebug() {
     const isGM = game.user.isGM;
     const r = await promptDebug(debugOf(this.document), {
-      options: Object.fromEntries(Object.keys(OPTIONS).map(k => [k, option(k)])), isGM,
+      options: optionsOf(this.document), isGM, name: this.document.name,
       logCount: (this.document.getFlag("ranger", "damageLog") ?? []).length
     });
     if (!r) return;
@@ -546,7 +548,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return;
     }
     await this.document.setFlag("ranger", "debug", r.save);
-    if (isGM) for (const [k, on] of Object.entries(r.options)) if (on !== option(k)) await game.settings.set("ranger", k, on);
+    await this.document.setFlag("ranger", "options", r.options); // optional rules: this character only
   }
 
   static async #onReload(event, target) {

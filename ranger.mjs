@@ -10,7 +10,6 @@ import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
 import { entryFromUpdate, pushEntry } from "./module/damage-log.mjs";
-import { OPTIONS } from "./module/options.mjs";
 import { armorUpdate, shieldUpdate } from "./module/equip.mjs";
 import { isWornCert } from "./module/modifiers.mjs";
 import { applyNpcHit, assignNpcTarget, wasApplied } from "./module/npc-attack.mjs";
@@ -36,10 +35,6 @@ Hooks.once("init", () => {
   });
 
   // Remembers the library's rarity filter on this browser (-1 = any).
-
-  // Optional rules for the whole game (switched in Debug settings by the GM). Changing one refreshes every character.
-  const refresh = () => { for (const a of game.actors ?? []) { a.reset?.(); if (a.sheet?.rendered) a.sheet.render(); } };
-  for (const k of Object.keys(OPTIONS)) game.settings.register("ranger", k, { scope: "world", config: false, type: Boolean, default: false, onChange: refresh });
 
   // Initiative is a score (Agility + Wits + bonuses), not a roll. Agility breaks ties.
   CONFIG.Combat.initiative = { formula: "@derived.initiative + @attrs.agi / 100", decimals: 2 };
