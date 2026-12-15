@@ -9,7 +9,7 @@ import { RangerSheet } from "./module/sheets/ranger-sheet.mjs";
 import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
-import { applyNpcHit, wasApplied } from "./module/npc-attack.mjs";
+import { applyNpcHit, assignNpcTarget, wasApplied } from "./module/npc-attack.mjs";
 import { buildGear, onGearAdded } from "./module/npc-gear.mjs";
 import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
 import { rollComplicationFromMessage } from "./module/vehicle-actions.mjs";
@@ -76,6 +76,11 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
   root.querySelectorAll("[data-ranger-apply]").forEach(b => {
     if (wasApplied(message)) { b.disabled = true; b.textContent = "Applied"; return; }
     b.addEventListener("click", ev => { ev.preventDefault(); applyNpcHit(message, b); });
+  });
+  // Assign target on an NPC attack rolled with nobody picked: GM only
+  root.querySelectorAll("[data-ranger-assign]").forEach(b => {
+    if (!game.user.isGM) { b.remove(); return; }
+    b.addEventListener("click", ev => { ev.preventDefault(); assignNpcTarget(message, b); });
   });
   // the Roll malfunction button on an attack card: the character's owner or the GM
   root.querySelectorAll("[data-ranger-malfunction]").forEach(b => {
