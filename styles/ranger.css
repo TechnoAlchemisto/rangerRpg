@@ -635,3 +635,10 @@
 .ranger-sheet .item-card.vehicle .vchunks { margin-top: 8px; }
 .ranger-sheet .item-card.vehicle .eff { font-size: 16px; font-weight: 700; }
 .ranger-sheet .item-card.ammo-card .ic-fields .fld-row { gap: 6px; }
+
+/* weapon card top strip: ammo alert, then the Show on overview box */
+.ranger-sheet .ic-top { display: flex; margin: 0 0 6px; }
+.ranger-sheet .ic-top .ammo-warn { display: inline-block; max-width: none; margin: 0; padding: 3px 10px; font-size: 13px; }
+.ranger-sheet .pin-box { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; padding: 3px 10px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--pine, #2f4f3e); background: color-mix(in srgb, var(--pine, #2f4f3e) 12%, #fff); border: 1.5px solid var(--pine, #2f4f3e); border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.ranger-sheet .pin-box:has(input:checked) { color: #fff; background: var(--pine, #2f4f3e); }
+.ranger-sheet .pin-box input { margin: 0; }
