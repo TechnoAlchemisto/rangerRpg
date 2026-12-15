@@ -175,17 +175,6 @@
         <ul class="plain">{{#each luckUses}}<li>{{this}}</li>{{/each}}</ul>
       </fieldset>
     </div>
-    <details class="damage-log" {{#if logOpen}}open{{/if}}>
-      <summary>Damage log <small>{{#if damageLog.total}}{{damageLog.total}} entr{{#if damageLog.single}}y{{else}}ies{{/if}}{{else}}nothing yet{{/if}}</small></summary>
-      {{#if damageLog.rows.length}}
-      <div class="dl-rows">
-        {{#each damageLog.rows}}
-        <div class="dl-row {{kind}}"><span class="dl-when">{{when}}</span><span class="dl-kind">{{label}}</span><span class="dl-text">{{text}}</span></div>
-        {{/each}}
-        {{#if damageLog.hidden}}<p class="hint">{{damageLog.hidden}} older entr{{#if damageLog.hiddenSingle}}y{{else}}ies{{/if}} not shown.</p>{{/if}}
-      </div>
-      {{else}}<p class="hint">Damage taken, damage dealt and hand changes to HP, shields, armor and wounds are listed here.</p>{{/if}}
-    </details>
     {{/if}}
 
     {{#if show.skills}}
@@ -532,6 +521,17 @@
       <label>Notes<textarea name="system.bio.notes" rows="10">{{system.bio.notes}}</textarea></label>
       <div class="debug-row"><button type="button" class="small" data-action="openDebug" data-tooltip="Testing switches: force a malfunction or crit, lift the dual wield limit">Debug settings</button>{{#if debugOn}}<span class="hint">Active: {{debugOn}}</span>{{/if}}</div>
     </fieldset>
+    <details class="damage-log" {{#if logOpen}}open{{/if}}>
+      <summary>Damage log <small>{{#if damageLog.total}}{{damageLog.total}} entr{{#if damageLog.single}}y{{else}}ies{{/if}}{{else}}nothing yet{{/if}}</small></summary>
+      {{#if damageLog.rows.length}}
+      <div class="dl-rows">
+        {{#each damageLog.rows}}
+        <div class="dl-row {{kind}}"><span class="dl-when">{{when}}</span><span class="dl-kind">{{label}}</span><span class="dl-text">{{text}}</span></div>
+        {{/each}}
+        {{#if damageLog.hidden}}<p class="hint">{{damageLog.hidden}} older entr{{#if damageLog.hiddenSingle}}y{{else}}ies{{/if}} not shown.</p>{{/if}}
+      </div>
+      {{else}}<p class="hint">Damage taken, damage dealt and hand changes to HP, shields, armor and wounds are listed here.</p>{{/if}}
+    </details>
     {{/if}}
   </section>
 </div>
