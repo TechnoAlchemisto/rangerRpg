@@ -296,8 +296,8 @@
                 <button type="button" class="icon meatball" data-action="itemMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions: edit, sell, remove...">⋮</button>
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
               </div>
-            </div>
               {{#if loadedAmmo}}<div class="ic-over ic-ammo"><div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div></div>{{/if}}
+            </div>
             <div class="ic-meta">
               <span class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</span>
               {{#each modChips}}<span class="chip mod" data-tooltip="{{../name}} changes this stat while equipped">{{text}}</span>{{/each}}
