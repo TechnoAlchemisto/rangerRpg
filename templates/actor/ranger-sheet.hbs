@@ -255,9 +255,9 @@
         <div class="item-list">
           {{#each sec.rows}}
           <div class="item-card{{#if isSub}} sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}" data-item-id="{{id}}">
-            {{#if noAmmo}}<div class="ic-top"><button type="button" class="ammo-warn" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" data-tooltip="You have no {{ammoClass}} ammo with rounds left. Click to shop for it.">⚠ No {{ammoClass}} ammo</button></div>{{/if}}
-            {{#if isWeapon}}{{#unless isSub}}<div class="ic-top"><label class="pin-box" data-tooltip="Pin this weapon to the top of the Overview tab so it can be rolled, reloaded and shown from there"><input type="checkbox" data-item-field="system.onOverview" {{checked onOverview}}> Show on overview</label></div>{{/unless}}{{/if}}
             <div class="ic-main">
+            {{#if isWeapon}}{{#unless isSub}}<div class="ic-over ic-pin"><label class="pin-box" data-tooltip="Pin this weapon to the top of the Overview tab so it can be rolled, reloaded and shown from there"><input type="checkbox" data-item-field="system.onOverview" {{checked onOverview}}> Show on overview</label></div>{{/unless}}{{/if}}
+            {{#if noAmmo}}<div class="ic-over ic-alert"><button type="button" class="ammo-warn" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" data-tooltip="You have no {{ammoClass}} ammo with rounds left. Click to shop for it.">⚠ No {{ammoClass}} ammo</button></div>{{/if}}
               <label class="fld ic-name"><span>{{#if isSub}}Profile{{else}}Item{{/if}}</span><input type="text" data-item-field="name" value="{{name}}" aria-label="Item name"></label>
               <div class="ic-fields">
                 {{#if sec.isWeapons}}
@@ -297,6 +297,7 @@
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
               </div>
             </div>
+              {{#if loadedAmmo}}<div class="ic-over ic-ammo"><div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div></div>{{/if}}
             <div class="ic-meta">
               <span class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</span>
               {{#each modChips}}<span class="chip mod" data-tooltip="{{../name}} changes this stat while equipped">{{text}}</span>{{/each}}
@@ -312,7 +313,6 @@
                 {{#if dual.can}}<label class="dual-check" data-tooltip="Hold this weapon in a hand to dual wield (two at a time). A weapon with several fire modes lets you pick which one each hand fires."><input type="checkbox" data-item-field="system.dualWield" {{checked dual.on}}> Dual wield</label>{{/if}}
                 
               {{#if attach.count}}<div class="attach-chips">{{#each attach.rows}}<span class="chip attach {{#if bad}}bad{{else}}{{#if manual}}manual{{/if}}{{/if}}" data-tooltip="{{name}}{{#if changes.length}}: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}{{#each problems}} | {{icon}} {{text}}{{/each}}">{{code}}</span>{{/each}}</div>{{/if}}
-                {{#if loadedAmmo}}<div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div>{{/if}}
               {{#if reloading}}
                 <div class="reloadbar" data-tooltip="Long Reload: {{reloadProgress}} of {{reloadNeed}} Reload actions done. This weapon can't fire until it's loaded.">
                   <span class="fill" style="width: {{reloadPct}}%"></span><em>Reloading {{reloadProgress}} / {{reloadNeed}}</em>
