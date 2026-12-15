@@ -166,8 +166,9 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     const h = system.health;
     const bars = [
+      // the shield's ablative chunks take hits before its HP
+      ...(h.shieldAblative?.max > 0 ? [{ cls: "shield-ablative", label: "Shield ablative", value: h.shieldAblative.value, max: h.shieldAblative.max, valueName: "system.health.shieldAblative.value", maxName: "system.health.shieldAblative.max", maxEditable: true }] : []),
       { cls: "shield", label: "Shield HP", value: h.shieldHp.value, max: h.shieldHp.max, valueName: "system.health.shieldHp.value", maxName: "system.health.shieldHp.max", maxEditable: true },
-      ...(h.shieldAblative?.max > 0 ? [{ cls: "ablative", label: "Shield ablative", value: h.shieldAblative.value, max: h.shieldAblative.max, valueName: "system.health.shieldAblative.value", maxName: "system.health.shieldAblative.max", maxEditable: true }] : []),
       // Ablative plating counts uses, not HP, and only matters while ablative armor is worn
       ...(h.ablative?.max > 0 ? [{ cls: "ablative", label: "Ablative uses", value: h.ablative.value, max: h.ablative.max, valueName: "system.health.ablative.value", maxName: "system.health.ablative.max", maxEditable: true }] : []),
       { cls: "armor", label: "Armor HP", value: h.armorHp.value, max: h.armorHp.max, valueName: "system.health.armorHp.value", maxName: "system.health.armorHp.max", maxEditable: true },
@@ -179,7 +180,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       armorFields: b.cls === "armor", shieldFields: b.cls === "shield",
       // Wounds are counted one at a time, so they show as chunks rather than a smooth bar.
       skull: b.cls === "wounds" && b.max > 0 && b.value >= b.max,
-      chunks: (b.cls === "wounds" || b.cls === "ablative") ? Array.from({ length: Math.max(0, Math.min(40, Math.trunc(b.max) || 0)) }, (_, i) => ({ on: i < b.value })) : null
+      chunks: ["wounds", "ablative", "shield-ablative"].includes(b.cls) ? Array.from({ length: Math.max(0, Math.min(40, Math.trunc(b.max) || 0)) }, (_, i) => ({ on: i < b.value })) : null
     }));
     const skillSpent = Object.keys(RANGER.skills).reduce((n, k) => n + system.skills[k], 0);
     const attrSpent = Object.keys(RANGER.attributes).reduce((n, k) => n + system.attrs[k], 0);

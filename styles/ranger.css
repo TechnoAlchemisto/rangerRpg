@@ -81,7 +81,7 @@
 .ranger-sheet .bar-nums .max { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
 .ranger-sheet .bar-track { height: 8px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
 .ranger-sheet .bar-fill { height: 100%; background: var(--pine); }
-.ranger-sheet .bar.armor .bar-fill { background: #6b7a4a; }
+.ranger-sheet .bar.armor .bar-fill { background: #d9822b; } /* armor: orange */
 .ranger-sheet .bar.shield .bar-fill { background: var(--flag); }
 .ranger-sheet .bar.wounds .bar-fill { background: var(--alert); }
 
@@ -336,6 +336,8 @@
 .ranger-sheet .chunks { display: flex; gap: 3px; }
 .ranger-sheet .chunk { flex: 1 1 0; min-width: 6px; max-width: 36px; height: 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 2px; box-sizing: border-box; }
 .ranger-sheet .chunk.on { background: var(--alert); border-color: var(--alert); }
+.ranger-sheet .bar.ablative .chunk.on { background: #d9822b; border-color: #b4631a; } /* armor ablative: orange */
+.ranger-sheet .bar.shield-ablative .chunk.on { background: #3d8fd1; border-color: #2b6da3; } /* shield ablative: blue */
 /* Luck arrows */
 .ranger-sheet .luck-arrows { display: flex; gap: 4px; justify-content: center; }
 .ranger-sheet .luck-arrows .icon-btn { padding: 1px 8px; font-size: 11px; line-height: 1.4; }
@@ -460,9 +462,10 @@
 .ranger-sheet.npc-sheet .bars .bar-track { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
 .ranger-sheet.npc-sheet .bars .bar-fill { height: 100%; background: var(--ink, #333); }
 .ranger-sheet.npc-sheet .bars .bar.hp .bar-fill { background: #b3472f; }
-.ranger-sheet.npc-sheet .bars .bar.armor .bar-fill { background: #7a7a7a; }
+.ranger-sheet.npc-sheet .bars .bar.armor .bar-fill { background: #d9822b; }
 .ranger-sheet.npc-sheet .bars .bar.shield .bar-fill { background: #3d6fa8; }
-.ranger-sheet.npc-sheet .bars .bar.ablative .bar-fill { background: #b88a2e; }
+.ranger-sheet.npc-sheet .bars .bar.ablative .bar-fill { background: #d9822b; }
+.ranger-sheet.npc-sheet .bars .bar.shield-ablative .bar-fill { background: #3d8fd1; }
 .ranger-sheet.npc-sheet .loadout-bar { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-bottom: 6px; }
 .ranger-sheet.npc-sheet .npc-attack { border-top: 1px solid var(--line); padding: 6px 0; }
 .ranger-sheet.npc-sheet .attack-row { display: flex; gap: 10px; align-items: center; }

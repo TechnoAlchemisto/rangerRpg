@@ -66,10 +66,10 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const s = this.document.system, h = s.health;
     const active = activeLoadout(s);
     const bar = (cls, label, value, max, name, maxName) => ({ cls, label, value, max, pct: pct(value, max), name, maxName });
-    // in the order damage gets through: shield, ablative plating, armor, then HP
+    // in the order damage gets through: shield ablative, shield, ablative plating, armor, then HP
     const bars = [
+      ...(h.shieldAblative?.max > 0 ? [bar("shield-ablative", "Shield ablative", h.shieldAblative.value, h.shieldAblative.max, "system.health.shieldAblative.value", "system.health.shieldAblative.max")] : []),
       ...(h.shieldHp.max > 0 || h.shieldHp.value > 0 ? [bar("shield", "Shield", h.shieldHp.value, h.shieldHp.max, "system.health.shieldHp.value", "system.health.shieldHp.max")] : []),
-      ...(h.shieldAblative?.max > 0 ? [bar("ablative", "Shield ablative", h.shieldAblative.value, h.shieldAblative.max, "system.health.shieldAblative.value", "system.health.shieldAblative.max")] : []),
       ...(h.ablative.max > 0 ? [bar("ablative", "Ablative", h.ablative.value, h.ablative.max, "system.health.ablative.value", "system.health.ablative.max")] : []),
       ...(h.armorHp.max > 0 || h.armorHp.value > 0 ? [bar("armor", "Armor", h.armorHp.value, h.armorHp.max, "system.health.armorHp.value", "system.health.armorHp.max")] : []),
       bar("hp", "HP", h.hp.value, h.hp.max, "system.health.hp.value", "system.health.hp.max")
