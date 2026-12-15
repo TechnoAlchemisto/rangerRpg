@@ -1,5 +1,5 @@
 /**
- * Optional rules the GM can switch on for the whole game (Debug settings). World settings, off by default.
+ * Optional rules, switched on for one character in that character's Debug settings (flag `ranger.options` on the actor, off by default).
  *  - simpleAmmo: only the ammo in a weapon is tracked; standard ammo never runs out; special ammo is a one-time purchase.
  *  - simpleLoad: Load is not tracked; a manual "Overweight" toggle applies the Over Encumbered penalties.
  *  - staticDamage: damage dice are replaced by their average.
@@ -19,10 +19,13 @@ export const OPTIONS = {
   }
 };
 
-/** Is this optional rule on? (Quietly off wherever settings are not available.) */
-export function option(key) {
-  try { return !!globalThis.game?.settings?.get?.("ranger", key); } catch { return false; }
+/** Is this optional rule on for this character? (Off for anyone without the flag, such as NPCs.) */
+export function option(key, actor) {
+  try { return !!(actor?.flags?.ranger?.options ?? actor?.getFlag?.("ranger", "options"))?.[key]; } catch { return false; }
 }
+
+/** All of a character's optional rules: { simpleAmmo, simpleLoad, staticDamage }. */
+export const optionsOf = actor => Object.fromEntries(Object.keys(OPTIONS).map(k => [k, option(k, actor)]));
 
 /** A special ammo type costs this many times its listed price, once (Simple Ammo). */
 export const SPECIAL_AMMO_FACTOR = 50;

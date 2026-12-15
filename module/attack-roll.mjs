@@ -48,10 +48,10 @@ export async function resumeAttack(actor, item, pending) {
 }
 
 /** Rolls a weapon's damage dice (Rending explodes max dice; Aim damage rolls twice and keeps the best). */
-export function damageRoller(evaluate) {
+export function damageRoller(evaluate, actor = null) {
   return async (formula, { rending, advantage }) => {
     // Static Damage (optional rule): the average, no dice
-    const avg = option("staticDamage") ? averageDamage(formula) : null;
+    const avg = option("staticDamage", actor) ? averageDamage(formula) : null;
     if (avg !== null) return { total: avg, clamped: false, rolls: [{ formula, dice: [], flat: avg, total: avg, static: true }], detail: `${avg} (average)`, static: true };
     const f = rending ? formula.replace(/(\d+)d(\d+)/g, "$1d$2x") : formula;
     const one = async () => {
@@ -92,7 +92,7 @@ async function executeAttack(actor, item, o, { targetName = null, resume = null,
   const res = await resolveAttack({
     info, mods, o, resume,
     rollNat: async mode => forced ?? (await evaluate(mode === "adv" ? "2d20kh" : mode === "dis" ? "2d20kl" : "1d20")).dice[0].total,
-    rollDamage: damageRoller(evaluate),
+    rollDamage: damageRoller(evaluate, actor),
     rollDrift: async () => {
       const dir = (await evaluate("1d2")).total, spaces = (await evaluate("2d4")).total;
       return { direction: dir, spaces };
@@ -279,7 +279,7 @@ export async function rerollDamageWithLuck(message, n, button) {
   const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
   const rolls = [];
   const evaluate = async f => { const r = await new Roll(f).evaluate(); rolls.push(r); return r; };
-  const dmg = await damageRoller(evaluate)(info.damage, { rending: info.rending, advantage: !!shot.aimed });
+  const dmg = await damageRoller(evaluate, actor)(info.damage, { rending: info.rending, advantage: !!shot.aimed });
   const damage = { ...dmg, final: shot.critBonus === "double" ? dmg.total * 2 : dmg.total };
   const fresh = { n: 1, hit: true, damage: damage.final, pen: shot.pen, bodyPen: shot.bodyPen, ignoreArmor: shot.ignoreArmor, critBonus: shot.critBonus, aimed: shot.aimed, rerolled: false,
     source: damageBreakdown(damage, { critBonus: shot.critBonus, rending: info.rending, sources: info.damageSources }) };
@@ -308,7 +308,7 @@ export async function rollDriftDamage(message, button) {
   const sys = actor.system, info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
   const rolls = [];
   const evaluate = async f => { const r = await new Roll(f).evaluate(); rolls.push(r); return r; };
-  const dmg = await damageRoller(evaluate)(info.damage, { rending: info.rending, advantage: false });
+  const dmg = await damageRoller(evaluate, actor)(info.damage, { rending: info.rending, advantage: false });
   const damage = { ...dmg, final: dmg.total };
   const shot = { n: 1, hit: true, damage: damage.final, pen: d.pen, bodyPen: 0, ignoreArmor: false, critBonus: null, aimed: false, rerolled: false,
     source: damageBreakdown(damage, { critBonus: null, rending: info.rending, sources: info.damageSources }) };

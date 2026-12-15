@@ -327,7 +327,7 @@
               {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
             </div>
             {{/if}}{{/if}}
-            <label class="ic-note"><span>Note</span><input type="text" data-item-field="system.note" value="{{note}}" aria-label="Note"></label>
+            {{#if note}}<div class="ic-note"><span>Note</span><em>{{note}}</em></div>{{/if}}
           </div>
           {{/each}}
         </div>
@@ -350,49 +350,45 @@
       </div>
       {{#if ammoRows.length}}
       <div class="scroll">
-        <table class="inv">
-          <thead><tr><th>Container</th><th>Ammo type</th><th>Load per round</th><th>Rounds</th><th>Max</th><th>Load</th><th>Cost per round</th><th></th></tr></thead>
-          <tbody>
-            {{#each ammoRows}}
-            <tr data-item-id="{{id}}">
-              <td><input type="text" data-item-field="system.container" value="{{container}}" placeholder="Loose, Magazine…" aria-label="Container"></td>
-              <td><input type="text" data-item-field="name" value="{{name}}" aria-label="Ammo type"></td>
-              <td class="nowrap">
-                <input class="mod" type="number" step="any" min="0" data-item-field="system.perRound" value="{{perRound}}" aria-label="Load per round">
-                <select data-item-field="system.perRound" aria-label="Load per round preset">
-                  <option value="">Preset</option>
-                  <option value="0.05">Loose ammo (1 load per 20 rounds)</option>
-                  <option value="1">Grenade launcher cartridge, explosive bolt</option>
-                  <option value="2">Missile, rocket, rebar</option>
-                  <option value="4">Fuel tank</option>
-                </select>
-              </td>
-              <td>{{#if unlimited}}<span class="chip" data-tooltip="Simple Ammo: bought once, never runs out">∞ kept</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.current" value="{{current}}" aria-label="Rounds">{{/if}}</td>
-              <td><input class="mod" type="number" min="0" data-item-field="system.max" value="{{max}}" placeholder="–" aria-label="Max rounds"></td>
-              <td class="total">{{load}}</td>
-              <td><input class="mod wide-num" type="number" step="any" min="0" data-item-field="system.cost" value="{{cost}}" aria-label="Cost per round"></td>
-              <td class="nowrap">
-                <button type="button" class="icon meatball" data-action="itemMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions">⋮</button>
-                <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet">↗</button>
-                <button type="button" class="icon" data-action="deleteGear" aria-label="Remove ammo">✕</button>
-              </td>
-            </tr>
+        <div class="item-list">
+          {{#each ammoRows}}
+          <div class="item-card ammo-card" data-item-id="{{id}}">
+            <div class="ic-main">
+              <label class="fld ic-name"><span>Ammo type</span><input type="text" data-item-field="name" value="{{name}}" aria-label="Ammo type"></label>
+              <div class="ic-fields">
+                <label class="fld"><span>Container</span><input class="wide-text" type="text" data-item-field="system.container" value="{{container}}" placeholder="Loose, Magazine…" aria-label="Container"></label>
+                <div class="fld"><span>Rounds</span><div class="fld-row">{{#if unlimited}}<span class="chip" data-tooltip="Simple Ammo: bought once, never runs out">∞ kept</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.current" value="{{current}}" aria-label="Rounds"><span class="sep">/</span><input class="mod" type="number" min="0" data-item-field="system.max" value="{{max}}" placeholder="–" aria-label="Max rounds">{{/if}}</div></div>
+                <div class="fld"><span>Load per round</span><div class="fld-row"><input class="mod" type="number" step="any" min="0" data-item-field="system.perRound" value="{{perRound}}" aria-label="Load per round">
+                  <select data-item-field="system.perRound" aria-label="Load per round preset">
+                    <option value="">Preset</option>
+                    <option value="0.05">Loose ammo (1 load per 20 rounds)</option>
+                    <option value="1">Grenade launcher cartridge, explosive bolt</option>
+                    <option value="2">Missile, rocket, rebar</option>
+                    <option value="4">Fuel tank</option>
+                  </select></div></div>
+                <div class="fld"><span>Load</span><div class="fld-row"><b>{{load}}</b></div></div>
+                <label class="fld"><span>Cost per round</span><input class="mod wide-num" type="number" step="any" min="0" data-item-field="system.cost" value="{{cost}}" aria-label="Cost per round"></label>
+              </div>
+              <div class="ic-menu">
+                <button type="button" class="icon meatball" data-action="itemMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions: sell, remove...">⋮</button>
+                <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
+              </div>
+            </div>
+            {{#if note}}<div class="ic-note"><span>Note</span><em>{{note}}</em></div>{{/if}}
             {{#if ../showStats}}
-            <tr class="detail">
-              <td colspan="9">
-                {{#if standard}}<p class="hint nomargin">Standard ammo. It uses the weapon's own stats.</p>
-                {{else}}
-                <p class="hint nomargin">Changes to the weapon it's fired from:</p>
-                {{#if mods.length}}<dl class="stats">{{#each mods}}<div><dt>{{name}}</dt><dd>{{value}}</dd></div>{{/each}}</dl>{{/if}}
-                {{#if tags.length}}<div class="tagrow">{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}</div>{{/if}}
-                {{/if}}
-                {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
-              </td>
-            </tr>
+            <div class="ic-detail">
+              {{#if standard}}<p class="hint nomargin">Standard ammo. It uses the weapon's own stats.</p>
+              {{else}}
+              <p class="hint nomargin">Changes to the weapon it's fired from:</p>
+              {{#if mods.length}}<dl class="statstrip">{{#each mods}}<div><dt>{{name}}</dt><dd>{{value}}</dd></div>{{/each}}</dl>{{/if}}
+              {{#if tags.length}}<div class="tagrow">{{#each tags}}<span class="chip" data-tooltip="{{effect}}">{{name}}</span>{{/each}}</div>{{/if}}
+              {{/if}}
+              {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
+            </div>
             {{/if}}
-            {{/each}}
-          </tbody>
-        </table>
+          </div>
+          {{/each}}
+        </div>
       </div>
       {{else}}<p class="hint">No ammo yet. Add a stack from the ammo library or enter your own.</p>{{/if}}
     </fieldset>
@@ -409,20 +405,24 @@
         </div>
       </div>
       {{#each vehicleRows}}
-      <div class="vehicle {{#if destroyed}}destroyed{{else}}{{#if disabled}}inoperable{{/if}}{{/if}}" data-item-id="{{id}}">
-        <div class="vehicle-head">
-          <input type="text" class="vname" data-item-field="name" value="{{name}}" aria-label="Vehicle name">
+      <div class="scroll"><div class="item-card vehicle {{#if destroyed}}destroyed{{else}}{{#if disabled}}inoperable{{/if}}{{/if}}" data-item-id="{{id}}">
+        <div class="ic-main">
+          <label class="fld ic-name"><span>Vehicle</span><input type="text" class="vname" data-item-field="name" value="{{name}}" aria-label="Vehicle name"></label>
+          <div class="ic-fields">
+            <label class="fld"><span>Speed</span><input class="mod" type="number" min="0" data-item-field="system.speed" value="{{speed}}"></label>
+            <div class="fld"><span>Now</span><div class="fld-row"><span class="eff {{#if reduced}}reduced{{/if}}" data-tooltip="Speed after popped tires or treads. 0 means the vehicle can't move.">{{effSpeed}}</span></div></div>
+            <label class="fld"><span>Armor Rating</span><input class="mod" type="number" min="0" data-item-field="system.armorRating" value="{{armorRating}}"></label>
+            <label class="fld"><span>Tags</span><input class="wide-text" type="text" data-item-field="system.tags" value="{{tags}}" placeholder="Reinforced, Enclosed Cabin"></label>
+          </div>
+          <div class="ic-actions"><button type="button" class="primary" data-action="vehicleDamage">Take damage</button></div>
+          <div class="ic-menu">
+            <button type="button" class="icon meatball" data-action="itemMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions: sell, remove...">⋮</button>
+            <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
+          </div>
+        </div>
+        <div class="ic-meta">
           {{#if destroyed}}<span class="chip broken">Destroyed</span>{{else}}{{#if disabled}}<span class="chip broken">Disabled</span>{{/if}}{{/if}}
           {{#if reinforced}}<span class="chip" data-tooltip="Hits that don't penetrate deal no damage to its Armor HP.">Reinforced</span>{{/if}}
-          <button type="button" class="icon meatball" data-action="itemMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions">⋮</button>
-          <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
-          <button type="button" class="icon" data-action="deleteGear" aria-label="Remove vehicle" data-tooltip="Remove vehicle">✕</button>
-        </div>
-        <div class="vehicle-stats">
-          <label>Speed <input class="mod" type="number" min="0" data-item-field="system.speed" value="{{speed}}"></label>
-          <span class="eff {{#if reduced}}reduced{{/if}}" data-tooltip="Speed after popped tires or treads. 0 means the vehicle can't move.">Now {{effSpeed}}</span>
-          <label>Armor Rating <input class="mod" type="number" min="0" data-item-field="system.armorRating" value="{{armorRating}}"></label>
-          <label>Tags <input type="text" data-item-field="system.tags" value="{{tags}}" placeholder="Reinforced, Enclosed Cabin"></label>
         </div>
         <div class="vchunks">
           {{#each chunks}}
@@ -439,11 +439,8 @@
         </div>
         {{/if}}
         {{#if weapons}}<p class="hint vweapons"><strong>Attached weapons:</strong> {{weapons}}</p>{{/if}}
-        <div class="vactions">
-          <button type="button" class="primary" data-action="vehicleDamage">Take damage</button>
-        </div>
         {{#if desc}}<p class="hint itemdesc">{{desc}}</p>{{/if}}
-      </div>
+      </div></div>
       {{else}}<p class="hint">No vehicles yet. Add one from the library or make your own.</p>{{/each}}
       <p class="hint">Vehicles can have mounted weapons: add those on the Weapons tab and tick Mounted for superheavy ones. Mounted weapons use the Emplacement Kit's modifiers unless they are superheavy.</p>
     </fieldset>
@@ -519,7 +516,6 @@
         <label>Languages<input type="text" name="system.bio.languages" value="{{system.bio.languages}}"></label>
       </div>
       <label>Notes<textarea name="system.bio.notes" rows="10">{{system.bio.notes}}</textarea></label>
-      <div class="debug-row"><button type="button" class="small" data-action="openDebug" data-tooltip="Testing switches: force a malfunction or crit, lift the dual wield limit">Debug settings</button>{{#if debugOn}}<span class="hint">Active: {{debugOn}}</span>{{/if}}</div>
     </fieldset>
     <details class="damage-log" {{#if logOpen}}open{{/if}}>
       <summary>Damage log <small>{{#if damageLog.total}}{{damageLog.total}} entr{{#if damageLog.single}}y{{else}}ies{{/if}}{{else}}nothing yet{{/if}}</small></summary>
@@ -532,6 +528,7 @@
       </div>
       {{else}}<p class="hint">Damage taken, damage dealt and hand changes to HP, shields, armor and wounds are listed here.</p>{{/if}}
     </details>
+    <div class="debug-row"><button type="button" class="small" data-action="openDebug" data-tooltip="Testing switches: force a malfunction or crit, lift the dual wield limit">Debug settings</button>{{#if debugOn}}<span class="hint">Active: {{debugOn}}</span>{{/if}}</div>
     {{/if}}
   </section>
 </div>

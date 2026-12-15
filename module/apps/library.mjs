@@ -64,7 +64,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     const columns = table.columns.filter(c => !HIDDEN_COLS.test(c) && !(this.shop && /^(cost|value)\b/i.test(c)));
     const both = multiModeIds(table.items);
     const isAmmo = table.key === "ammo";
-    const simpleAmmo = this.shop && option("simpleAmmo"); // Simple Ammo: special ammo is a one-time lump sum, standard ammo is free
+    const simpleAmmo = this.shop && option("simpleAmmo", this.actor); // Simple Ammo: special ammo is a one-time lump sum, standard ammo is free
     const isWeapons = LIBRARY_KINDS[this.kind].tables.length && ["weapons", "unique"].includes(table.key);
     const skills = this.actor.system?.derived?.weaponSkills ?? {};
     const ownedClasses = new Set(this.actor.items.filter(i => i.type === "weapon").map(i => weaponAmmoClass(i.system.stats)).filter(Boolean));
@@ -183,7 +183,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Buy from the shop: ask the price (shift-click skips that), charge the ledger, add the item. */
   async #buy(item, docs, tableKey, shift) {
     const first = docs[0], isAmmo = tableKey === "ammo";
-    if (isAmmo && option("simpleAmmo")) return this.#buySimpleAmmo(item, first, shift);
+    if (isAmmo && option("simpleAmmo", this.actor)) return this.#buySimpleAmmo(item, first, shift);
     const unit = Number(first.system.cost ?? item.cost ?? 0) || 0;
     const countable = isAmmo ? { label: "Rounds", initial: 20, min: 1 }
       : ["gear", "mt"].includes(first.type) || (first.type === "weapon" && /grenade/i.test(item.name)) ? { label: "Quantity", initial: 1, min: 1 } : null;

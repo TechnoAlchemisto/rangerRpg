@@ -1,13 +1,14 @@
 const { DialogV2 } = foundry.applications.api;
 
 import { OPTIONS } from "../options.mjs";
+import { esc } from "../util.mjs";
 
 /**
  * The debug switches. `opts` = { options: the optional rules now, isGM, logCount }.
  * Resolves to { save: debug flags, options: optional rules } or { purge: "mine" | "all" }, or null if cancelled.
  */
 export function promptDebug(current, opts = {}) {
-  const { options = {}, isGM = false, logCount = 0 } = opts;
+  const { options = {}, isGM = false, logCount = 0, name = "this character" } = opts;
   const box = (name, label, hint, on = current[name], off = false) => `<label class="check"><input type="checkbox" name="${name}" ${on ? "checked" : ""} ${off ? "disabled" : ""}> <span><strong>${label}</strong><br><small>${hint}</small></span></label>`;
   return DialogV2.wait({
     window: { title: "Debug settings" },
@@ -23,8 +24,8 @@ export function promptDebug(current, opts = {}) {
       ${box("suppressClumsy", "Clumsy alerts", "The ! next to Agility, Stealth and Athletics while clumsy armor is worn.")}
       ${box("suppressLevelUp", "Level up alert", "The ! next to Level up listing unspent Attribute, Skill and Certification points.")}
       <hr>
-      <p class="hint"><strong>Optional rules</strong> for the whole game${isGM ? "" : " (only the GM can change these)"}</p>
-      ${Object.entries(OPTIONS).map(([k, o]) => box(`opt_${k}`, o.label, o.hint, options[k], !isGM)).join("")}
+      <p class="hint"><strong>Optional rules</strong> for ${esc(name)} only. Other characters are not affected.</p>
+      ${Object.entries(OPTIONS).map(([k, o]) => box(`opt_${k}`, o.label, o.hint, options[k])).join("")}
       <hr>
       <p class="hint"><strong>Damage log</strong>: ${logCount} entr${logCount === 1 ? "y" : "ies"} on this sheet. Purging cannot be undone.</p>
     </div>`,

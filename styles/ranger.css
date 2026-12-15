@@ -611,3 +611,27 @@
 .ranger-sheet .ic-note { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .ranger-sheet .ic-note > span { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
 .ranger-sheet .ic-note input { flex: 1; height: 26px; box-sizing: border-box; }
+
+/* ---- cards never wrap or squish: a fixed minimum width, and the list scrolls sideways in a narrow window ---- */
+.ranger-sheet .scroll { overflow-x: auto; padding-bottom: 4px; }
+.ranger-sheet .item-list { min-width: 720px; }
+.ranger-sheet .item-card { min-width: 720px; }
+.ranger-sheet .ic-main { display: grid; grid-template-columns: minmax(170px, 1fr) auto auto auto; column-gap: 14px; row-gap: 0; align-items: end; }
+.ranger-sheet .ic-main > .ic-name { min-width: 0; }
+.ranger-sheet .ic-fields { flex-wrap: nowrap; }
+.ranger-sheet .ic-actions { align-self: end; margin-left: 0; }
+.ranger-sheet .ic-menu { align-self: stretch; justify-content: center; }
+.ranger-sheet .ic-fields input.wide-text { width: 130px; }
+.ranger-sheet .fld input[type=text] { width: 100%; }
+.ranger-sheet .ic-fields .fld select { height: 28px; max-width: 120px; }
+.ranger-sheet .fld-row b { font-size: 15px; }
+
+/* the note is a line of text; it is added and edited from the ⋮ menu */
+.ranger-sheet .ic-note { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.ranger-sheet .ic-note em { flex: 1; font-style: normal; font-size: 13px; color: var(--ink); white-space: pre-wrap; }
+
+/* vehicles use the same card */
+.ranger-sheet .item-card.vehicle { margin: 8px 0; background: #eceee3; }
+.ranger-sheet .item-card.vehicle .vchunks { margin-top: 8px; }
+.ranger-sheet .item-card.vehicle .eff { font-size: 16px; font-weight: 700; }
+.ranger-sheet .item-card.ammo-card .ic-fields .fld-row { gap: 6px; }
