@@ -1,4 +1,5 @@
 import { RANGER } from "../config.mjs";
+import { option } from "../options.mjs";
 import { deriveStats, weaponSkillValue, crossTrainingNote, crossTrainingLevel, loadMovement } from "../rules.mjs";
 import { modifierTotals } from "../modifiers.mjs";
 import { attachmentTotals } from "../attachments.mjs";
@@ -32,6 +33,8 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
       dead: new BooleanField({ initial: false }),
       /** Backpack set down (a half action): the Load penalties are ignored while this is ticked. */
       backpackDropped: new BooleanField({ initial: false }),
+      /** Simple Load: the manual "Overweight" toggle. */
+      overweight: new BooleanField({ initial: false }),
       certPoints: int(3, { min: 0 }),
       /** Civil certification points: one every 3 levels (see rules.mjs). */
       civilPoints: int(0, { min: 0 }),
@@ -98,11 +101,14 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     }
     d.gearLoad = gearLoad;
     d.droppedLoad = droppedLoad;
-    d.ammoLoad = Math.trunc(Math.round(ammoLoad * 1e6) / 1e6); // rounded down, like the web app
+    d.ammoLoad = option("simpleAmmo") ? 0 : Math.trunc(Math.round(ammoLoad * 1e6) / 1e6); // rounded down, like the web app. Simple Ammo: ammo has no weight
     d.load = this.extraLoad + gearLoad + d.ammoLoad;
-    d.overloaded = d.load > d.maxLoad;
+    // Simple Load: the real total is not tracked; the Overweight toggle stands in for being over the max
+    d.simpleLoad = option("simpleLoad");
+    d.effectiveLoad = d.simpleLoad ? (this.overweight ? d.maxLoad + 1 : 0) : d.load;
+    d.overloaded = d.effectiveLoad > d.maxLoad;
     d.baseSpeed = d.speed; // before the Load penalty
-    Object.assign(d, loadMovement(d.load, d.maxLoad, d.speed, this.bonus.advance));
+    Object.assign(d, loadMovement(d.effectiveLoad, d.maxLoad, d.speed, this.bonus.advance));
     d.cashLeft = Math.round(this.cash * 100) / 100;
     d.certSpent = certSpent;
     d.certUnspent = this.certPoints - certSpent;

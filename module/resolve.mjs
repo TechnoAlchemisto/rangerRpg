@@ -5,6 +5,7 @@ import { esc } from "./util.mjs";
 import { damageNumber } from "./breakdown.mjs";
 import { targetFromActor } from "./take-damage.mjs";
 import { damageUpdate } from "./npc-attack.mjs";
+import { logOutgoing } from "./damage-log.mjs";
 import { applyVehicleHits } from "./vehicle-actions.mjs";
 
 const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
@@ -33,6 +34,7 @@ export async function resolveFromMessage(message) {
   const before = creatureFromFields(r, existing);
   const result = resolveShots(before, chosen, data.weapon);
   const saved = await saveCreature({ ...result.creature, id: before.id, name: before.name });
+  logOutgoing(data.actorId, { target: saved.name, source: data.weapon?.name, totals: result.totals });
 
   const marks = Object.fromEntries(chosen.map(h => [h.n, saved.name]));
   await message.setFlag("ranger", "applied", { ...applied, ...marks });
@@ -64,7 +66,8 @@ async function resolveOnEnemy(message, { r, data, chosen, applied }) {
   const result = resolveShots(current, chosen, data.weapon);
   const c = result.creature;
   const snap = t => ({ hp: t.hp.value, armor: t.armor.value, shield: t.shield.value, shieldAb: t.shield.ablative.value, ablative: t.armor.ablative.value });
-  await target.update(damageUpdate(current, c));
+  await target.update(damageUpdate(current, c), { rangerLog: { kind: "in", source: `${data.actor}: ${data.weapon?.name ?? "attack"}` } });
+  logOutgoing(data.actorId, { target: target.name, source: data.weapon?.name, totals: result.totals });
   const marks = Object.fromEntries(chosen.map(h => [h.n, target.name]));
   await message.setFlag("ranger", "applied", { ...applied, ...marks });
   await ChatMessage.create({
@@ -98,6 +101,8 @@ export async function undoResolve(message, button) {
     for (const n of r.shots) { if (r.prior?.[n]) applied[n] = r.prior[n]; else delete applied[n]; }
     await attackMsg.unsetFlag("ranger", "applied");
     if (Object.keys(applied).length) await attackMsg.setFlag("ranger", "applied", applied);
+    const rec = attackMsg.getFlag("ranger", "attack");
+    logOutgoing(rec?.actorId, { undo: true, target: r.after?.name ?? r.before?.name, source: rec?.weapon?.name });
   }
   await message.setFlag("ranger", "resolve", { ...r, undone: true });
   if (button) { button.disabled = true; button.textContent = "Undone"; }
@@ -111,13 +116,15 @@ async function undoOnEnemy(message, r, button) {
   if (h.hp.value !== r.after.hp || h.armorHp.value !== r.after.armor || h.shieldHp.value !== r.after.shield || (h.shieldAblative?.value ?? 0) !== (r.after.shieldAb ?? h.shieldAblative?.value ?? 0) || (h.ablative?.value ?? 0) !== r.after.ablative) {
     return ui.notifications.warn(`${target.name} has changed since this resolve (another attack or edit), so it can't be undone automatically.`);
   }
-  await target.update({ "system.health.hp.value": r.before.hp, "system.health.armorHp.value": r.before.armor, "system.health.shieldHp.value": r.before.shield, ...(r.before.shieldAb != null && h.shieldAblative?.max > 0 ? { "system.health.shieldAblative.value": r.before.shieldAb } : {}), ...(h.ablative?.max > 0 ? { "system.health.ablative.value": r.before.ablative } : {}) });
+  await target.update({ "system.health.hp.value": r.before.hp, "system.health.armorHp.value": r.before.armor, "system.health.shieldHp.value": r.before.shield, ...(r.before.shieldAb != null && h.shieldAblative?.max > 0 ? { "system.health.shieldAblative.value": r.before.shieldAb } : {}), ...(h.ablative?.max > 0 ? { "system.health.ablative.value": r.before.ablative } : {}) }, { rangerLog: { kind: "undo", source: "Undo" } });
   const attackMsg = game.messages.get(r.attack);
   if (attackMsg) {
     const applied = { ...(attackMsg.getFlag("ranger", "applied") ?? {}) };
     for (const n of r.shots) { if (r.prior?.[n]) applied[n] = r.prior[n]; else delete applied[n]; }
     await attackMsg.unsetFlag("ranger", "applied");
     if (Object.keys(applied).length) await attackMsg.setFlag("ranger", "applied", applied);
+    const rec = attackMsg.getFlag("ranger", "attack");
+    logOutgoing(rec?.actorId, { undo: true, target: target.name, source: rec?.weapon?.name });
   }
   await message.setFlag("ranger", "resolve", { ...r, undone: true });
   if (button) { button.disabled = true; button.textContent = "Undone"; }

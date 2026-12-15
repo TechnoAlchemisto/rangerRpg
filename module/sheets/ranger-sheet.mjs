@@ -21,6 +21,8 @@ import { openItemMenu } from "../item-menu.mjs";
 import { CertLibrary } from "../apps/cert-library.mjs";
 import { certCardHtml, costLine, requirementLines } from "../certs.mjs";
 import { weaponCardHtml } from "../weapon-card.mjs";
+import { logRows, purgeDamageLogs } from "../damage-log.mjs";
+import { option, OPTIONS } from "../options.mjs";
 import { overviewWeaponItems } from "../overview-weapons.mjs";
 import { splitChunks } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
@@ -103,6 +105,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       rollAttack: RangerSheet.#onRollAttack,
       reloadWeapon: RangerSheet.#onReload,
       showWeapon: RangerSheet.#onShowWeapon,
+      openAmmoShop: RangerSheet.#onOpenAmmoShop,
       cancelReload: RangerSheet.#onCancelReload,
       unloadWeapon: RangerSheet.#onUnload,
       takeDamage: RangerSheet.#onTakeDamage,
@@ -128,7 +131,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     this.#statParts = statBreakdown(system, d);
     const sup = debugOf(this.document); // Debug settings can hide whole kinds of alert
-    const curLoad = sup.suppressLoad ? null : loadAlert(d.load, d.maxLoad);
+    const curLoad = sup.suppressLoad ? null : (a => a && d.simpleLoad ? { ...a, title: "Overweight is ticked (Simple Load)" } : a)(loadAlert(d.effectiveLoad ?? d.load, d.maxLoad));
     const clumsy = sup.suppressClumsy ? [] : wornWithTag(this.document.items, "clumsy");
     const skillRows = Object.entries(RANGER.skills).map(([key, s]) => {
       const presBonus = s.pres ? d.pres : 0;
@@ -157,7 +160,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const items = this.document.items.filter(i => gearTab.types.includes(i.type));
       return {
         ...gearTab, isBackpack: key === "backpack",
-        rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] })),
+        rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo") })),
         load: items.filter(i => !i.system.ignoreLoad).reduce((n, i) => n + (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0)
       };
     });
@@ -201,6 +204,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       invSections, vehicleRows, showStats: this._showStats,
       ...(this._tab === "notes" ? this.#ledgerContext() : { ledger: [], spentGroups: [], opening: "" }),
       spendingOpen: !!this._spendingOpen,
+      damageLog: this._tab === "overview" ? (v => ({ ...v, single: v.total === 1, hiddenSingle: v.hidden === 1, rows: v.rows.map(r => ({ ...r, when: new Date(r.t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) })) }))(logRows(this.document.getFlag("ranger", "damageLog"))) : null, logOpen: !!this._logOpen,
       overviewWeapons: this._tab === "overview" ? await this.#overviewWeapons() : [], overviewOpen: this._weaponsOpen ?? true,
       reloading: this.document.items
         .filter(i => i.type === "weapon" && i.system.reloadProgress > 0)
@@ -240,6 +244,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await super._onRender(context, options);
     this.element.querySelectorAll("[data-item-field]").forEach(el => el.addEventListener("change", ev => this.#onItemField(ev)));
     // the Spending History stays open or closed as you left it, even when the sheet redraws
+    this.element.querySelector("details.damage-log")?.addEventListener("toggle", ev => { this._logOpen = ev.currentTarget.open; });
     this.element.querySelector("details.overview-weapons")?.addEventListener("toggle", ev => { this._weaponsOpen = ev.currentTarget.open; });
     this.element.querySelector("details.spending")?.addEventListener("toggle", ev => { this._spendingOpen = ev.currentTarget.open; });
   }
@@ -447,16 +452,28 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const items = overviewWeaponItems([...this.document.items]);
     if (!items.length) return [];
     const catalog = await getCatalog();
-    const ctx = { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] };
+    const ctx = { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo") };
     return items.map(i => gearRow(i, catalog, ctx));
   }
 
   /** Puts the weapon's stats in chat. */
+  /** The "No ammo" alert on a weapon opens the ammo shop with that ammo already searched for. */
+  static #onOpenAmmoShop(event, target) {
+    const lib = (this._libraries["shop:ammo"] ??= new GearLibrary(this.document, "ammo", { shop: true }));
+    lib.initialSearch = target.dataset.ammoClass ?? "";
+    lib.render({ force: true });
+  }
+
+  /** A hand edit of the health numbers on the sheet goes in the damage log. */
+  async _processSubmitData(event, form, submitData, options = {}) {
+    return super._processSubmitData(event, form, submitData, { ...options, rangerLog: { kind: "manual" } });
+  }
+
   static async #onShowWeapon(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (!item) return;
     const catalog = await getCatalog();
-    const row = gearRow(item, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] });
+    const row = gearRow(item, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo") });
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.document }), content: weaponCardHtml(row, { actorName: this.document.name }) });
   }
 
@@ -512,8 +529,23 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onOpenDebug() {
-    const next = await promptDebug(debugOf(this.document));
-    if (next) await this.document.setFlag("ranger", "debug", next);
+    const isGM = game.user.isGM;
+    const r = await promptDebug(debugOf(this.document), {
+      options: Object.fromEntries(Object.keys(OPTIONS).map(k => [k, option(k)])), isGM,
+      logCount: (this.document.getFlag("ranger", "damageLog") ?? []).length
+    });
+    if (!r) return;
+    if (r.purge) {
+      const all = r.purge === "all";
+      const sure = await foundry.applications.api.DialogV2.confirm({
+        window: { title: all ? "Purge all damage logs" : "Purge damage log" },
+        content: `<p>${all ? "Delete the damage log of every character?" : `Delete the damage log of ${this.document.name}?`} This cannot be undone.</p>`, rejectClose: false
+      });
+      if (sure) await purgeDamageLogs(all ? "all" : this.document);
+      return;
+    }
+    await this.document.setFlag("ranger", "debug", r.save);
+    if (isGM) for (const [k, on] of Object.entries(r.options)) if (on !== option(k)) await game.settings.set("ranger", k, on);
   }
 
   static async #onReload(event, target) {

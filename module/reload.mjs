@@ -4,6 +4,7 @@ import { getCatalog } from "./gear/catalog.mjs";
 import { itemDocsFor } from "./gear/profiles.mjs";
 import { ammoClassesIn, ammoSnapshot, compatibleStacks, pickDefaultStack, sameAmmo, standardAmmoName } from "./ammo.mjs";
 import { esc } from "./util.mjs";
+import { option } from "./options.mjs";
 
 /**
  * Reload rules (Combat Actions + gear tags):
@@ -45,15 +46,16 @@ export function reloadHint(info) {
  * Ask which ammo to load and, for a Long Reload weapon, how many Reload actions are being spent.
  * stacks: [{ id, name, current }]; resolves to { stackId, actions } or null if cancelled.
  */
-export async function promptReload({ name, stacks, selected, longReload, rounds, loadedName }) {
+export async function promptReload({ name, stacks, selected, longReload, rounds, loadedName, simple = false }) {
+  const left = s => (s.current === Infinity ? "unlimited" : `${s.current} left`);
   const { DialogV2 } = foundry.applications.api;
   const need = longReload?.need ?? 0, progress = longReload?.progress ?? 0, remaining = Math.max(1, need - progress);
   const stackField = stacks.length > 1
     ? `<label>Load from
-        <select name="stack">${stacks.map(s => `<option value="${esc(s.id)}" ${s.id === selected ? "selected" : ""}>${esc(s.name)} (${s.current} left)</option>`).join("")}</select>
+        <select name="stack">${stacks.map(s => `<option value="${esc(s.id)}" ${s.id === selected ? "selected" : ""}>${esc(s.name)} (${left(s)})</option>`).join("")}</select>
       </label>
       <p class="hint" data-role="swap" hidden></p>`
-    : stacks.length ? `<input type="hidden" name="stack" value="${esc(stacks[0].id)}"><p>Loading <strong>${esc(stacks[0].name)}</strong> (${stacks[0].current} left).</p>` : "";
+    : stacks.length ? `<input type="hidden" name="stack" value="${esc(stacks[0].id)}"><p>Loading <strong>${esc(stacks[0].name)}</strong> (${left(stacks[0])}).</p>` : "";
   const longField = need ? `
       <p><strong>${esc(name)}</strong> has <strong>Long Reload ${need}</strong>: the Reload action must be used ${need} times before it is loaded.</p>
       <p class="progress-line">Progress so far: <strong>${progress} of ${need}</strong></p>
@@ -92,7 +94,7 @@ export async function promptReload({ name, stacks, selected, longReload, rounds,
         }
         if (select && swap) {
           const picked = stacks.find(s => s.id === select.value);
-          const switching = rounds > 0 && picked && !sameAmmo(picked.name, loadedName);
+          const switching = !simple && rounds > 0 && picked && !sameAmmo(picked.name, loadedName);
           swap.hidden = !switching;
           swap.textContent = switching ? `The ${rounds} round${rounds === 1 ? "" : "s"} of ${loadedName} in the weapon go back to your stack first.` : "";
         }
@@ -129,9 +131,11 @@ export async function reloadWeapon(actor, item) {
 
   const catalog = await getCatalog();
   const cls = info.ammoClass;
-  const tracked = !!cls && ammoClassesIn(catalog.table("ammo")).has(cls);
+  const hasClass = !!cls && ammoClassesIn(catalog.table("ammo")).has(cls);
   const standardName = standardAmmoName(item.system.stats);
   const loadedName = item.system.loadedAmmo?.name ?? standardName;
+  if (hasClass && option("simpleAmmo")) return reloadSimple(actor, item, info, { cls, standardName, loadedName });
+  const tracked = hasClass;
 
   let stack = null, actions = 1;
   if (tracked) {
@@ -173,13 +177,41 @@ export async function reloadWeapon(actor, item) {
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${esc(actor.name)}</strong> ${text}</p>` });
 }
 
+/**
+ * Simple Ammo: standard ammo never runs out, and special ammo you have bought (an unlimited stack) never does either.
+ * A reload only fills the weapon; nothing is taken from a stack.
+ */
+async function reloadSimple(actor, item, info, { cls, standardName, loadedName }) {
+  const owned = compatibleStacks(actor.items, cls).filter(s => s.system.unlimited);
+  const choices = [{ id: "_standard", name: standardName, current: Infinity }, ...owned.map(s => ({ id: s.id, name: s.name, current: Infinity }))];
+  let pick = choices.find(c => sameAmmo(c.name, loadedName)) ?? choices[0], actions = 1;
+  if (choices.length > 1 || info.longReload > 1) {
+    const r = await promptReload({
+      name: item.name, stacks: choices, selected: pick.id, simple: true,
+      longReload: info.longReload > 1 ? { need: info.longReload, progress: info.reloadProgress } : null, rounds: info.rounds, loadedName
+    });
+    if (!r) return;
+    pick = choices.find(c => c.id === r.stackId) ?? pick; actions = r.actions;
+  }
+  const switching = info.rounds > 0 && !sameAmmo(pick.name, loadedName);
+  const plan = planReload(switching ? { ...info, rounds: 0 } : info, actions, Infinity);
+  if (!plan.ok) return ui.notifications.info(plan.reason);
+  const update = { "system.rounds": plan.rounds, "system.reloadProgress": plan.progress };
+  if (plan.complete) update["system.loadedAmmo"] = pick.id === "_standard" ? null : ammoSnapshot(owned.find(s => s.id === pick.id));
+  await item.update(update);
+  const text = plan.complete
+    ? `reloads <em>${esc(item.name)}</em>${plan.need ? ` (Long Reload ${plan.need} complete)` : ""}: +${plan.added} round${plan.added === 1 ? "" : "s"} of ${esc(pick.name)}, now ${plan.rounds} / ${info.capMax}.${switching ? ` The ${info.rounds} round${info.rounds === 1 ? "" : "s"} of ${esc(loadedName)} that were in it are swapped out.` : ""}`
+    : `works on reloading <em>${esc(item.name)}</em>: ${plan.progress} of ${plan.need} Reload actions done.`;
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<p><strong>${esc(actor.name)}</strong> ${text}</p>` });
+}
+
 /** Take the rounds out of a weapon and put them back on their stack. */
 export async function unloadWeapon(actor, item) {
   const info = weaponInfo(item, { body: actor.system.attrs.body });
   if (!info.rounds) return ui.notifications.info(`${item.name} is already empty.`);
   const catalog = await getCatalog();
   const cls = info.ammoClass;
-  const tracked = !!cls && ammoClassesIn(catalog.table("ammo")).has(cls);
+  const tracked = !!cls && ammoClassesIn(catalog.table("ammo")).has(cls) && !option("simpleAmmo"); // Simple Ammo: the rounds just go
   const name = item.system.loadedAmmo?.name ?? standardAmmoName(item.system.stats);
   if (tracked) await returnRounds(actor, name, cls, info.rounds, catalog);
   await item.update({ "system.rounds": 0, "system.reloadProgress": 0 });

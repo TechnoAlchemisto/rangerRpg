@@ -26,7 +26,7 @@
     <div><b>{{derived.evasion}}</b><span>Evasion</span></div>
     <div><b>{{derived.initiative}}</b><span>Initiative{{#if loadFlags}} <span class="load-bang" data-tooltip="{{loadFlags.initiative}}">!</span>{{/if}}</span></div>
     <div><b>{{derived.speed}}<small> / {{derived.advance}}</small></b><span>Move / advance{{#if loadFlags}} <span class="load-bang" data-tooltip="{{loadFlags.speed}}">!</span>{{/if}}</span></div>
-    <div class="{{#if derived.overloaded}}bad{{/if}}"><b>{{derived.load}}<small> / {{derived.maxLoad}}</small>{{#if droppedTip}} <span class="load-chip dropped" data-tooltip="{{droppedTip}}" aria-label="Backpack dropped">⚠</span>{{/if}}</b><span>Load</span>{{#if loadAlert}}<span class="load-chip {{loadAlert.level}}" data-tooltip="{{loadAlert.tip}}">{{loadAlert.chip}}</span>{{/if}}</div>
+    <div class="{{#if derived.overloaded}}bad{{/if}}">{{#if derived.simpleLoad}}<label class="check overweight-check" data-tooltip="Simple Load: Load is not tracked. Tick this when you are carrying too much."><input type="checkbox" name="system.overweight" {{checked system.overweight}}> <b>Overweight</b></label>{{else}}<b>{{derived.load}}<small> / {{derived.maxLoad}}</small>{{#if droppedTip}} <span class="load-chip dropped" data-tooltip="{{droppedTip}}" aria-label="Backpack dropped">⚠</span>{{/if}}</b>{{/if}}<span>Load</span>{{#if loadAlert}}<span class="load-chip {{loadAlert.level}}" data-tooltip="{{loadAlert.tip}}">{{loadAlert.chip}}</span>{{/if}}</div>
     <div><b>{{cashText}}</b><span>Cash</span></div>
   </section>
 
@@ -102,7 +102,7 @@
         <div class="ow-row {{#if isSub}}sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}" data-item-id="{{id}}">
           <div class="ow-name"><b>{{name}}</b>{{#if profile}} <span class="hint">profile {{profile.index}} of {{profile.count}}</span>{{/if}}
             {{#if loadedAmmo}}<span class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</span>{{/if}}
-            {{#if noAmmo}}<span class="ammo-warn" data-tooltip="You have no {{ammoClass}} ammo with rounds left.">⚠ No {{ammoClass}} ammo</span>{{/if}}
+            {{#if noAmmo}}<button type="button" class="ammo-warn" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" data-tooltip="You have no {{ammoClass}} ammo with rounds left. Click to shop for it.">⚠ No {{ammoClass}} ammo</button>{{/if}}
             {{#if jam}}<span class="status-line">⚠ {{jamLabel}} malfunction: jammed</span>{{/if}}
             {{#if broken}}<span class="status-line">⚠ Broken (needs repair)</span>{{/if}}
             {{#if reloading}}<span class="hint">Reloading {{reloadProgress}} / {{reloadNeed}}</span>{{/if}}
@@ -175,6 +175,17 @@
         <ul class="plain">{{#each luckUses}}<li>{{this}}</li>{{/each}}</ul>
       </fieldset>
     </div>
+    <details class="damage-log" {{#if logOpen}}open{{/if}}>
+      <summary>Damage log <small>{{#if damageLog.total}}{{damageLog.total}} entr{{#if damageLog.single}}y{{else}}ies{{/if}}{{else}}nothing yet{{/if}}</small></summary>
+      {{#if damageLog.rows.length}}
+      <div class="dl-rows">
+        {{#each damageLog.rows}}
+        <div class="dl-row {{kind}}"><span class="dl-when">{{when}}</span><span class="dl-kind">{{label}}</span><span class="dl-text">{{text}}</span></div>
+        {{/each}}
+        {{#if damageLog.hidden}}<p class="hint">{{damageLog.hidden}} older entr{{#if damageLog.hiddenSingle}}y{{else}}ies{{/if}} not shown.</p>{{/if}}
+      </div>
+      {{else}}<p class="hint">Damage taken, damage dealt and hand changes to HP, shields, armor and wounds are listed here.</p>{{/if}}
+    </details>
     {{/if}}
 
     {{#if show.skills}}
@@ -229,6 +240,8 @@
       <legend>{{sec.title}}</legend>
       {{#if sec.isBackpack}}
       <div class="powered-row">
+        {{#if @root.derived.simpleLoad}}<label class="check powered-check" data-tooltip="Simple Load: Load is not tracked. Tick this when you are carrying too much: you get the Over Encumbered penalties."><input type="checkbox" name="system.overweight" {{checked @root.system.overweight}}> <strong>Overweight</strong></label>
+        <span class="hint">Simple Load is on: use common sense for what you can carry, and tick Overweight when it is too much.</span>{{/if}}
         <label class="check powered-check" data-tooltip="Dropping your backpack is a half action. While this is ticked the Load of the Backpack and misc. gear items below is not counted."><input type="checkbox" name="system.backpackDropped" {{checked @root.system.backpackDropped}}> Backpack dropped</label>
         <span class="hint">{{#if @root.system.backpackDropped}}The Load of the items below ({{@root.derived.droppedLoad}}) is not counted. Untick when you pick it back up.{{else}}Tick when you set your backpack down: the Load of the items below stops counting while it is down.{{/if}}</span>
       </div>
@@ -280,7 +293,7 @@
                 <span class="sep">/</span>
                 {{#if capEditable}}<input class="mod" type="number" min="0" data-item-field="system.capacityMax" value="{{capMax}}" placeholder="max" aria-label="Capacity">{{else}}<b class="max">{{capMax}}</b>{{/if}}
                 {{#if capType}}<span class="hint">{{capType}}</span>{{/if}}
-                {{#if noAmmo}}<div class="ammo-warn" data-tooltip="You have no {{ammoClass}} ammo with rounds left. Add a stack in the Ammo section.">⚠ No {{ammoClass}} ammo</div>{{/if}}
+                {{#if noAmmo}}<button type="button" class="ammo-warn" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" data-tooltip="You have no {{ammoClass}} ammo with rounds left. Click to shop for it.">⚠ No {{ammoClass}} ammo</button>{{/if}}
                 {{#if loadedAmmo}}<div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div>{{/if}}
                 {{#if reloading}}
                 <div class="reloadbar" data-tooltip="Long Reload: {{reloadProgress}} of {{reloadNeed}} Reload actions done. This weapon can't fire until it's loaded.">
@@ -365,7 +378,7 @@
                   <option value="4">Fuel tank</option>
                 </select>
               </td>
-              <td><input class="mod" type="number" min="0" data-item-field="system.current" value="{{current}}" aria-label="Rounds"></td>
+              <td>{{#if unlimited}}<span class="chip" data-tooltip="Simple Ammo: bought once, never runs out">∞ kept</span>{{else}}<input class="mod" type="number" min="0" data-item-field="system.current" value="{{current}}" aria-label="Rounds">{{/if}}</td>
               <td><input class="mod" type="number" min="0" data-item-field="system.max" value="{{max}}" placeholder="–" aria-label="Max rounds"></td>
               <td class="total">{{load}}</td>
               <td><input class="mod wide-num" type="number" step="any" min="0" data-item-field="system.cost" value="{{cost}}" aria-label="Cost per round"></td>

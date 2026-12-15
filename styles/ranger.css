@@ -539,3 +539,18 @@
 .weapon-card .chip { display: inline-block; padding: 0 6px; border: 1px solid #8886; border-radius: 9px; font-size: 11px; }
 .weapon-card .wc-desc { margin-top: 3px; font-size: 11px; }
 .weapon-card .hint { opacity: .8; font-weight: 400; font-size: 11px; }
+
+/* Damage log */
+.ranger-sheet details.damage-log { border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px 6px; margin-top: 8px; }
+.ranger-sheet details.damage-log > summary { cursor: pointer; font-weight: 700; padding: 2px 0; }
+.ranger-sheet .dl-rows { max-height: 260px; overflow-y: auto; margin-top: 4px; }
+.ranger-sheet .dl-row { display: grid; grid-template-columns: 9.5em 4.5em 1fr; gap: 6px; padding: 2px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.ranger-sheet .dl-row:first-child { border-top: 0; }
+.ranger-sheet .dl-when { opacity: .7; }
+.ranger-sheet .dl-kind { font-weight: 700; }
+.ranger-sheet .dl-row.in .dl-kind { color: var(--alert); }
+.ranger-sheet .dl-row.out .dl-kind { color: var(--pine); }
+.ranger-sheet .dl-row.undo .dl-kind { opacity: .7; }
+/* "No ammo" alert is a button now */
+.ranger-sheet button.ammo-warn { border: 0; cursor: pointer; font-family: inherit; }
+.ranger-sheet button.ammo-warn:hover { filter: brightness(1.15); }
