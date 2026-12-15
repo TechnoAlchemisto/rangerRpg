@@ -3,7 +3,7 @@ import { modEquippable, modifierChips, dropModifierTags, effectiveModifiers, SLO
 import { weaponInfo } from "./weapon.mjs";
 import { conditionOf, isBroken } from "./condition.mjs";
 import { reloadHint } from "../reload.mjs";
-import { compatibleStacks, standardAmmoName } from "../ammo.mjs";
+import { ammoClassesIn, compatibleStacks, standardAmmoName } from "../ammo.mjs";
 import { canDualWield } from "../attack.mjs";
 import { attachmentCost, attachmentLoad, attachmentRarity, baseName, checkFitted, codeOf, describeEffect, isLooseAttachment, parseEffect, toNum, weaponFacts } from "../attachments.mjs";
 import { profileGroup } from "./profiles.mjs";
@@ -45,21 +45,37 @@ export function descOf(stats, fallback = "") {
   return key ? String(stats[key]) : fallback;
 }
 
-/** ctx: { ammoClasses: Set of ammo classes the catalog has, items: the actor's Items } so weapons can see their ammo stacks. */
+/**
+ * The shared context for rendering a sheet's rows: build it ONCE per render and pass it to every gearRow, so rows don't
+ * each copy the item list or recount ammo. Ammo totals per class and the dual wield count are worked out on first use.
+ */
+export function gearContext(actor, catalog, { simpleAmmo = false } = {}) {
+  const items = [...actor.items];
+  const ammoClasses = ammoClassesIn(catalog.table("ammo"));
+  const avail = new Map();
+  let dualFlagged = null;
+  return {
+    ammoClasses, items, simpleAmmo,
+    ammoAvailable: cls => { if (!avail.has(cls)) avail.set(cls, compatibleStacks(items, cls).reduce((n, i) => n + (i.system.current ?? 0), 0)); return avail.get(cls); },
+    dualFlagged: () => dualFlagged ??= items.filter(i => i.type === "weapon" && i.system.dualWield && !(i.system.profile?.index > 0)).length
+  };
+}
+
+/** ctx: from gearContext (or { ammoClasses: Set of ammo classes the catalog has, items: the actor's Items } so weapons can see their ammo stacks. */
 export function gearRow(item, catalog, ctx = {}) {
   const s = item.system;
   let stats = statRows(s.stats), tags = dropModifierTags(tagList(s.stats, catalog), effectiveModifiers(item));
   const desc = descOf(s.stats, s.description);
   const p = s.profile;
-  let weapon = {};
+  let weapon = {}, info = null;
   if (item.type === "weapon") {
-    const info = weaponInfo(item);
+    info = weaponInfo(item);
     if (info.attachments.count) { stats = statRows(info.stats); tags = dropModifierTags(tagList(info.stats, catalog), effectiveModifiers(item)); } // show the weapon as fitted
     const meleeOnly = info.melee && !info.thrown;
     const capEditable = !s.ref && !meleeOnly;
     const hasClass = !!(info.ammoClass && ctx.ammoClasses?.has(info.ammoClass));
     const tracked = hasClass && !ctx.simpleAmmo; // Simple Ammo: stacks are not counted down
-    const available = tracked ? compatibleStacks(ctx.items ?? [], info.ammoClass).reduce((n, i) => n + (i.system.current ?? 0), 0) : null;
+    const available = tracked ? (ctx.ammoAvailable ? ctx.ammoAvailable(info.ammoClass) : compatibleStacks(ctx.items ?? [], info.ammoClass).reduce((n, i) => n + (i.system.current ?? 0), 0)) : null;
     const loadedName = s.loadedAmmo?.name ?? (tracked ? standardAmmoName(s.stats) : "");
     weapon = {
       isWeapon: true, broken: isBroken(item), jam: isBroken(item) ? "" : (s.jam || ""), jamLabel: s.jam === "major" ? "Major" : "Minor", jamAction: s.jam === "major" ? "Full Action" : "Half Action", condition: conditionOf(item), wellMaintained: !!s.wellMaintained, mounted: !!s.mounted, canMount: info.superheavy && !info.melee, isGrenade: info.grenade, depleted: info.grenade && Math.trunc(s.qty ?? 0) <= 0, canMaintain: !(info.melee || info.thrown),
@@ -77,7 +93,7 @@ export function gearRow(item, catalog, ctx = {}) {
   }
   return {
     ...weapon,
-    ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items), dual: { can: !(p?.index > 0) && canDualWield(weaponInfo(item)), on: !!s.dualWield && !(p?.index > 0), ready: !!s.dualWield && !(p?.index > 0) && (ctx.items ?? []).filter(i => i.type === "weapon" && i.system.dualWield && !(i.system.profile?.index > 0)).length >= 2 } } : {}),
+    ...(item.type === "weapon" ? { attach: attachmentRows(item, ctx.items), dual: { can: !(p?.index > 0) && canDualWield(info), on: !!s.dualWield && !(p?.index > 0), ready: !!s.dualWield && !(p?.index > 0) && (ctx.dualFlagged ? ctx.dualFlagged() : (ctx.items ?? []).filter(i => i.type === "weapon" && i.system.dualWield && !(i.system.profile?.index > 0)).length) >= 2 } } : {}),
     canFitAttachment: isLooseAttachment(item),
     canEquip: item.type === "armor" || item.type === "shield" || modEquippable(item), equipped: !!s.equipped,
     modChips: modifierChips(effectiveModifiers(item)), spent: !!s.spent && isBlastPoncho(item), modSlotLabel: s.modSlot ? SLOTS[s.modSlot] : "", zeroLoadEquipped: !!s.zeroLoadEquipped,

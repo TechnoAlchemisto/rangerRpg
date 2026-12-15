@@ -3,7 +3,7 @@ import * as dice from "../dice.mjs";
 import { promptRoll } from "../roll-prompt.mjs";
 import { levelUp, levelDown, attributeBudget, skillBudget, unspentPoints, loadAlert, statBreakdown, statTip } from "../rules.mjs";
 import { getCatalog } from "../gear/catalog.mjs";
-import { gearRow, ammoRow } from "../gear/display.mjs";
+import { gearRow, gearContext, ammoRow } from "../gear/display.mjs";
 import { GearLibrary } from "../apps/library.mjs";
 import { AttachmentPicker } from "../apps/attachments.mjs";
 import { promptDebug } from "../apps/debug-dialog.mjs";
@@ -12,7 +12,7 @@ import { dualWieldAttack, setDualWield } from "../dual-wield.mjs";
 import { markRepaired, resolveJam } from "../malfunction.mjs";
 import { clearComplication, vehicleDamage, vehicleView } from "../vehicle-actions.mjs";
 import { money as moneyText, newestFirst, openingBalance, spentByGroup } from "../ledger.mjs";
-import { adjustCash, deleteEntry, deleteWithRefund, sellAttachments, sellItem } from "../shop.mjs";
+import { adjustCash, deleteEntry, groupOfItem, deleteWithRefund, sellAttachments, sellItem } from "../shop.mjs";
 import { editProfile } from "../edit-profile.mjs";
 import { editModifiers } from "../apps/modifiers-dialog.mjs";
 import { isBlastPoncho } from "../poncho.mjs";
@@ -31,7 +31,6 @@ import { attachmentTotals } from "../attachments.mjs";
 import { weaponCount, weaponInfo } from "../gear/weapon.mjs";
 import { rollWeaponAttack } from "../attack-roll.mjs";
 import { reloadWeapon, cancelReload, unloadWeapon } from "../reload.mjs";
-import { ammoClassesIn } from "../ammo.mjs";
 import { takeDamage } from "../take-damage.mjs";
 import { downState, endureOrCollapse, clingToLife } from "../endure.mjs";
 
@@ -155,13 +154,14 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       note: d.weaponNotes?.[key] ?? ""
     })).map(r => ({ ...r, hasRole: r.isMain || r.isSecondary || r.isThird }));
     const catalog = await getCatalog();
+    const gctx = gearContext(this.document, catalog, { simpleAmmo: option("simpleAmmo", this.document) }); // one shared context per render
     // the Armor tab holds two sections (armor, then shields); the others hold one
     const invSections = (SECTIONS[this._tab] ?? []).map(key => {
       const gearTab = GEAR_TABS[key];
       const items = this.document.items.filter(i => gearTab.types.includes(i.type));
       return {
         ...gearTab, isBackpack: key === "backpack",
-        rows: items.map(i => gearRow(i, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo", this.document) })),
+        rows: items.map(i => gearRow(i, catalog, gctx)),
         load: items.filter(i => !i.system.ignoreLoad).reduce((n, i) => n + (gearTab.showQty ? i.system.qty : weaponCount(i)) * i.system.load + (i.type === "weapon" ? attachmentTotals(i.system).load : 0), 0)
       };
     });
@@ -279,16 +279,15 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     // Condition belongs to the weapon, so its other fire modes follow it. At -3 or lower it is broken and any jam is moot.
     if (field === "system.condition") {
-      const g = item.system.profile?.group;
       const upd = { "system.condition": value, ...(value <= -3 ? { "system.jam": "" } : {}) };
-      const same = g ? this.document.items.filter(i => i.system.profile?.group === g) : [item];
+      const same = groupOfItem(this.document, item);
       return this.document.updateEmbeddedDocuments("Item", same.map(i => ({ _id: i.id, ...upd })));
     }
 
     // Several fire modes of one weapon share a quantity.
     const group = item.system.profile?.group;
     if (field === "system.qty" && group) {
-      const updates = this.document.items.filter(i => i.system.profile?.group === group).map(i => ({ _id: i.id, "system.qty": value }));
+      const updates = groupOfItem(this.document, item).map(i => ({ _id: i.id, "system.qty": value }));
       return this.document.updateEmbeddedDocuments("Item", updates);
     }
     return item.update({ [field]: value });
@@ -453,7 +452,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const items = overviewWeaponItems([...this.document.items]);
     if (!items.length) return [];
     const catalog = await getCatalog();
-    const ctx = { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo", this.document) };
+    const ctx = gearContext(this.document, catalog, { simpleAmmo: option("simpleAmmo", this.document) });
     return items.map(i => gearRow(i, catalog, ctx));
   }
 
@@ -474,7 +473,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (!item) return;
     const catalog = await getCatalog();
-    const row = gearRow(item, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items], simpleAmmo: option("simpleAmmo", this.document) });
+    const row = gearRow(item, catalog, gearContext(this.document, catalog, { simpleAmmo: option("simpleAmmo", this.document) }));
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.document }), content: weaponCardHtml(row, { actorName: this.document.name }) });
   }
 
@@ -611,8 +610,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onDeleteGear(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (!item) return;
-    const group = item.system.profile?.group;
-    const ids = group ? this.document.items.filter(i => i.system.profile?.group === group).map(i => i.id) : [item.id];
+    const ids = groupOfItem(this.document, item).map(i => i.id);
     await deleteWithRefund(this.document, ids.map(id => this.document.items.get(id)).filter(Boolean));
   }
 
