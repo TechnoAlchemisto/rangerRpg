@@ -298,3 +298,5 @@ The enemies in the Compendium sidebar ("Enemies") come from plain JSON files in 
 **Resolve window:** it lists enemy and vehicle actors with a token on the scene, then "Not in this scene" (every other NPC, vehicle and player character actor, `otherEnemies` in `module/resolve.mjs`), then "Non-actor creatures" (the quick trackers you type defenses for, which have no sheet). A line under the picker explains the difference.
 
 **Advance bonuses:** the Load-adjusted movement now uses the full Advance bonus (gear and certifications), not just the manual one.
+
+**Dual wielding multi-profile weapons:** the Dual wield box is on the weapon (its first profile). When the dual wield attack starts and a ticked weapon has several fire modes (a LeMont's .44 and shotgun), `promptDualProfiles` (`module/apps/dual-dialog.mjs`) asks which fire mode each hand uses: the same one twice, or one of each. The chosen profile is the item that attacks (its own ammo), and the hands penalties are worked out from the chosen modes. `profilesOf` in `module/dual-wield.mjs` finds the modes. Works for characters and humanoid NPCs.
