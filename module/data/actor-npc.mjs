@@ -32,7 +32,8 @@ export class RangerNpcData extends foundry.abstract.TypeDataModel {
         resist: int(0),
         deflect: int(0, { min: 0 }),
         shieldHp: new SchemaField({ value: int(0), max: int(0, { min: 0 }), mitigation: int(0, { min: 0 }) }),
-        ablative: new SchemaField({ value: int(0), max: int(0, { min: 0 }) })
+        ablative: new SchemaField({ value: int(0), max: int(0, { min: 0 }) }),
+        shieldAblative: new SchemaField({ value: int(0), max: int(0, { min: 0 }) })
       }),
       special: new ArrayField(new ObjectField(), { initial: [] }),
       humanoid: new BooleanField({ initial: false }),

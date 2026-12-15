@@ -61,6 +61,7 @@
         <label>Ablative<input type="number" min="0" data-npc="loadouts.{{active.index}}.ablative" value="{{active.ablative}}"></label>
         <label>Shield HP<input type="number" min="0" data-npc="loadouts.{{active.index}}.shieldMax" value="{{active.shieldMax}}"></label>
         <label>Mitigation<input type="number" min="0" data-npc="loadouts.{{active.index}}.mitigation" value="{{active.mitigation}}"></label>
+        <label data-tooltip="Chunks of ablative on the shield: they take hits before the shield's HP">Shield ablative<input type="number" min="0" data-npc="loadouts.{{active.index}}.shieldAblative" value="{{active.shieldAblative}}"></label>
         <label class="check"><input type="checkbox" data-npc="loadouts.{{active.index}}.suit" {{checked active.suit}}> Suit armor</label>
         <label class="wide">Other gear and cash<input type="text" data-npc="loadouts.{{active.index}}.note" value="{{active.note}}" placeholder="Wetworx Hybrid Plus+, $1000"></label>
       </div>
