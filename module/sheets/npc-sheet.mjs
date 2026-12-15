@@ -6,6 +6,8 @@ import { reloadWeapon, unloadWeapon } from "../reload.mjs";
 import { weaponInfo } from "../gear/weapon.mjs";
 import { tagList } from "../gear/display.mjs";
 import { npcAttack } from "../npc-attack.mjs";
+import { dualWieldAttack, setDualWield, flagged } from "../dual-wield.mjs";
+import { canDualWield } from "../attack.mjs";
 import { takeDamage } from "../take-damage.mjs";
 import * as dice from "../dice.mjs";
 import { promptRoll } from "../roll-prompt.mjs";
@@ -36,6 +38,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     actions: {
       toggleEdit: NpcSheet.#onToggleEdit,
       npcAttack: NpcSheet.#onAttack,
+      dualAttack: NpcSheet.#onDualAttack,
+      toggleDual: NpcSheet.#onToggleDual,
       rollAttr: NpcSheet.#onRollAttr,
       takeDamage: NpcSheet.#onTakeDamage,
       addAttack: NpcSheet.#onAddAttack,
@@ -96,7 +100,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         summary: [`+${a.hit}`, a.damage, `Pen ${a.pen}`, a.auto > 1 ? `Auto ${a.auto}` : "", a.range ? `Range ${a.range}` : "", a.recoil ? `Recoil ${a.recoil}` : ""].filter(Boolean).join(" · ")
       })),
       special: s.special ?? [], attributes: Object.entries(RANGER.attributes).map(([key, label]) => ({ key, label, short: label.slice(0, 3), value: s.attrs?.[key] ?? 0 })), hasLoadouts: (s.loadouts ?? []).length > 0, showLoadouts: !!s.humanoid || (s.loadouts ?? []).length > 1, hasCustom: (s.loadouts ?? []).some(l => l.custom),
-      gear: this.#gearRows(active, catalog), gearAttacks: this.#gearAttacks(active, catalog), infiniteAmmo: !!s.infiniteAmmo
+      gear: this.#gearRows(active, catalog), gearAttacks: this.#gearAttacks(active, catalog), infiniteAmmo: !!s.infiniteAmmo,
+      dualReady: !!s.humanoid && flagged(this.document).length >= 2
     });
   }
 
@@ -118,7 +123,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const w = weaponInfo(i), info = itemAttackInfo(w, i.system.npcHit);
       const tagsKey = Object.keys(w.stats ?? {}).find(k => /tags/i.test(k));
       return {
-        id: i.id, name: i.name, melee: info.melee, limited: info.ammoMax > 0, ammo: info.ammo, ammoMax: info.ammoMax, canReload: w.capMax != null && !info.melee,
+        id: i.id, name: i.name, melee: info.melee, dualOk: !!this.document.system.humanoid && canDualWield(w) && !(i.system.profile?.index > 0), dual: !!i.system.dualWield, limited: info.ammoMax > 0, ammo: info.ammo, ammoMax: info.ammoMax, canReload: w.capMax != null && !info.melee,
         loadedAmmo: w.ammo?.name ?? "", mods: (i.system.attachments ?? []).length, modsLabel: `${(i.system.attachments ?? []).length} mod${(i.system.attachments ?? []).length === 1 ? "" : "s"}`,
         summary: [`${info.hit >= 0 ? "+" : ""}${info.hit}`, info.damage, `Pen ${info.pen}`, info.auto > 1 ? `Auto ${info.auto}` : "", info.range ? `Range ${info.range}` : "", info.recoil ? `Recoil ${info.recoil}` : ""].filter(Boolean).join(" · "),
         tags: tagsKey ? String(w.stats[tagsKey] ?? "") : ""
@@ -187,6 +192,21 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onTakeDamage() { await takeDamage(this.document); }
+
+  /** Tick or untick a weapon as dual wielded (two at most, no Two-Handed or Thrown weapons). */
+  static async #onToggleDual(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (!item) return;
+    const ok = await setDualWield(this.document, item, !!target.checked);
+    if (!ok) target.checked = !target.checked;
+    this.render();
+  }
+
+  /** A full attack with each dual wielded weapon, one attack window after another. */
+  static async #onDualAttack() {
+    await dualWieldAttack(this.document);
+    this.render();
+  }
 
   static async #onAttack(event, target) {
     await npcAttack(this.document, target.closest("[data-attack-id]").dataset.attackId);

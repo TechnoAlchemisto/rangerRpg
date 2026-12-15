@@ -13,7 +13,7 @@ export const skillBudget = (level, wits) =>
   4 + 2 * Math.floor(Math.max(0, wits) / 2) + 2 * Math.floor(level / 2) + (level >= RANGER.maxLevel ? 4 : 0);
 
 /** Derived stats from attributes, level and manual bonuses. */
-export function deriveStats({ attrs, level, bonus, powered = false }) {
+export function deriveStats({ attrs, level, bonus, powered = false, meleeExpert = false }) {
   const { agi, body, ego, wits } = attrs;
   const max = level >= RANGER.maxLevel;
   const speed = roundAway(6 + agi / 2) + bonus.speed + (powered ? 2 : 0); // Powered armor: movement +2
@@ -26,7 +26,7 @@ export function deriveStats({ attrs, level, bonus, powered = false }) {
     advance: Math.trunc(speed / 2) + bonus.advance,
     maxLoad: 26 + 3 * body + bonus.maxLoad + (powered ? 30 : 0), // Powered armor: load limit +30
     pres: roundAway(ego / 2),
-    meleePen: roundAway(body / 2)
+    meleePen: meleeExpert ? body : roundAway(body / 2) // Melee Expert: equal to Body
   };
 }
 
@@ -154,7 +154,7 @@ export function statBreakdown({ attrs, level, bonus, powered = false }, d) {
     advance: { formula: "Speed ÷ 2 (rounded down) + bonus", lines: [`Speed ${d.speed} ÷ 2, rounded down: ${sg(Math.trunc(d.speed / 2))}`, ...manual("advance")] },
     maxLoad: { formula: "26 + 3 × Body + bonus", lines: ["Base: 26", `3 × Body ${body}: ${sg(3 * body)}`, ...manual("maxLoad"), ...(powered ? ["Powered armor: +30"] : [])] },
     pres: { formula: "Ego ÷ 2 (rounded up)", lines: [`Ego ${ego} ÷ 2, rounded up: ${sg(roundAway(ego / 2))}`] },
-    meleePen: { formula: "Body ÷ 2 (rounded up)", lines: [`Body ${body} ÷ 2, rounded up: ${sg(roundAway(body / 2))}`] }
+    meleePen: d.meleeExpert ? { formula: "Body (Melee Expert)", lines: [`Melee Expert: your Melee Penetration Bonus equals your Body, ${sg(body)}`] } : { formula: "Body ÷ 2 (rounded up)", lines: [`Body ${body} ÷ 2, rounded up: ${sg(roundAway(body / 2))}`] }
   };
   if (d.baseSpeed !== undefined && d.baseSpeed !== d.speed) {
     const why = d.speed === 0 ? "Immobilized (Load at double max): no movement" : `Over Encumbered: speed halved, rounded down (${d.baseSpeed} → ${d.speed})`;

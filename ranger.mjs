@@ -11,6 +11,8 @@ import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from 
 import { undoDamage } from "./module/take-damage.mjs";
 import { entryFromUpdate, pushEntry } from "./module/damage-log.mjs";
 import { OPTIONS } from "./module/options.mjs";
+import { armorUpdate, shieldUpdate } from "./module/equip.mjs";
+import { isWornCert } from "./module/modifiers.mjs";
 import { applyNpcHit, assignNpcTarget, wasApplied } from "./module/npc-attack.mjs";
 import { buildGear, onGearAdded } from "./module/npc-gear.mjs";
 import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
@@ -70,6 +72,15 @@ Hooks.on("createItem", (item, options, userId) => {
   if (userId !== game.user.id || actor?.type !== "npc" || actor.getFlag("ranger", "gearPlan")) return;
   onGearAdded(actor, item);
 });
+// Armor Improvements and Shield Harmonics change what worn armor and shields give, so they are re-worked when added or removed
+const refreshWornCert = async item => {
+  const actor = item.parent;
+  if (actor?.type !== "ranger" || item.type !== "certification" || !isWornCert(item.name)) return;
+  const h = actor.system.health;
+  await actor.update({ ...armorUpdate(actor, { keep: { hp: h.armorHp.value, uses: h.ablative?.value ?? 0 } }), ...shieldUpdate(actor, { keep: h.shieldHp.value, keepUses: h.shieldAblative?.value ?? 0 }) });
+};
+Hooks.on("createItem", (item, options, userId) => { if (userId === game.user.id) refreshWornCert(item); });
+Hooks.on("deleteItem", (item, options, userId) => { if (userId === game.user.id) refreshWornCert(item); });
 Hooks.on("createActor", (actor, options, userId) => {
   if (userId === game.user.id && actor.type === "npc" && actor.getFlag("ranger", "gearPlan")) buildGear(actor);
 });

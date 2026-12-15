@@ -62,6 +62,64 @@ export function modifierTotals(items) {
   return { totals, sources };
 }
 
+// ---- Certifications that are flat bonuses ----------------------------------------------------------------
+
+const certKey = name => String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Certifications that just add to a stat. `series` groups tiers of one certification: only the highest tier counts
+ * (each tier is written as the full amount, like "Pack Mule II: +15 Max Load"). Change `series` here if a table says they add up.
+ */
+export const CERT_STATS = {
+  "pack mule i": { stat: "maxLoad", value: 10, series: "pack mule" },
+  "pack mule ii": { stat: "maxLoad", value: 15, series: "pack mule" },
+  "lightning reflexes": { stat: "initiative", value: 4 },
+  "precognition": { stat: "initiative", value: 2 },
+  "swift advance": { stat: "advance", value: 1 }
+};
+
+/** Certifications that change what armor and shields give while worn (see equip.mjs). */
+export const CERT_WORN = {
+  "armor improvements": { armorHp: 2, armorRating: 1 },
+  "shield harmonics i": { mitigation: 1, series: "shield harmonics" },
+  "shield harmonics ii": { mitigation: 2, series: "shield harmonics" }
+};
+
+/** Keep the best tier of each series. */
+function bestTiers(entries, valueOf) {
+  const out = new Map();
+  for (const e of entries) {
+    const k = e.def.series ?? certKey(e.name);
+    if (!out.has(k) || valueOf(e.def) > valueOf(out.get(k).def)) out.set(k, e);
+  }
+  return [...out.values()];
+}
+
+const certEntries = (items, table) => [...items].filter(i => i.type === "certification").map(i => ({ name: i.name, def: table[certKey(i.name)] })).filter(e => e.def);
+
+/** Stat bonuses from the certifications a character has: { totals, sources }, shaped like modifierTotals. */
+export function certModifierTotals(items) {
+  const totals = {}, sources = {};
+  for (const { name, def } of bestTiers(certEntries(items, CERT_STATS), d => d.value)) {
+    totals[def.stat] = (totals[def.stat] ?? 0) + def.value;
+    (sources[def.stat] ??= []).push({ name, value: def.value });
+  }
+  return { totals, sources };
+}
+
+/** What certifications add to worn armor and shield: { armorHp, armorRating, mitigation }. */
+export function certWornBonus(items) {
+  const out = { armorHp: 0, armorRating: 0, mitigation: 0 };
+  for (const { def } of bestTiers(certEntries(items, CERT_WORN), d => d.mitigation ?? 0)) {
+    out.armorHp += def.armorHp ?? 0; out.armorRating += def.armorRating ?? 0; out.mitigation += def.mitigation ?? 0;
+  }
+  return out;
+}
+
+/** Does the character have a certification by this name (any tier suffix kept as written)? */
+export const hasCertNamed = (items, name) => [...items].some(i => i.type === "certification" && certKey(i.name) === certKey(name));
+export const isWornCert = name => certKey(name) in CERT_WORN;
+
 /** "Max Load +10", "Speed +2" ... for chips on an item row. */
 export const modifierChips = modifiers => Object.entries(cleanModifiers(modifiers)).map(([k, v]) => ({ key: k, text: `${RANGER.bonusStats[k]} ${sg(v)}` }));
 

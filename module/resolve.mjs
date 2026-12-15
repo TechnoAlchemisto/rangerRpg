@@ -22,7 +22,7 @@ export async function resolveFromMessage(message) {
   const r = await promptResolve({
     title: `Resolve attack: ${data.weapon.name}`, weaponName: data.weapon.name,
     hits: hits.map(h => ({ n: h.n, damage: h.damage, pen: h.pen, appliedTo: applied[h.n] ?? null })),
-    creatures, defaultName: nextName(), onDefeat: defeat, npcs: sceneEnemies()
+    creatures, defaultName: nextName(), onDefeat: defeat, npcs: sceneEnemies(), otherNpcs: otherEnemies()
   });
   if (!r) return;
   const chosen = hits.filter(h => r.shots.includes(h.n));
@@ -50,8 +50,18 @@ export async function resolveFromMessage(message) {
   });
 }
 
+/** One line for an enemy in the Resolve window. */
+const enemyLabel = (actor, name, suffix = "") => `${name}${suffix} (${actor.type === "vehicle" ? `vehicle, Armor HP ${Object.values(actor.system.chunks ?? {}).reduce((n, c) => n + (c.value ?? 0), 0)}` : `HP ${actor.system.health?.hp?.value ?? 0}`})`;
+
 /** Enemies with a token on this scene, for the Resolve window. */
-export const sceneEnemies = () => ((typeof canvas === "undefined" ? null : canvas)?.tokens?.placeables ?? []).filter(t => ["npc", "vehicle"].includes(t.actor?.type)).map(t => ({ uuid: t.actor.uuid, label: t.actor.type === "vehicle" ? `${t.name} (vehicle, Armor HP ${Object.values(t.actor.system.chunks).reduce((n, c) => n + c.value, 0)})` : `${t.name} (HP ${t.actor.system.health.hp.value})` }));
+export const sceneEnemies = () => ((typeof canvas === "undefined" ? null : canvas)?.tokens?.placeables ?? []).filter(t => ["npc", "vehicle"].includes(t.actor?.type)).map(t => ({ uuid: t.actor.uuid, label: enemyLabel(t.actor, t.name) }));
+
+/** Enemy and vehicle actors in the world with no token on this scene, so they can be resolved against too. */
+export const otherEnemies = () => {
+  const tokenActors = new Set(((typeof canvas === "undefined" ? null : canvas)?.tokens?.placeables ?? []).filter(t => t.actor).map(t => t.actor.id));
+  return Array.from(game.actors?.contents ?? (Array.isArray(game.actors) ? game.actors : [])).filter(a => ["npc", "vehicle"].includes(a.type) && !tokenActors.has(a.id))
+    .map(a => ({ uuid: a.uuid, label: enemyLabel(a, a.name, ", not in this scene") })).sort((x, y) => x.label.localeCompare(y.label));
+};
 
 /** The hits go onto an enemy's own sheet. The report is still GM-only, with an Undo that puts its numbers back. */
 async function resolveOnEnemy(message, { r, data, chosen, applied }) {

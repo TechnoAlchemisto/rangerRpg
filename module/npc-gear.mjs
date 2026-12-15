@@ -27,8 +27,23 @@ export const loadoutWeapons = actor => {
   return actor.items.filter(i => i.type === "weapon" && ids.has(i.id));
 };
 
+/**
+ * Loadout changes for one NPC run one after another. A weapon with several profiles creates several items at once, and each
+ * one asks to join the loadout; run side by side they all read the same loadout list and the last write won (one profile
+ * missing, or a second blank loadout created).
+ */
+const queues = new Map();
+const inTurn = (actor, fn) => {
+  const run = (queues.get(actor.id) ?? Promise.resolve()).catch(() => {}).then(fn);
+  queues.set(actor.id, run);
+  run.finally(() => { if (queues.get(actor.id) === run) queues.delete(actor.id); }).catch(() => {});
+  return run;
+};
+
 /** Add (or remove) an item from the active loadout's gear, creating the loadout if the NPC has none yet. */
-export async function setInLoadout(actor, itemId, on, loadoutId = null) {
+export const setInLoadout = (actor, itemId, on, loadoutId = null) => inTurn(actor, () => setInLoadoutNow(actor, itemId, on, loadoutId));
+
+async function setInLoadoutNow(actor, itemId, on, loadoutId) {
   const list = foundry.utils.deepClone(actor.system.loadouts ?? []);
   if (!list.length) list.push({ ...blankLoadout(foundry.utils.randomID(), foundry.utils.randomID()), attacks: [] });
   const l = list.find(x => x.id === (loadoutId ?? actor.system.activeLoadout)) ?? list[0];
@@ -41,13 +56,15 @@ export async function setInLoadout(actor, itemId, on, loadoutId = null) {
 }
 
 /** A weapon that has just been given to an NPC starts loaded and is part of the loadout in use. */
-export async function onGearAdded(actor, item) {
+export function onGearAdded(actor, item) {
   if (!GEAR_TYPES.includes(item.type)) return;
-  if (item.type === "weapon") {
-    const cap = weaponInfo(item).capMax;
-    if (cap > 0 && !item.system.rounds) await item.update({ "system.rounds": cap });
-  }
-  await setInLoadout(actor, item.id, true);
+  return inTurn(actor, async () => {
+    if (item.type === "weapon") {
+      const cap = weaponInfo(item).capMax;
+      if (cap > 0 && !item.system.rounds) await item.update({ "system.rounds": cap });
+    }
+    await setInLoadoutNow(actor, item.id, true, null);
+  });
 }
 
 /** The ammo stacks and loose weapons: refilled by the sheet's Restore button. */

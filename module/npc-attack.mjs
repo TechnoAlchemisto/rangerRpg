@@ -78,7 +78,7 @@ export { damageUpdate };
  * modifier) or an attack typed into the loadout. Both use the same attack window and rules as a character's weapon. Damage is
  * applied afterwards with the card's Apply Damage button.
  */
-export async function npcAttack(actor, attackId) {
+export async function npcAttack(actor, attackId, opts = {}) {
   const loadout = activeLoadout(actor.system);
   const item = actor.items?.get(attackId);
   const row = loadout?.attacks?.find(a => a.id === attackId);
@@ -87,15 +87,16 @@ export async function npcAttack(actor, attackId) {
   else if (row) info = rowToWeaponInfo(row);
   if (!info) return ui.notifications.warn("That attack can't be found.");
   if (!info.damage) return ui.notifications.warn(`${info.name} has no damage. Add a damage roll such as 1d8 + 2.`);
+  const preset = opts.dual && actor.system.humanoid ? { title: `Dual wield ${opts.dual.label}: ${info.name}`, label: `Dual wield ${opts.dual.label}`, hands: opts.dual.hands, attackType: "full" } : null;
 
   const picker = targetPicker(actor, info);
   // humanoids get the full weapon attack window; monsters with set attacks get a short one
   const ask = actor.system.humanoid ? promptAttack : promptSimpleAttack;
   const o = await ask(info, {
     actor: { weaponSkills: npcSkills(Object.keys(RANGER.weaponSkills), skill), meleePen: 0 },
-    defaultEvasion: picker.defaultEvasion, extraHtml: picker.extraHtml, onRender: picker.onRender, evasionFor: picker.evasionFor, collect: picker.collect
+    preset, defaultEvasion: picker.defaultEvasion, extraHtml: picker.extraHtml, onRender: picker.onRender, evasionFor: picker.evasionFor, collect: picker.collect
   });
-  if (!o) return;
+  if (!o) return false;
   if (!o.targets.length) o.targets = [{ actor: null, name: "no target" }]; // nobody picked: roll against Evasion 10, nothing to apply to
 
   const catalog = await getCatalog();
@@ -135,6 +136,7 @@ export async function npcAttack(actor, attackId) {
       await actor.update({ "system.loadouts": loadouts });
     }
   }
+  return true;
 }
 
 /** The Apply Damage button of an attack card. */

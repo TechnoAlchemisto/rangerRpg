@@ -4,7 +4,7 @@
  * Armor with no Armor Rating, Armor Health or Ablative (a poncho that only has Deflect, say) is an accessory:
  * it is worn on top of the main armor instead of replacing it.
  */
-import { modEquippable, slotConflicts } from "./modifiers.mjs";
+import { modEquippable, slotConflicts, certWornBonus } from "./modifiers.mjs";
 import { isPoncho } from "./poncho.mjs";
 
 const field = (stats, re) => {
@@ -39,11 +39,12 @@ const wornShield = (actor, exclude = []) => actor.items.find(i => i.type === "sh
 export function armorUpdate(actor, { keep = {}, exclude = [] } = {}) {
   const list = worn(actor, exclude), main = mainOf(list), m = main ? wornNumbers(main) : null;
   const all = list.map(wornNumbers);
-  const hpMax = m?.hp ?? 0, usesMax = m?.ablative ?? 0;
+  const cert = certWornBonus(actor.items); // Armor Improvements: the armor itself is stronger
+  const hpMax = m ? m.hp + cert.armorHp : 0, usesMax = m?.ablative ?? 0;
   return {
     "system.health.armorHp.max": hpMax, "system.health.armorHp.value": Math.min(keep.hp ?? hpMax, hpMax),
     "system.health.ablative.max": usesMax, "system.health.ablative.value": Math.min(keep.uses ?? usesMax, usesMax),
-    "system.health.armorRating": m?.rating ?? 0,
+    "system.health.armorRating": m ? m.rating + cert.armorRating : 0,
     "system.health.resist": all.reduce((n, w) => n + w.resist, 0),
     "system.health.deflect": all.reduce((n, w) => Math.max(n, w.deflect), 0),
     "system.suit": all.some(w => w.suit)
@@ -53,6 +54,7 @@ export function armorUpdate(actor, { keep = {}, exclude = [] } = {}) {
 /** The actor update for the worn shield (or none). */
 export function shieldUpdate(actor, { keep, keepUses, exclude = [] } = {}) {
   const s = wornShield(actor, exclude), w = s ? wornNumbers(s) : { hp: 0, mitigation: 0, ablative: 0 };
+  if (s) w.mitigation += certWornBonus(actor.items).mitigation; // Shield Harmonics
   return {
     "system.health.shieldHp.max": w.hp, "system.health.shieldHp.value": Math.min(keep ?? w.hp, w.hp), "system.health.shieldHp.mitigation": w.mitigation,
     "system.health.shieldAblative.max": w.ablative, "system.health.shieldAblative.value": Math.min(keepUses ?? w.ablative, w.ablative)

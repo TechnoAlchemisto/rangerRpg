@@ -70,7 +70,9 @@ export function computeModifiers(info, actor, o) {
   if (net >= 2) push("Extra advantage", 3 * (net - 1));
   if (rollMode === "autofail" && !autoMiss) autoMiss = "Two disadvantages: automatic failure";
 
-  const critThreshold = Math.max(2, info.critX - (o.stealth === "crit" ? 4 : 0));
+  const exoticCrit = actor.exoticCrit && (info.typeSkills ?? []).includes("exotic") ? actor.exoticCrit : 0; // Exotic Deadliness
+  if (exoticCrit) notes.push(`Exotic Deadliness: crit range +${exoticCrit} (crits on ${Math.max(2, info.critX - exoticCrit - (o.stealth === "crit" ? 4 : 0))}+).`);
+  const critThreshold = Math.max(2, info.critX - exoticCrit - (o.stealth === "crit" ? 4 : 0));
   const pulls = quick ? 1 : Math.min(Math.max(1, Math.trunc(o.pulls || 1)), info.auto);
   const evasion = info.thrown && info.explosive && mode === "thrown" ? 10 : (o.evasion ?? 10);
   const pen = info.pen + (mode === "melee" && !info.finesse ? actor.meleePen ?? 0 : 0);
