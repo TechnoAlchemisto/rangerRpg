@@ -57,9 +57,10 @@ export async function dualWieldAttack(actor) {
     weapons = weapons.map((w, i) => modes[i].find(m => m.id === picked[i]) ?? w);
   }
   const infos = weapons.map(w => weaponInfo(w));
+  const carry = {}; // each attack window starts from what was entered in the one before
   for (let i = 0; i < weapons.length; i++) {
     const hands = dualHands(infos[i], infos.filter((_, j) => j !== i));
-    const dual = { label: `${i + 1} of ${weapons.length}`, hands };
+    const dual = { label: `${i + 1} of ${weapons.length}`, hands, carry };
     const done = actor.type === "npc" ? await npcAttack(actor, weapons[i].id, { dual }) : await rollWeaponAttack(actor, weapons[i], { dual });
     if (done !== true) return; // cancelled or couldn't fire: stop here
   }

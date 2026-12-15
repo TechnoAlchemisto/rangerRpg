@@ -31,12 +31,12 @@ export async function rollWeaponAttack(actor, item, opts = {}) {
 
   const target = game.user.targets.first();
   const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen, exoticCrit: d.exoticCrit };
-  const preset = opts.dual ? { title: `Dual wield ${opts.dual.label}: ${info.name}`, label: `Dual wield ${opts.dual.label}`, hands: opts.dual.hands, attackType: "full" } : null;
+  const preset = opts.dual ? { title: `Dual wield ${opts.dual.label}: ${info.name}`, label: `Dual wield ${opts.dual.label}`, hands: opts.dual.hands, attackType: "full", inherit: opts.dual.carry?.prev } : null;
   const owned = actor.items.filter(i => i.type === "certification").map(i => ({ name: i.name, ...i.system }));
   const certHints = certsForAttack(owned, info).map(c => ({ name: c.name, used: !!c.used && !!String(c.limit ?? "").trim(), line: costLine(c), text: c.description }));
   const o = await promptAttack(info, { actor: actorData, defaultEvasion: target?.actor?.system?.derived?.evasion ?? 10, targetName: target?.name, preset, certHints });
   if (!o) return false;
-  if (opts.dual) o.dualLabel = opts.dual.label;
+  if (opts.dual) { o.dualLabel = opts.dual.label; if (opts.dual.carry) opts.dual.carry.prev = o; }
   return executeAttack(actor, item, o, { targetName: target?.name });
 }
 

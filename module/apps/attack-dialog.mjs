@@ -174,6 +174,14 @@ export async function promptAttack(info, ctx) {
       if (ctx.preset) {
         if (ctx.preset.hands) f.hands.value = ctx.preset.hands;
         if (ctx.preset.attackType) set("attackType", ctx.preset.attackType);
+        // the second dual wield attack starts from what was entered for the first (the situation is the same)
+        const prev = ctx.preset.inherit;
+        if (prev) {
+          for (const k of ["evasion", "distance", "cover", "visibility", "stealth", "critChoice", "bonus"]) if (prev[k] != null && f[k]) f[k].value = prev[k];
+          for (const k of ["inMelee", "moved", "targetArmed", "outnumber", "extreme"]) if (f[k]) f[k].checked = !!prev[k];
+          if (prev.free && f.free) f.free.checked = true;
+          if (prev.toggle) { set("toggle", prev.toggle); toggles.forEach(x => x.setAttribute("aria-pressed", String(x.dataset.mode === f.toggle.value))); }
+        }
         root.querySelector("details").open = true; // so the hands setting is in view
       }
       form.addEventListener("input", sync);

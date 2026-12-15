@@ -40,9 +40,10 @@ const actorForChoice = v => (v.startsWith("t:") ? canvas.tokens.get(v.slice(2))?
  * The "who is it attacking?" part of the attack window: the GM's targeted tokens come pre-filled, each can be swapped
  * or removed, more can be added. Returns the pieces `promptAttack` takes.
  */
-function targetPicker(actor, info) {
+function targetPicker(actor, info, previous = null) {
   const { scene, others } = targetChoices(actor);
-  const targeted = scene.filter(c => c.targeted);
+  const again = (previous ?? []).map(t => [...scene, ...others].find(c => c.actor === t.actor || (c.actor?.uuid && c.actor.uuid === t.actor?.uuid))).filter(Boolean); // dual wield: the first attack's targets
+  const targeted = again.length ? again : scene.filter(c => c.targeted);
   const opt = (c, sel) => `<option value="${esc(c.value)}" data-evasion="${evasionOf(c.actor)}" ${sel ? "selected" : ""}>${esc(c.label)}${c.targeted ? " (targeted)" : ""}</option>`;
   const options = sel => `<option value="" data-evasion="">— no target —</option>`
     + (scene.length ? `<optgroup label="In this scene">${[...scene].sort((a, b) => Number(b.targeted) - Number(a.targeted)).map(c => opt(c, sel?.value === c.value)).join("")}</optgroup>` : "")
@@ -87,9 +88,9 @@ export async function npcAttack(actor, attackId, opts = {}) {
   else if (row) info = rowToWeaponInfo(row);
   if (!info) return ui.notifications.warn("That attack can't be found.");
   if (!info.damage) return ui.notifications.warn(`${info.name} has no damage. Add a damage roll such as 1d8 + 2.`);
-  const preset = opts.dual && actor.system.humanoid ? { title: `Dual wield ${opts.dual.label}: ${info.name}`, label: `Dual wield ${opts.dual.label}`, hands: opts.dual.hands, attackType: "full" } : null;
+  const preset = opts.dual && actor.system.humanoid ? { title: `Dual wield ${opts.dual.label}: ${info.name}`, label: `Dual wield ${opts.dual.label}`, hands: opts.dual.hands, attackType: "full", inherit: opts.dual.carry?.prev } : null;
 
-  const picker = targetPicker(actor, info);
+  const picker = targetPicker(actor, info, preset?.inherit?.targets);
   // humanoids get the full weapon attack window; monsters with set attacks get a short one
   const ask = actor.system.humanoid ? promptAttack : promptSimpleAttack;
   const o = await ask(info, {
@@ -97,6 +98,7 @@ export async function npcAttack(actor, attackId, opts = {}) {
     preset, defaultEvasion: picker.defaultEvasion, extraHtml: picker.extraHtml, onRender: picker.onRender, evasionFor: picker.evasionFor, collect: picker.collect
   });
   if (!o) return false;
+  if (opts.dual?.carry) opts.dual.carry.prev = o;
   if (!o.targets.length) o.targets = [{ actor: null, name: "no target" }]; // nobody picked: roll against Evasion 10, nothing to apply to
 
   const catalog = await getCatalog();
