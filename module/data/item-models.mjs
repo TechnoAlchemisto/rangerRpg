@@ -51,6 +51,8 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       spent: new BooleanField({ initial: false }),
       /** HP left on armor/shield while it is not equipped, so swapping back does not repair it. */
       hpLeft: new NumberField({ required: false, nullable: true, integer: true, initial: null }),
+      /** Simple Ammo: a special ammo type bought once, usable forever (the stack is never used up). */
+      unlimited: new BooleanField({ initial: false }),
       /** Ablative uses left while not worn. */
       usesLeft: new NumberField({ required: false, nullable: true, integer: true, initial: null }),
       /** Downtime upgrade: negates one malfunction, then wears off. */

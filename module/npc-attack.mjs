@@ -1,5 +1,6 @@
 import { computeModifiers, resolveAttack, isTracked } from "./attack.mjs";
 import { resolveShots, damageUpdate } from "./damage.mjs";
+import { logOutgoing } from "./damage-log.mjs";
 import { damageRoller, hitEffectLines } from "./attack-roll.mjs";
 import { targetFromActor } from "./take-damage.mjs";
 import { spendBlastPoncho, BLAST_PONCHO_NOTE } from "./poncho.mjs";
@@ -122,7 +123,7 @@ export async function npcAttack(actor, attackId) {
       speaker: ChatMessage.getSpeaker({ actor, token: actor.token }),
       content: attackCard({ actor, target, name, info, mods, o, res, shots, left: rounds, spent, catalog }),
       rolls: [...rolls.splice(0)],
-      flags: { ranger: shots.length ? { npcHit: { target: target?.uuid ?? null, attacker: actor.name, attack: info.name, shots, weapon: flags } } : {} }
+      flags: { ranger: shots.length ? { npcHit: { target: target?.uuid ?? null, attacker: actor.name, attackerId: actor.id, attack: info.name, shots, weapon: flags } } : {} }
     });
   }
 
@@ -232,7 +233,8 @@ export async function applyNpcHit(message, button) {
   }
   const current = targetFromActor(target);
   const result = resolveShots(current, hit.shots, hit.weapon);
-  await target.update(damageUpdate(current, result.creature));
+  await target.update(damageUpdate(current, result.creature), { rangerLog: { kind: "in", source: `${hit.attacker}: ${hit.attack}` } });
+  logOutgoing(hit.attackerId, { target: target.name, source: hit.attack, totals: result.totals });
   const poncho = await spendBlastPoncho(target, result);
   const c = result.creature, maxHP = current.hp.max;
   const before = { hp: current.hp.value, armor: current.armor.value, shield: current.shield.value, shieldAb: current.shield.ablative.value, ablative: current.armor.ablative.value };

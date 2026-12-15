@@ -9,6 +9,8 @@ import { RangerSheet } from "./module/sheets/ranger-sheet.mjs";
 import { RangerItemSheet } from "./module/sheets/item-sheet.mjs";
 import { resolveFromMessage, defeatFromCard, announceDefeat, undoResolve } from "./module/resolve.mjs";
 import { undoDamage } from "./module/take-damage.mjs";
+import { entryFromUpdate, pushEntry } from "./module/damage-log.mjs";
+import { OPTIONS } from "./module/options.mjs";
 import { applyNpcHit, assignNpcTarget, wasApplied } from "./module/npc-attack.mjs";
 import { buildGear, onGearAdded } from "./module/npc-gear.mjs";
 import { rollMalfunctionFromMessage } from "./module/malfunction.mjs";
@@ -33,6 +35,10 @@ Hooks.once("init", () => {
 
   // Remembers the library's rarity filter on this browser (-1 = any).
 
+  // Optional rules for the whole game (switched in Debug settings by the GM). Changing one refreshes every character.
+  const refresh = () => { for (const a of game.actors ?? []) { a.reset?.(); if (a.sheet?.rendered) a.sheet.render(); } };
+  for (const k of Object.keys(OPTIONS)) game.settings.register("ranger", k, { scope: "world", config: false, type: Boolean, default: false, onChange: refresh });
+
   // Initiative is a score (Agility + Wits + bonuses), not a roll. Agility breaks ties.
   CONFIG.Combat.initiative = { formula: "@derived.initiative + @attrs.agi / 100", decimals: 2 };
 
@@ -45,9 +51,14 @@ Hooks.once("init", () => {
 
 // Gear given to an NPC joins the loadout in use (weapons start loaded). NPCs made from a compendium entry that names catalog gear get it built.
 // Bringing HP back above 0 by hand ends Critical Condition
-Hooks.on("preUpdateActor", (actor, changes) => {
+Hooks.on("preUpdateActor", (actor, changes, options) => {
   const hp = foundry.utils.getProperty(changes, "system.health.hp.value");
   if (actor.type !== "ranger") return;
+  // the damage log: damage taken, undone hits and hand edits record themselves on the sheet
+  if (options?.rangerLog) {
+    const entry = entryFromUpdate(actor.system.health, changes, options.rangerLog);
+    if (entry) foundry.utils.setProperty(changes, "flags.ranger.damageLog", pushEntry(actor.getFlag("ranger", "damageLog"), entry));
+  }
   if (actor.system.critical && Number.isFinite(hp) && hp > 0) foundry.utils.setProperty(changes, "system.critical", false);
   // a dead character is revived by getting HP back or by their Wounds dropping under the maximum again
   const wounds = foundry.utils.getProperty(changes, "system.health.wounds");

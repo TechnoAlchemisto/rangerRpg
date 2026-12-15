@@ -55,7 +55,7 @@ export async function takeDamage(actor) {
   const c = result.creature;
   const before = { hp: current.hp.value, armor: current.armor.value, shield: current.shield.value, shieldAb: current.shield.ablative.value, ablative: current.armor.ablative.value };
   const after = { hp: c.hp.value, armor: c.armor.value, shield: c.shield.value, shieldAb: c.shield.ablative.value, ablative: c.armor.ablative.value };
-  await actor.update(damageUpdate(current, c));
+  await actor.update(damageUpdate(current, c), { rangerLog: { kind: "in", source: "Damage taken" } });
 
   const poncho = await spendBlastPoncho(actor, result);
   if (poncho) result.ponchoNote = BLAST_PONCHO_NOTE(poncho.name);
@@ -109,7 +109,7 @@ export async function undoDamage(message, button) {
   if (h.hp.value !== d.after.hp || h.armorHp.value !== d.after.armor || h.shieldHp.value !== d.after.shield || (h.shieldAblative?.value ?? 0) !== (d.after.shieldAb ?? h.shieldAblative?.value ?? 0) || (h.ablative?.value ?? 0) !== (d.after.ablative ?? h.ablative?.value ?? 0)) {
     return ui.notifications.warn(`${actor.name}'s health has changed since this damage, so it can't be undone automatically. Edit the numbers on the sheet instead.`);
   }
-  await actor.update({ "system.health.hp.value": d.before.hp, "system.health.armorHp.value": d.before.armor, "system.health.shieldHp.value": d.before.shield, ...(d.before.shieldAb != null && h.shieldAblative?.max > 0 ? { "system.health.shieldAblative.value": d.before.shieldAb } : {}), ...(d.before.ablative != null && h.ablative?.max > 0 ? { "system.health.ablative.value": d.before.ablative } : {}) });
+  await actor.update({ "system.health.hp.value": d.before.hp, "system.health.armorHp.value": d.before.armor, "system.health.shieldHp.value": d.before.shield, ...(d.before.shieldAb != null && h.shieldAblative?.max > 0 ? { "system.health.shieldAblative.value": d.before.shieldAb } : {}), ...(d.before.ablative != null && h.ablative?.max > 0 ? { "system.health.ablative.value": d.before.ablative } : {}) }, { rangerLog: { kind: "undo", source: "Undo" } });
   await message.setFlag("ranger", "damage", { ...d, undone: true });
   if (button) { button.disabled = true; button.textContent = "Undone"; }
 }

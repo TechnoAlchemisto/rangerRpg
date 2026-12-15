@@ -25,6 +25,7 @@
       </label>
       {{#if isAmmo}}<label class="check-hand" data-tooltip="Ammo for weapons this character owns is listed first ({{ownedCount}} here)"><input type="checkbox" data-role="prioritize" {{#if prioritize}}checked{{/if}}> Prioritize owned weapons</label>{{/if}}
       {{#if isWeapons}}<label class="check-hand" data-tooltip="Only weapons using a weapon skill this character has at least 1 in"><input type="checkbox" data-role="recommended" {{#if recommended}}checked{{/if}}> Show recommended</label>{{/if}}
+      {{#if simpleAmmoShop}}<span class="hint" data-tooltip="Simple Ammo is on: standard ammo is free and never runs out. Special ammo costs 50 times its price, once, and you keep it.">Simple Ammo: special ammo is a one-time purchase</span>{{/if}}
       {{#if shop}}<span class="cashline" data-tooltip="Click Buy to be asked the price. Shift-click buys at the listed price.">Cash <b data-role="cash">{{cash}}</b></span>{{/if}}
       <span class="hint count" data-role="count">{{total}} of {{total}}</span>
     </div>

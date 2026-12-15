@@ -52,7 +52,8 @@ export function gearRow(item, catalog, ctx = {}) {
     if (info.attachments.count) { stats = statRows(info.stats); tags = dropModifierTags(tagList(info.stats, catalog), effectiveModifiers(item)); } // show the weapon as fitted
     const meleeOnly = info.melee && !info.thrown;
     const capEditable = !s.ref && !meleeOnly;
-    const tracked = !!(info.ammoClass && ctx.ammoClasses?.has(info.ammoClass));
+    const hasClass = !!(info.ammoClass && ctx.ammoClasses?.has(info.ammoClass));
+    const tracked = hasClass && !ctx.simpleAmmo; // Simple Ammo: stacks are not counted down
     const available = tracked ? compatibleStacks(ctx.items ?? [], info.ammoClass).reduce((n, i) => n + (i.system.current ?? 0), 0) : null;
     const loadedName = s.loadedAmmo?.name ?? (tracked ? standardAmmoName(s.stats) : "");
     weapon = {
@@ -63,7 +64,7 @@ export function gearRow(item, catalog, ctx = {}) {
       reloadDisabled: info.capMax != null && (s.rounds >= info.capMax || (tracked && !available)),
       reloadHint: tracked && !available ? `No ${info.ammoClass} ammo in your Ammo section` : reloadHint(info) + (tracked ? `. Uses ${info.ammoClass} ammo (${available} in stacks)` : ""),
       ammoTracked: tracked, canUnload: tracked && s.rounds > 0, noAmmo: tracked && !available, ammoClass: info.ammoClass,
-      loadedAmmo: tracked && loadedName ? { name: loadedName, changes: info.ammo?.changes ?? false, effects: (info.ammo?.effects ?? []).join(", ") } : null,
+      loadedAmmo: hasClass && loadedName ? { name: loadedName, changes: info.ammo?.changes ?? false, effects: (info.ammo?.effects ?? []).join(", ") } : null,
       reloading: info.longReload > 1 && info.reloadProgress > 0,
       reloadProgress: info.reloadProgress, reloadNeed: info.longReload,
       reloadPct: info.longReload > 1 ? Math.min(100, Math.round((100 * info.reloadProgress) / info.longReload)) : 0
@@ -92,7 +93,7 @@ export function ammoRow(item, catalog) {
     .map(([name, v]) => ({ name, value: typeof v === "number" && v > 0 ? `+${v}` : String(v) }));
   const tags = tagList(s.stats, catalog), desc = descOf(s.stats, s.description);
   return {
-    id: item.id, name: item.name, container: s.container, perRound: s.perRound, current: s.current, max: s.max,
+    id: item.id, name: item.name, container: s.container, perRound: s.perRound, current: s.current, max: s.max, unlimited: !!s.unlimited,
     loaded: s.loaded, load: money2(s.perRound * s.current), cost: s.cost, ignoreLoad: !!s.ignoreLoad,
     mods, tags, desc, standard: !mods.length && !tags.length, hasDetail: true
   };

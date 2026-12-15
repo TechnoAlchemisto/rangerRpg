@@ -1,11 +1,12 @@
 import { getCatalog } from "../gear/catalog.mjs";
 import { LIBRARY_KINDS, itemDocsFor, multiModeIds } from "../gear/profiles.mjs";
 import { tagList } from "../gear/display.mjs";
-import { classOfName, weaponAmmoClass } from "../ammo.mjs";
+import { classOfName, sameAmmo, weaponAmmoClass } from "../ammo.mjs";
 import { groupOf, money as moneyText } from "../ledger.mjs";
 import { getPrefs, setPrefs } from "../library-prefs.mjs";
 import { purchase } from "../shop.mjs";
 import { weaponSkillKeys } from "../gear/weapon.mjs";
+import { option, isSpecialAmmo, SPECIAL_AMMO_FACTOR } from "../options.mjs";
 
 /** A catalog cell with several profiles separates them with a line of dashes: returns the separate pieces. */
 export const splitProfiles = (text, { lines = false } = {}) => String(text ?? "").split(lines ? /\s*\n(?:\s*-{3,}\s*\n)?\s*/ : /\s*\n\s*-{3,}\s*\n\s*/).map(t => t.trim());
@@ -63,6 +64,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     const columns = table.columns.filter(c => !HIDDEN_COLS.test(c) && !(this.shop && /^(cost|value)\b/i.test(c)));
     const both = multiModeIds(table.items);
     const isAmmo = table.key === "ammo";
+    const simpleAmmo = this.shop && option("simpleAmmo"); // Simple Ammo: special ammo is a one-time lump sum, standard ammo is free
     const isWeapons = LIBRARY_KINDS[this.kind].tables.length && ["weapons", "unique"].includes(table.key);
     const skills = this.actor.system?.derived?.weaponSkills ?? {};
     const ownedClasses = new Set(this.actor.items.filter(i => i.type === "weapon").map(i => weaponAmmoClass(i.system.stats)).filter(Boolean));
@@ -76,7 +78,9 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
         text: Object.values(item.fields).join(" ").toLowerCase(),
         sections: secs.join("|"),
         rarity: item.rarity ?? "",
-        cost: Number(item.cost ?? 0) || 0, costText: this.shop && item.cost != null ? moneyText(Number(item.cost) || 0) : "",
+        ...(simpleAmmo && isAmmo
+          ? (isSpecialAmmo(item.fields) ? { cost: (Number(item.cost) || 0) * SPECIAL_AMMO_FACTOR, costText: `${moneyText((Number(item.cost) || 0) * SPECIAL_AMMO_FACTOR)} once` } : { cost: 0, costText: "Free" })
+          : { cost: Number(item.cost ?? 0) || 0, costText: this.shop && item.cost != null ? moneyText(Number(item.cost) || 0) : "" }),
         recSkills: isWeapons ? weaponSkillKeys(item.fields).filter(k => (skills[k] ?? 0) >= 1).join("|") : "",
         addLabel: this.shop ? (both.has(item.id) ? "Buy both" : "Buy") : both.has(item.id) ? "Add both" : "Add",
         cells: columns.map(col => {
@@ -103,7 +107,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       anyRarity: maxRarity < 0,
       total: rows.length,
       shop: this.shop, cash: moneyText(this.actor.system?.cash ?? 0),
-      isAmmo, isWeapons, recommended: this.recommended, prioritize: this.prioritize, ownedCount: rows.filter(r => r.owned).length
+      simpleAmmoShop: simpleAmmo && isAmmo, isAmmo, isWeapons, recommended: this.recommended, prioritize: this.prioritize, ownedCount: rows.filter(r => r.owned).length
     });
   }
 
@@ -113,6 +117,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
     const root = this.element;
     const search = root.querySelector("[data-filter=search]");
     if (!search) return;
+    if (this.initialSearch) { search.value = this.initialSearch; this.initialSearch = ""; } // opened from a "No ammo" alert: that ammo is already searched for
     const section = root.querySelector("[data-filter=section]");
     const rarity = root.querySelector("[data-filter=rarity]");
     const count = root.querySelector("[data-role=count]");
@@ -178,6 +183,7 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Buy from the shop: ask the price (shift-click skips that), charge the ledger, add the item. */
   async #buy(item, docs, tableKey, shift) {
     const first = docs[0], isAmmo = tableKey === "ammo";
+    if (isAmmo && option("simpleAmmo")) return this.#buySimpleAmmo(item, first, shift);
     const unit = Number(first.system.cost ?? item.cost ?? 0) || 0;
     const countable = isAmmo ? { label: "Rounds", initial: 20, min: 1 }
       : ["gear", "mt"].includes(first.type) || (first.type === "weapon" && /grenade/i.test(item.name)) ? { label: "Quantity", initial: 1, min: 1 } : null;
@@ -197,6 +203,19 @@ export class GearLibrary extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     });
     if (ok) { this.element?.querySelector("[data-role=cash]")?.replaceChildren(moneyText(this.actor.system.cash)); this.markAffordable(); }
+  }
+
+  /** Simple Ammo: special ammo is bought once (cost × 50) and kept; standard ammo needs no buying. */
+  async #buySimpleAmmo(item, first, shift) {
+    if (!isSpecialAmmo(item.fields)) return ui.notifications.info(`${item.name} is standard ammo: with Simple Ammo you always have enough.`);
+    if (this.actor.items.some(i => i.type === "ammo" && i.system.unlimited && sameAmmo(i.name, item.name))) return ui.notifications.info(`${this.actor.name} already has ${item.name} for good.`);
+    const unit = (Number(first.system.cost ?? item.cost ?? 0) || 0) * SPECIAL_AMMO_FACTOR;
+    const ok = await purchase(this.actor, {
+      name: `${item.name} (kept forever)`, group: groupOf(first.type), unit, qty: null, shift,
+      build: async ({ paid }) => this.actor.createEmbeddedDocuments("Item", [{ ...first, system: { ...first.system, current: 0, unlimited: true, paid } }])
+    });
+    if (ok) this.element?.querySelector("[data-role=cash]")?.replaceChildren(moneyText(this.actor.system.cash));
+    if (ok) this.markAffordable();
   }
 
   /** Ammo comes as a stack, so ask how many rounds to start with. Adding more of a stack you already have tops it up. */
