@@ -67,12 +67,12 @@ export function modifierTotals(items) {
 const certKey = name => String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /**
- * Certifications that just add to a stat. `series` groups tiers of one certification: only the highest tier counts
- * (each tier is written as the full amount, like "Pack Mule II: +15 Max Load"). Change `series` here if a table says they add up.
+ * Certifications that just add to a stat. Tiers add up (Pack Mule I + II = +25) unless the certification says it replaces
+ * another. To make one tier replace another, give both the same `series` and only the highest tier counts.
  */
 export const CERT_STATS = {
-  "pack mule i": { stat: "maxLoad", value: 10, series: "pack mule" },
-  "pack mule ii": { stat: "maxLoad", value: 15, series: "pack mule" },
+  "pack mule i": { stat: "maxLoad", value: 10 },
+  "pack mule ii": { stat: "maxLoad", value: 15 },
   "lightning reflexes": { stat: "initiative", value: 4 },
   "precognition": { stat: "initiative", value: 2 },
   "swift advance": { stat: "advance", value: 1 }
@@ -81,8 +81,8 @@ export const CERT_STATS = {
 /** Certifications that change what armor and shields give while worn (see equip.mjs). */
 export const CERT_WORN = {
   "armor improvements": { armorHp: 2, armorRating: 1 },
-  "shield harmonics i": { mitigation: 1, series: "shield harmonics" },
-  "shield harmonics ii": { mitigation: 2, series: "shield harmonics" }
+  "shield harmonics i": { mitigation: 1 },
+  "shield harmonics ii": { mitigation: 2 }
 };
 
 /** Keep the best tier of each series. */

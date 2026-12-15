@@ -51,15 +51,15 @@ export async function resolveFromMessage(message) {
 }
 
 /** One line for an enemy in the Resolve window. */
-const enemyLabel = (actor, name, suffix = "") => `${name}${suffix} (${actor.type === "vehicle" ? `vehicle, Armor HP ${Object.values(actor.system.chunks ?? {}).reduce((n, c) => n + (c.value ?? 0), 0)}` : `HP ${actor.system.health?.hp?.value ?? 0}`})`;
+const enemyLabel = (actor, name, suffix = "") => `${name}${suffix} (${actor.type === "vehicle" ? `vehicle, Armor HP ${Object.values(actor.system.chunks ?? {}).reduce((n, c) => n + (c.value ?? 0), 0)}` : `${actor.type === "ranger" ? "Ranger, " : ""}HP ${actor.system.health?.hp?.value ?? 0}`})`;
 
 /** Enemies with a token on this scene, for the Resolve window. */
-export const sceneEnemies = () => ((typeof canvas === "undefined" ? null : canvas)?.tokens?.placeables ?? []).filter(t => ["npc", "vehicle"].includes(t.actor?.type)).map(t => ({ uuid: t.actor.uuid, label: enemyLabel(t.actor, t.name) }));
+export const sceneEnemies = () => ((typeof canvas === "undefined" ? null : canvas)?.tokens?.placeables ?? []).filter(t => ["npc", "vehicle", "ranger"].includes(t.actor?.type)).map(t => ({ uuid: t.actor.uuid, label: enemyLabel(t.actor, t.name) }));
 
-/** Enemy and vehicle actors in the world with no token on this scene, so they can be resolved against too. */
+/** Enemy, vehicle and player character actors in the world with no token on this scene, so they can be resolved against too. */
 export const otherEnemies = () => {
   const tokenActors = new Set(((typeof canvas === "undefined" ? null : canvas)?.tokens?.placeables ?? []).filter(t => t.actor).map(t => t.actor.id));
-  return Array.from(game.actors?.contents ?? (Array.isArray(game.actors) ? game.actors : [])).filter(a => ["npc", "vehicle"].includes(a.type) && !tokenActors.has(a.id))
+  return Array.from(game.actors?.contents ?? (Array.isArray(game.actors) ? game.actors : [])).filter(a => ["npc", "vehicle", "ranger"].includes(a.type) && !tokenActors.has(a.id))
     .map(a => ({ uuid: a.uuid, label: enemyLabel(a, a.name, ", not in this scene") })).sort((x, y) => x.label.localeCompare(y.label));
 };
 
