@@ -529,3 +529,13 @@
 .ranger-sheet .ow-name { flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .ranger-sheet .ow-rounds input.mod { width: 4em; }
 .ranger-sheet .ow-row .actions { display: flex; gap: 4px; }
+
+/* Compact weapon card in chat */
+.weapon-card { font-size: 12px; line-height: 1.35; }
+.weapon-card .wc-head strong { font-size: 14px; }
+.weapon-card .wc-stats { display: flex; flex-wrap: wrap; gap: 1px 10px; margin: 3px 0; }
+.weapon-card .wc-stat i { font-style: normal; opacity: .7; font-size: 11px; }
+.weapon-card .wc-tags { display: flex; flex-wrap: wrap; gap: 2px 3px; margin: 2px 0; }
+.weapon-card .chip { display: inline-block; padding: 0 6px; border: 1px solid #8886; border-radius: 9px; font-size: 11px; }
+.weapon-card .wc-desc { margin-top: 3px; font-size: 11px; }
+.weapon-card .hint { opacity: .8; font-weight: 400; font-size: 11px; }

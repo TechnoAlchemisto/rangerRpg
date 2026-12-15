@@ -122,7 +122,7 @@ export async function npcAttack(actor, attackId) {
       speaker: ChatMessage.getSpeaker({ actor, token: actor.token }),
       content: attackCard({ actor, target, name, info, mods, o, res, shots, left: rounds, spent, catalog }),
       rolls: [...rolls.splice(0)],
-      flags: { ranger: shots.length && target ? { npcHit: { target: target.uuid, attacker: actor.name, attack: info.name, shots, weapon: flags } } : {} }
+      flags: { ranger: shots.length ? { npcHit: { target: target?.uuid ?? null, attacker: actor.name, attack: info.name, shots, weapon: flags } } : {} }
     });
   }
 
@@ -135,6 +135,10 @@ export async function npcAttack(actor, attackId) {
     }
   }
 }
+
+/** The Apply Damage button of an attack card. */
+export const applyButtonHtml = (target, name) => `<button type="button" data-ranger-apply data-tooltip="Puts this damage on ${esc(name)}'s sheet (${target.type === "vehicle" ? "Light, then Medium, then Severe armor chunk" : "Shield, then Armor, then HP"}). The GM or the sheet's owner can press it.">Apply Damage to ${esc(name)}</button>`;
+const ASSIGN_BUTTON = `<button type="button" data-ranger-assign data-tooltip="GM only: this was rolled with no target (against Evasion 10). Pick who it hit, then apply the damage.">Assign target</button>`;
 
 const pool = (v, m) => (m ? `${v} / ${m}` : `${v}`);
 
@@ -173,8 +177,41 @@ function attackCard({ actor, target, name, info, mods, o, res, shots, left, spen
   html += hitEffectLines(tagChips.map(n => ({ name: n })), res);
   if (tagChips.length) html += `<div class="tags">${tagChips.map(t => `<span class="chip" data-tooltip="${esc(withValue(t, catalog?.tagEffect(t) ?? ""))}">${esc(t)}</span>`).join("")}</div>`;
   if (info.capMax != null && o.mode !== "melee") html += `<p class="ammo">Ammo: ${spent} spent, ${left} / ${info.capMax} left.</p>`;
-  if (shots.length && target) html += `<button type="button" data-ranger-apply data-tooltip="Puts this damage on ${esc(name)}'s sheet (${target.type === "vehicle" ? "Light, then Medium, then Severe armor chunk" : "Shield, then Armor, then HP"}). The GM or the sheet's owner can press it.">Apply Damage to ${esc(name)}</button>`;
+  if (shots.length && target) html += applyButtonHtml(target, name);
+  else if (shots.length) html += ASSIGN_BUTTON; // rolled with nobody picked: the GM can still point it at someone
   return html + `</div>`;
+}
+
+/**
+ * The Assign target button on an attack that was rolled with nobody picked (GM only): choose who it hit, and the card gets
+ * its Apply Damage button. The hits were rolled against Evasion 10, so a note says so when the new target's Evasion differs.
+ */
+export async function assignNpcTarget(message, button) {
+  if (!game.user.isGM) return ui.notifications.warn("Only the GM can assign a target.");
+  const hit = message.getFlag("ranger", "npcHit");
+  if (!hit || hit.target) return;
+  const attacker = game.actors.get(message.speaker?.actor) ?? { id: "", getActiveTokens: () => [] };
+  const { scene, others } = targetChoices(attacker);
+  const all = [...scene, ...others];
+  if (!all.length) return ui.notifications.warn("There is nobody to assign it to.");
+  const opt = c => `<option value="${esc(c.value)}">${esc(c.label)}${c.targeted ? " (targeted)" : ""}</option>`;
+  const value = await foundry.applications.api.DialogV2.wait({
+    window: { title: "Assign target" }, classes: ["ranger-roll"], position: { width: 380 }, rejectClose: false,
+    content: `<div class="roll-form"><p>${esc(hit.attacker)}: ${esc(hit.attack)} was rolled with no target. Who did it hit?</p>
+      <label>Target <select name="target">${scene.length ? `<optgroup label="In this scene">${[...scene].sort((a, b) => Number(b.targeted) - Number(a.targeted)).map(opt).join("")}</optgroup>` : ""}${others.length ? `<optgroup label="Not on this scene">${others.map(opt).join("")}</optgroup>` : ""}</select></label></div>`,
+    buttons: [
+      { action: "ok", label: "Assign", default: true, callback: (ev, btn) => btn.form.elements.target.value },
+      { action: "cancel", label: "Cancel", callback: () => null }
+    ]
+  });
+  const choice = all.find(c => c.value === value);
+  if (!choice) return;
+  const target = choice.actor, name = target.token?.name ?? choice.label.replace(/ \(.*\)$/, "");
+  const evasion = evasionOf(target);
+  const note = evasion !== 10 ? `<p class="note">Assigned afterwards: the hits were rolled against Evasion 10 and ${esc(name)}'s Evasion is ${evasion}, so check that they still land.</p>` : `<p class="note">Assigned afterwards (rolled against Evasion 10, same as ${esc(name)}).</p>`;
+  const content = String(message.content).replace(/<button[^>]*data-ranger-assign[\s\S]*?<\/button>/, note + applyButtonHtml(target, name)).replace("vs no target", `vs ${esc(name)}`);
+  await message.setFlag("ranger", "npcHit", { ...hit, target: target.uuid });
+  await message.update({ content });
 }
 
 /** Has this roll's damage already been put on the sheet? (Looks for the result card it made.) */
@@ -183,7 +220,7 @@ export const wasApplied = message => !!(game.messages?.contents ?? []).some(m =>
 /** The Apply Damage button: deal the stored hits to the target's sheet as it is now, post the result with an Undo. */
 export async function applyNpcHit(message, button) {
   const hit = message.getFlag("ranger", "npcHit");
-  const target = hit && fromUuidSync(hit.target);
+  const target = hit?.target ? fromUuidSync(hit.target) : null;
   if (!target) return ui.notifications.warn("That character can't be found any more.");
   if (!game.user.isGM && !target.isOwner) return ui.notifications.warn("Only the GM or the owner of that sheet can apply this damage.");
   if (wasApplied(message)) { button.disabled = true; button.textContent = "Applied"; return; }

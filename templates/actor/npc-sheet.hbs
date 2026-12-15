@@ -7,6 +7,7 @@
         {{#if system.elite}}<span class="chip">Elite</span>{{/if}}
         {{#if system.behavior}}<span class="chip" data-tooltip="{{#if behaviorTip}}{{behaviorTip}}{{else}}Behavior{{/if}}">{{system.behavior}}</span>{{/if}}
         {{#if system.variants}}<span class="chip" data-tooltip="Variants">{{system.variants}}</span>{{/if}}
+        <label class="check humanoid-check" data-tooltip="Humanoids attack in the full weapon window (quick or full attack, aiming, cover). Other enemies get a short one."><input type="checkbox" name="system.humanoid" {{checked system.humanoid}} {{#unless editable}}disabled{{/unless}}> Humanoid</label>
         <button type="button" data-action="restore" data-tooltip="HP, armor, shield and ablative back to full, ammo reloaded">Restore</button>
         <button type="button" data-action="toggleEdit">{{#if edit}}Done{{else}}Edit stat block{{/if}}</button>
       </div>
@@ -177,7 +178,6 @@
         <label>Behavior<input type="text" name="system.behavior" value="{{system.behavior}}" list="npc-behaviors" placeholder="Human, Ambush, Pack…"><datalist id="npc-behaviors">{{#each behaviors}}<option value="{{this}}">{{/each}}</datalist></label>
         <label>Variants<input type="text" name="system.variants" value="{{system.variants}}" placeholder="Lithe, Carapaced"></label>
         <label class="check"><input type="checkbox" name="system.elite" {{checked system.elite}}> Elite</label>
-        <label class="check" data-tooltip="Humanoids attack in the full weapon window (quick or full attack, aiming, cover). Other enemies get a short one."><input type="checkbox" name="system.humanoid" {{checked system.humanoid}}> Humanoid</label>
       </div>
     </fieldset>
     {{/if}}

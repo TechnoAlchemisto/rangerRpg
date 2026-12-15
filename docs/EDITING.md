@@ -270,3 +270,5 @@ The enemies in the Compendium sidebar ("Enemies") come from plain JSON files in 
 **NPC ablative:** armor ablative was already on NPC loadouts. Loadouts now also have "Shield ablative" (`shieldAblative`), which fills `system.health.shieldAblative` (a "Shield ablative" bar on the NPC sheet, restored by Restore). A shield item with an Ablative tag in an NPC's loadout fills it too. The quick Resolve dialog has "Ablative uses" under the shield's Advanced options.
 
 **Bar order and colors:** damage goes through shield ablative, shield HP, armor ablative, armor HP, then HP, and the overview bars are in that order. Shield ablative chunks are blue; armor HP and armor ablative chunks are orange (NPC bars match).
+
+**NPC attack with no target:** the card gets a GM-only "Assign target" button (`assignNpcTarget` in `module/npc-attack.mjs`). The GM picks who it hit (the usual scene/other list); the card then gets its Apply Damage button and a note that the hits were rolled against Evasion 10. The hits are not re-rolled. The Humanoid checkbox is in the NPC sheet's header. The weapon "Show" card is a compact one (key stats on one wrapping line, tags, description).
