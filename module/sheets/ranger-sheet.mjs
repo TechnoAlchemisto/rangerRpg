@@ -204,7 +204,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       invSections, vehicleRows, showStats: this._showStats,
       ...(this._tab === "notes" ? this.#ledgerContext() : { ledger: [], spentGroups: [], opening: "" }),
       spendingOpen: !!this._spendingOpen,
-      damageLog: this._tab === "overview" ? (v => ({ ...v, single: v.total === 1, hiddenSingle: v.hidden === 1, rows: v.rows.map(r => ({ ...r, when: new Date(r.t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) })) }))(logRows(this.document.getFlag("ranger", "damageLog"))) : null, logOpen: !!this._logOpen,
+      damageLog: this._tab === "notes" ? (v => ({ ...v, single: v.total === 1, hiddenSingle: v.hidden === 1, rows: v.rows.map(r => ({ ...r, when: new Date(r.t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) })) }))(logRows(this.document.getFlag("ranger", "damageLog"))) : null, logOpen: !!this._logOpen,
       overviewWeapons: this._tab === "overview" ? await this.#overviewWeapons() : [], overviewOpen: this._weaponsOpen ?? true,
       reloading: this.document.items
         .filter(i => i.type === "weapon" && i.system.reloadProgress > 0)
