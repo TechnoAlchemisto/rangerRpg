@@ -14,7 +14,10 @@ export class Catalog {
     this._tagList = (data.tags ?? []).map(t => ({ name: t.name, section: t.section ?? "" }));
     this._sections = new Map();
     for (const t of this._tagList) { const k = tagKey(t.name); (this._sections.get(k) ?? this._sections.set(k, new Set()).get(k)).add(t.section); }
-    this._tags = new Map((data.tags ?? []).map(t => [tagKey(t.name), t.effect]));
+    // A tag listed again on another page as just "*See armor tag" must not hide the real text
+    const pointer = t => /^\s*\*?\s*see\b/i.test(t.effect ?? "");
+    this._tags = new Map((data.tags ?? []).filter(t => !pointer(t)).map(t => [tagKey(t.name), t.effect]));
+    for (const t of (data.tags ?? []).filter(pointer)) if (!this._tags.has(tagKey(t.name))) this._tags.set(tagKey(t.name), t.effect);
     if (this._tags.has("min. distance")) this._tags.set("min. dist", this._tags.get("min. distance")); // weapons write it "Min. Dist 10"
   }
   table(key) { return this.tables.find(t => t.key === key); }

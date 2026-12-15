@@ -75,6 +75,7 @@ export function gearRow(item, catalog, ctx = {}) {
     canFitAttachment: isLooseAttachment(item),
     canEquip: item.type === "armor" || item.type === "shield" || modEquippable(item), equipped: !!s.equipped,
     modChips: modifierChips(effectiveModifiers(item)), spent: !!s.spent && isBlastPoncho(item), modSlotLabel: s.modSlot ? SLOTS[s.modSlot] : "", zeroLoadEquipped: !!s.zeroLoadEquipped,
+    onOverview: !!s.onOverview,
     id: item.id, name: item.name, tableLabel: s.table || "Custom",
     profile: p ? { index: p.index + 1, count: p.count } : null,
     isSub: !!p && p.index > 0,

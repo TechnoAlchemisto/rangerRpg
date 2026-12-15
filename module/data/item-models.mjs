@@ -25,6 +25,8 @@ export class GearItemData extends foundry.abstract.TypeDataModel {
       modSlot: str(),
       /** Load counts as 0 while it is equipped (the Support Frame). */
       zeroLoadEquipped: new BooleanField({ initial: false }),
+      /** A weapon pinned to the top of the Overview tab. */
+      onOverview: new BooleanField({ initial: false }),
       /** Left out of the character's Load (set from the ⋮ menu). */
       ignoreLoad: new BooleanField({ initial: false }),
       /** The skill modifier an NPC adds when attacking with this weapon (NPCs have no weapon skills). */

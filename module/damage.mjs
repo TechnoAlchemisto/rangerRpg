@@ -26,7 +26,7 @@ export function normalizeCreature(c = {}) {
   const pool = (p = {}, extra = []) => ({ value: num(p.value), max: Math.max(num(p.max), num(p.value)), ...Object.fromEntries(extra.map(k => [k, num(p[k])])) });
   return {
     id: c.id, name: c.name ?? "", defeated: !!c.defeated,
-    shield: pool(c.shield, ["mitigation"]),
+    shield: { ...pool(c.shield, ["mitigation"]), ablative: pool(c.shield?.ablative) },
     armor: { ...pool(c.armor, ["rating", "resist", "deflect"]), suit: !!c.armor?.suit, blastPoncho: !!c.armor?.blastPoncho, ablative: pool(c.armor?.ablative) },
     hp: { value: Math.trunc(Number(c.hp?.value)) || 0, max: Math.max(num(c.hp?.max), num(c.hp?.value)), resist: num(c.hp?.resist) }
   };
@@ -35,11 +35,11 @@ export function normalizeCreature(c = {}) {
 /** Apply one hit. `shot` = { n, damage, pen, ignoreArmor }, `w` = weapon flags. Mutates and returns the creature plus a report. */
 export function resolveHit(t, shot, w = {}) {
   const D = num(shot.damage);
-  const r = { n: shot.n, damage: D, pen: num(shot.pen), shield: 0, armor: 0, ablative: 0, hp: 0, penDamage: 0, rupture: 0, penetrated: false, steps: [] };
+  const r = { n: shot.n, damage: D, pen: num(shot.pen), shield: 0, shieldAblative: 0, armor: 0, ablative: 0, hp: 0, penDamage: 0, rupture: 0, penetrated: false, steps: [] };
   const log = s => r.steps.push(s);
   if (!D) { log("No damage rolled."); return r; }
 
-  const shieldUp = !w.melee && t.shield.value > 0;
+  const shieldUp = !w.melee && (t.shield.value > 0 || t.shield.ablative.value > 0);
   const armorUp = t.armor.value > 0 || t.armor.ablative.value > 0; // ablative plating still counts as armor
 
   if (w.shallow && (shieldUp || armorUp)) {
@@ -54,11 +54,18 @@ export function resolveHit(t, shot, w = {}) {
     const reduced = Math.max(0, D - t.shield.mitigation);
     const mult = w.disrupting ? 2 : 1;
     const dealt = reduced * mult;
-    const taken = Math.min(dealt, t.shield.value);
-    t.shield.value -= taken; r.shield = taken; remaining = mult === 1 ? reduced - taken : Math.ceil((dealt - taken) / mult);
-    log(`Shield takes ${taken}${t.shield.mitigation ? ` (${D} − ${t.shield.mitigation} mitigation)` : ""}${mult > 1 ? ` (Disrupting doubles ${reduced})` : ""}${t.shield.value === 0 ? ", and is down" : ""}.`);
-    if (remaining > 0) log(`${remaining} overflows past the shield. It can't penetrate.`);
-  } else if (w.melee && t.shield.value > 0) log("Melee ignores shields.");
+    if (t.shield.ablative.value > 0) {
+      // Ablative shield "chunks": the shield's ablative takes the hit before its health, one use, or two if the damage is over 12
+      const uses = dealt > 0 ? Math.min(t.shield.ablative.value, dealt > 12 ? 2 : 1) : 0;
+      t.shield.ablative.value -= uses; r.shieldAblative = uses; remaining = 0;
+      log(uses ? `Ablative shield takes the hit (${uses} use${uses === 1 ? "" : "s"}${dealt > 12 ? ", since it is over 12 damage" : ""}), ${t.shield.ablative.value} left${t.shield.ablative.value === 0 ? ", and its ablative is spent" : ""}.` : `The shield's ${t.shield.mitigation} mitigation absorbs the whole hit.`);
+    } else {
+      const taken = Math.min(dealt, t.shield.value);
+      t.shield.value -= taken; r.shield = taken; remaining = mult === 1 ? reduced - taken : Math.ceil((dealt - taken) / mult);
+      log(`Shield takes ${taken}${t.shield.mitigation ? ` (${D} − ${t.shield.mitigation} mitigation)` : ""}${mult > 1 ? ` (Disrupting doubles ${reduced})` : ""}${t.shield.value === 0 ? ", and is down" : ""}.`);
+      if (remaining > 0) log(`${remaining} overflows past the shield. It can't penetrate.`);
+    }
+  } else if (w.melee && (t.shield.value > 0 || t.shield.ablative.value > 0)) log("Melee ignores shields.");
 
   if (remaining <= 0) return r;
 
@@ -144,9 +151,18 @@ export function resolveShots(creature, shots, weapon = {}) {
   const sum = k => hits.reduce((n, h) => n + h[k], 0);
   return {
     creature: t, hits,
-    totals: { shield: sum("shield"), armor: sum("armor"), ablative: sum("ablative"), hp: sum("hp") },
+    totals: { shield: sum("shield"), shieldAblative: sum("shieldAblative"), armor: sum("armor"), ablative: sum("ablative"), hp: sum("hp") },
     staggered: sum("hp") > 0,
     lostHalfAction: hits.some(h => h.penetrated),
     down: t.hp.value <= 0
+  };
+}
+
+/** What changes on a target's sheet when `c` (the engine's result) replaces `current`. */
+export function damageUpdate(current, c) {
+  return {
+    "system.health.hp.value": c.hp.value, "system.health.armorHp.value": c.armor.value, "system.health.shieldHp.value": c.shield.value,
+    ...(current.shield.ablative.max > 0 ? { "system.health.shieldAblative.value": c.shield.ablative.value } : {}),
+    ...(current.armor.ablative.max > 0 ? { "system.health.ablative.value": c.armor.ablative.value } : {})
   };
 }

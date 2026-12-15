@@ -20,6 +20,8 @@ import { toggleEquipped, wornWithTag, CLUMSY_SKILLS, CLUMSY_TEXT } from "../equi
 import { openItemMenu } from "../item-menu.mjs";
 import { CertLibrary } from "../apps/cert-library.mjs";
 import { certCardHtml, costLine, requirementLines } from "../certs.mjs";
+import { weaponCardHtml } from "../weapon-card.mjs";
+import { overviewWeaponItems } from "../overview-weapons.mjs";
 import { splitChunks } from "../vehicles.mjs";
 import { debugOf } from "../attack-roll.mjs";
 import { attachmentTotals } from "../attachments.mjs";
@@ -100,6 +102,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       addCustom: RangerSheet.#onAddCustom,
       rollAttack: RangerSheet.#onRollAttack,
       reloadWeapon: RangerSheet.#onReload,
+      showWeapon: RangerSheet.#onShowWeapon,
       cancelReload: RangerSheet.#onCancelReload,
       unloadWeapon: RangerSheet.#onUnload,
       takeDamage: RangerSheet.#onTakeDamage,
@@ -164,6 +167,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const h = system.health;
     const bars = [
       { cls: "shield", label: "Shield HP", value: h.shieldHp.value, max: h.shieldHp.max, valueName: "system.health.shieldHp.value", maxName: "system.health.shieldHp.max", maxEditable: true },
+      ...(h.shieldAblative?.max > 0 ? [{ cls: "ablative", label: "Shield ablative", value: h.shieldAblative.value, max: h.shieldAblative.max, valueName: "system.health.shieldAblative.value", maxName: "system.health.shieldAblative.max", maxEditable: true }] : []),
       // Ablative plating counts uses, not HP, and only matters while ablative armor is worn
       ...(h.ablative?.max > 0 ? [{ cls: "ablative", label: "Ablative uses", value: h.ablative.value, max: h.ablative.max, valueName: "system.health.ablative.value", maxName: "system.health.ablative.max", maxEditable: true }] : []),
       { cls: "armor", label: "Armor HP", value: h.armorHp.value, max: h.armorHp.max, valueName: "system.health.armorHp.value", maxName: "system.health.armorHp.max", maxEditable: true },
@@ -196,6 +200,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       invSections, vehicleRows, showStats: this._showStats,
       ...(this._tab === "notes" ? this.#ledgerContext() : { ledger: [], spentGroups: [], opening: "" }),
       spendingOpen: !!this._spendingOpen,
+      overviewWeapons: this._tab === "overview" ? await this.#overviewWeapons() : [], overviewOpen: this._weaponsOpen ?? true,
       reloading: this.document.items
         .filter(i => i.type === "weapon" && i.system.reloadProgress > 0)
         .map(i => ({ name: i.name, progress: i.system.reloadProgress, need: weaponInfo(i).longReload })),
@@ -234,6 +239,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await super._onRender(context, options);
     this.element.querySelectorAll("[data-item-field]").forEach(el => el.addEventListener("change", ev => this.#onItemField(ev)));
     // the Spending History stays open or closed as you left it, even when the sheet redraws
+    this.element.querySelector("details.overview-weapons")?.addEventListener("toggle", ev => { this._weaponsOpen = ev.currentTarget.open; });
     this.element.querySelector("details.spending")?.addEventListener("toggle", ev => { this._spendingOpen = ev.currentTarget.open; });
   }
 
@@ -435,6 +441,24 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (item) await rollWeaponAttack(this.document, item);
   }
 
+  /** The weapons pinned to the overview (with the other profiles of a multi-profile weapon), as rows. */
+  async #overviewWeapons() {
+    const items = overviewWeaponItems([...this.document.items]);
+    if (!items.length) return [];
+    const catalog = await getCatalog();
+    const ctx = { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] };
+    return items.map(i => gearRow(i, catalog, ctx));
+  }
+
+  /** Puts the weapon's stats in chat. */
+  static async #onShowWeapon(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (!item) return;
+    const catalog = await getCatalog();
+    const row = gearRow(item, catalog, { ammoClasses: ammoClassesIn(catalog.table("ammo")), items: [...this.document.items] });
+    await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this.document }), content: weaponCardHtml(row, { actorName: this.document.name }) });
+  }
+
   static async #onDualAttack() { await dualWieldAttack(this.document); }
 
   static async #onResolveJam(event, target) {
@@ -469,6 +493,7 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       { label: "Edit profile…", run: () => editProfile(item) },
       ...(isBlastPoncho(item) ? [{ label: item.system.spent ? "Repair (clear Spent)" : "Mark as spent", run: () => item.update({ "system.spent": !item.system.spent }) }] : []),
       ...(["armor", "gear", "mt"].includes(item.type) ? [{ label: "Advanced modifiers…", run: () => editModifiers(item) }] : []),
+      ...(item.type === "weapon" ? [{ label: "Show in chat", run: () => RangerSheet.#onShowWeapon.call(this, event, target) }] : []),
       { label: "Sell…", run: () => sellItem(this.document, item) },
       ...(item.type === "weapon" && item.system.attachments?.length ? [{ label: "Sell attachments…", run: () => sellAttachments(this.document, item) }] : []),
       { label: ignored ? "Count toward Load" : "Ignore Load", run: () => item.update({ "system.ignoreLoad": !ignored }) }

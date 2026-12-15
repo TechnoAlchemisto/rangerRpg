@@ -94,6 +94,37 @@
       </fieldset>
     </div>
 
+    {{#if overviewWeapons.length}}
+    <details class="overview-weapons" {{#if overviewOpen}}open{{/if}}>
+      <summary>Weapons <small>pinned from the Weapons tab</small></summary>
+      <div class="ow-list">
+        {{#each overviewWeapons}}
+        <div class="ow-row {{#if isSub}}sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}" data-item-id="{{id}}">
+          <div class="ow-name"><b>{{name}}</b>{{#if profile}} <span class="hint">profile {{profile.index}} of {{profile.count}}</span>{{/if}}
+            {{#if loadedAmmo}}<span class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</span>{{/if}}
+            {{#if noAmmo}}<span class="ammo-warn" data-tooltip="You have no {{ammoClass}} ammo with rounds left.">⚠ No {{ammoClass}} ammo</span>{{/if}}
+            {{#if jam}}<span class="status-line">⚠ {{jamLabel}} malfunction: jammed</span>{{/if}}
+            {{#if broken}}<span class="status-line">⚠ Broken (needs repair)</span>{{/if}}
+            {{#if reloading}}<span class="hint">Reloading {{reloadProgress}} / {{reloadNeed}}</span>{{/if}}
+          </div>
+          {{#if hasRounds}}<div class="ow-rounds nowrap" data-tooltip="Rounds loaded / capacity">
+            <input class="mod" type="number" min="0" data-item-field="system.rounds" value="{{rounds}}" aria-label="Rounds loaded"><span class="sep">/</span>{{#if capEditable}}<input class="mod" type="number" min="0" data-item-field="system.capacityMax" value="{{capMax}}" placeholder="max" aria-label="Capacity">{{else}}<b class="max">{{capMax}}</b>{{/if}}{{#if capType}} <span class="hint">{{capType}}</span>{{/if}}
+          </div>{{/if}}
+          <div class="actions">
+            {{#if jam}}<button type="button" class="danger resolve-jam" data-action="resolveJam" data-tooltip="Takes a {{jamAction}} to clear">Resolve {{jamLabel}} Malfunction</button>
+            {{else}}{{#if broken}}<button type="button" data-action="markRepaired" data-tooltip="Repairs are done outside of combat. Brings Condition to -2.">Repair</button>
+            {{else}}
+            <button type="button" class="primary attack" data-action="rollAttack" {{#if depleted}}disabled data-tooltip="Depleted: set the quantity on the Weapons tab"{{else}}{{#if reloading}}disabled data-tooltip="Mid-reload"{{/if}}{{/if}}>Attack</button>
+            {{#if canReload}}<button type="button" class="reload" data-action="reloadWeapon" {{#if reloadDisabled}}disabled{{/if}} data-tooltip="{{reloadHint}}">Reload</button>{{/if}}
+            {{/if}}{{/if}}
+            <button type="button" data-action="showWeapon" data-tooltip="Show this weapon's stats in chat">Show</button>
+          </div>
+        </div>
+        {{/each}}
+      </div>
+    </details>
+    {{/if}}
+
     <fieldset>
       <legend>Quick rolls <small>Click a skill to roll it.</small></legend>
       <div class="rollgrid">
@@ -238,6 +269,7 @@
                 {{#if broken}}<div class="status-line">⚠ Broken (needs repair)</div>{{/if}}
                 {{#if canMaintain}}<label class="dual-check" data-tooltip="Downtime upgrade: negates one malfunction, then wears off"><input type="checkbox" data-item-field="system.wellMaintained" {{checked wellMaintained}}> Well maintained</label>{{/if}}
                 {{#if canMount}}<label class="dual-check" data-tooltip="Superheavy weapons need mounting: -6 accuracy and +4 recoil without it. Powered armor waives this."><input type="checkbox" data-item-field="system.mounted" {{checked mounted}}> Mounted</label>{{/if}}
+                {{#if isWeapon}}{{#unless isSub}}<label class="dual-check" data-tooltip="Pin this weapon to the top of the Overview tab so it can be rolled, reloaded and shown from there"><input type="checkbox" data-item-field="system.onOverview" {{checked onOverview}}> Show on overview</label>{{/unless}}{{/if}}
                 {{#if dual.can}}<label class="dual-check" data-tooltip="Hold this weapon in a hand to dual wield (two at a time)"><input type="checkbox" data-item-field="system.dualWield" {{checked dual.on}}> Dual wield</label>{{/if}}
                 {{#if attach.count}}<div class="attach-chips">{{#each attach.rows}}<span class="chip attach {{#if bad}}bad{{else}}{{#if manual}}manual{{/if}}{{/if}}" data-tooltip="{{name}}{{#if changes.length}}: {{#each changes}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}{{#each problems}} | {{icon}} {{text}}{{/each}}">{{code}}</span>{{/each}}</div>{{/if}}
               </td>
