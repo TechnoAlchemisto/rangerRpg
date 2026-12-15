@@ -8,10 +8,10 @@ const summary = c => `${c.name}: Shield ${c.shield.value}, Armor ${c.armor.value
 /**
  * Ask the GM which creature takes the hits and what its defenses are. Blank number fields count as 0.
  * hits: [{ n, damage, pen, appliedTo }], creatures: undefeated creatures, onDefeat(id): marks one defeated,
- * npcs: [{ uuid, label }] enemies on the scene. Picking one puts the damage on its own sheet and ignores the fields below.
+ * npcs: [{ uuid, label }] enemies on the scene, otherNpcs: the world's other enemy and vehicle actors. Picking one puts the damage on its own sheet and ignores the fields below.
  * Resolves to the field values, or null if cancelled.
  */
-export async function promptResolve({ title, weaponName, hits, creatures, defaultName, onDefeat, npcs = [] }) {
+export async function promptResolve({ title, weaponName, hits, creatures, defaultName, onDefeat, npcs = [], otherNpcs = [] }) {
   const options = creatures.map(c => `<option value="${esc(c.id)}">${esc(summary(c))}</option>`).join("");
   const shotsBlock = hits.length > 1 ? `
     <fieldset class="shots"><legend>Shots to apply</legend>
@@ -26,10 +26,11 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
     ${shotsBlock}
     <label>Creature
       <span class="row">
-        <select name="creature"><option value="">New creature</option>${npcs.length ? `<optgroup label="Enemies in this scene">${npcs.map(n => `<option value="npc:${esc(n.uuid)}">${esc(n.label)}</option>`).join("")}</optgroup>` : ""}${creatures.length ? `<optgroup label="Creatures you're tracking">${options}</optgroup>` : ""}</select>
+        <select name="creature"><option value="">New creature</option>${npcs.length ? `<optgroup label="Enemies in this scene">${npcs.map(n => `<option value="npc:${esc(n.uuid)}">${esc(n.label)}</option>`).join("")}</optgroup>` : ""}${otherNpcs.length ? `<optgroup label="Enemies not in this scene">${otherNpcs.map(n => `<option value="npc:${esc(n.uuid)}">${esc(n.label)}</option>`).join("")}</optgroup>` : ""}${creatures.length ? `<optgroup label="Non-actor creatures">${options}</optgroup>` : ""}</select>
         <button type="button" data-defeat hidden>Mark defeated</button>
       </span>
     </label>
+    <p class="hint" data-creaturenote data-tooltip="Quick trackers kept in the world for something with no actor: pick New creature and fill in its defenses below, and it is saved so you can hit it again later. It has no sheet.">Enemies are actors with sheets. <b>New creature</b> and the <b>Non-actor creatures</b> list are quick trackers with no sheet: you type in their defenses here.</p>
     <p class="hint" data-npcnote hidden>The damage is worked out from this enemy's own sheet (its shield, armor and HP as they are now) and put on it.</p>
     <div data-manual>
     <label>Name (optional)<input type="text" name="name" placeholder="${esc(defaultName)}"></label>
@@ -105,6 +106,7 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
         const npc = f.creature.value.startsWith("npc:");
         form.querySelector("[data-manual]").hidden = npc;
         form.querySelector("[data-npcnote]").hidden = !npc;
+        form.querySelector("[data-creaturenote]").hidden = npc;
         if (npc) defeatBtn.hidden = true; else fill(list.find(c => c.id === f.creature.value));
       };
       f.creature.addEventListener("change", pick);

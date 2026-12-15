@@ -91,6 +91,7 @@
       {{else}}<p class="hint">Nothing yet.</p>{{/each}}
       </div>
       {{/if}}{{/if}}
+      {{#if dualReady}}<button type="button" class="primary dual-attack" data-action="dualAttack" data-tooltip="Full attack with each dual wielded weapon: one attack window per weapon, with the dual wielding penalties filled in.">Dual wield attack</button>{{/if}}
       {{#each gearAttacks}}
       <div class="npc-attack" data-attack-id="{{id}}" data-item-id="{{id}}">
         <div class="attack-row">
@@ -101,6 +102,7 @@
             {{#if loadedAmmo}}<div class="hint">Loaded: {{loadedAmmo}}</div>{{/if}}
           </div>
           {{#if limited}}<span class="ammo">{{ammo}} / {{ammoMax}}</span>{{/if}}
+          {{#if dualOk}}<label class="check" data-tooltip="Dual wield: tick two weapons, then use the Dual wield attack button. Sidearms are best; other weapons are used one-handed with heavy penalties."><input type="checkbox" data-action="toggleDual" {{checked dual}}> Dual</label>{{/if}}
           {{#if canReload}}<button type="button" data-action="reloadGear" data-tooltip="Reload this weapon">Reload</button>{{/if}}
         </div>
       </div>

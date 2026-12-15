@@ -1,7 +1,7 @@
 import { RANGER } from "../config.mjs";
 import { option } from "../options.mjs";
 import { deriveStats, weaponSkillValue, crossTrainingNote, crossTrainingLevel, loadMovement } from "../rules.mjs";
-import { modifierTotals } from "../modifiers.mjs";
+import { modifierTotals, certModifierTotals, hasCertNamed } from "../modifiers.mjs";
 import { attachmentTotals } from "../attachments.mjs";
 import { weaponCount } from "../gear/weapon.mjs";
 
@@ -77,11 +77,17 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
   }
 
   prepareDerivedData() {
-    const mods = modifierTotals(this.parent?.items ?? []); // equipped gear and armor that change stats
+    const items = this.parent?.items ?? [];
+    const mods = modifierTotals(items); // equipped gear and armor that change stats
+    const certMods = certModifierTotals(items); // certifications that are flat bonuses (Pack Mule, Lightning Reflexes...)
     const bonus = { ...this.bonus };
-    for (const [k, v] of Object.entries(mods.totals)) bonus[k] = (bonus[k] ?? 0) + v;
-    const d = deriveStats({ attrs: this.attrs, level: this.level, powered: this.powered, bonus });
-    d.modSources = mods.sources;
+    for (const t of [mods.totals, certMods.totals]) for (const [k, v] of Object.entries(t)) bonus[k] = (bonus[k] ?? 0) + v;
+    const meleeExpert = hasCertNamed(items, "Melee Expert");
+    const d = deriveStats({ attrs: this.attrs, level: this.level, powered: this.powered, bonus, meleeExpert });
+    d.meleeExpert = meleeExpert;
+    d.exoticCrit = hasCertNamed(items, "Exotic Deadliness") ? 1 : 0; // +1 crit range with exotic weapons
+    d.modSources = { ...mods.sources };
+    for (const [k, list] of Object.entries(certMods.sources)) d.modSources[k] = [...(d.modSources[k] ?? []), ...list];
     this.health.hp.max = d.maxHP; // lets token bars read value/max
 
     let gearLoad = 0, ammoLoad = 0, certSpent = 0, civilSpent = 0, droppedLoad = 0;
@@ -108,7 +114,7 @@ export class RangerActorData extends foundry.abstract.TypeDataModel {
     d.effectiveLoad = d.simpleLoad ? (this.overweight ? d.maxLoad + 1 : 0) : d.load;
     d.overloaded = d.effectiveLoad > d.maxLoad;
     d.baseSpeed = d.speed; // before the Load penalty
-    Object.assign(d, loadMovement(d.effectiveLoad, d.maxLoad, d.speed, this.bonus.advance));
+    Object.assign(d, loadMovement(d.effectiveLoad, d.maxLoad, d.speed, bonus.advance));
     d.cashLeft = Math.round(this.cash * 100) / 100;
     d.certSpent = certSpent;
     d.certUnspent = this.certPoints - certSpent;

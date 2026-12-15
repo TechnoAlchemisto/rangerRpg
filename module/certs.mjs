@@ -122,12 +122,15 @@ const ATTACK_WORDS = /\b(attacks?|aim(?:ing)?|crit|hit|damage|fire|shoot|recoil|
  * A rough match on the certification's text (weapon types it names, and attack words): a reminder, never a rule.
  * `info` is weaponInfo(): { melee, thrown, typeSkills, sidearm }.
  */
+/** Certifications whose effect the sheet applies itself, so they are not listed as reminders. */
+const APPLIED = new Set(["melee expert", "exotic deadliness"]);
+
 export function certsForAttack(certs, info) {
   const types = new Set(info.typeSkills ?? []);
   if (info.melee) types.add("melee");
   if (info.thrown) types.add("ordnance");
   return certs.filter(c => {
-    if (c.section === "civil") return false;
+    if (c.section === "civil" || APPLIED.has(plain(c.name))) return false;
     const hay = `${c.name}\n${c.description ?? c.text ?? ""}`;
     if (!ATTACK_WORDS.test(hay)) return false;
     const named = TYPE_WORDS.filter(([, re]) => re.test(hay)).map(([k]) => k);

@@ -1,11 +1,14 @@
 import { weaponInfo } from "./gear/weapon.mjs";
 import { canDualWield, dualHands } from "./attack.mjs";
 import { debugOf, rollWeaponAttack } from "./attack-roll.mjs";
+import { npcAttack } from "./npc-attack.mjs";
+import { loadoutWeapons } from "./npc-gear.mjs";
 
 const MAX_DUAL = 2;
 
 /** Weapons currently marked as dual wielded (first fire mode of each weapon only). */
-const flagged = actor => actor.items.filter(i => i.type === "weapon" && i.system.dualWield && !(i.system.profile?.index > 0));
+export const flagged = actor => (actor.type === "npc" ? loadoutWeapons(actor) : actor.items.filter(i => i.type === "weapon"))
+  .filter(i => i.system.dualWield && !(i.system.profile?.index > 0)); // an NPC wields what is in its loadout
 
 /** Mark or unmark a weapon. Only two at a time unless the debug option lifts the limit. Returns false if it was refused. */
 export async function setDualWield(actor, item, on) {
@@ -39,7 +42,8 @@ export async function dualWieldAttack(actor) {
   const infos = weapons.map(w => weaponInfo(w));
   for (let i = 0; i < weapons.length; i++) {
     const hands = dualHands(infos[i], infos.filter((_, j) => j !== i));
-    const done = await rollWeaponAttack(actor, weapons[i], { dual: { label: `${i + 1} of ${weapons.length}`, hands } });
+    const dual = { label: `${i + 1} of ${weapons.length}`, hands };
+    const done = actor.type === "npc" ? await npcAttack(actor, weapons[i].id, { dual }) : await rollWeaponAttack(actor, weapons[i], { dual });
     if (done !== true) return; // cancelled or couldn't fire: stop here
   }
 }

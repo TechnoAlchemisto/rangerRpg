@@ -30,7 +30,7 @@ export async function rollWeaponAttack(actor, item, opts = {}) {
   const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
 
   const target = game.user.targets.first();
-  const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen };
+  const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen, exoticCrit: d.exoticCrit };
   const preset = opts.dual ? { title: `Dual wield ${opts.dual.label}: ${info.name}`, label: `Dual wield ${opts.dual.label}`, hands: opts.dual.hands, attackType: "full" } : null;
   const owned = actor.items.filter(i => i.type === "certification").map(i => ({ name: i.name, ...i.system }));
   const certHints = certsForAttack(owned, info).map(c => ({ name: c.name, used: !!c.used && !!String(c.limit ?? "").trim(), line: costLine(c), text: c.description }));
@@ -72,7 +72,7 @@ async function executeAttack(actor, item, o, { targetName = null, resume = null,
   const catalog = await getCatalog();
   const info = weaponInfo(item, { body: sys.attrs.body, powered: !!sys.powered });
   const target = targetName ? { name: targetName } : null;
-  const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen };
+  const actorData = { weaponSkills: d.weaponSkills, meleePen: d.meleePen, exoticCrit: d.exoticCrit };
   const mods = computeModifiers(info, actorData, o);
   if (!free && mods.ammoSpent > info.rounds) { ui.notifications.warn(`${item.name} has only ${info.rounds} round(s) loaded.`); return false; }
 
