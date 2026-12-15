@@ -636,9 +636,18 @@
 .ranger-sheet .item-card.vehicle .eff { font-size: 16px; font-weight: 700; }
 .ranger-sheet .item-card.ammo-card .ic-fields .fld-row { gap: 6px; }
 
-/* weapon card top strip: ammo alert, then the Show on overview box */
-.ranger-sheet .ic-top { display: flex; margin: 0 0 6px; }
-.ranger-sheet .ic-top .ammo-warn { display: inline-block; max-width: none; margin: 0; padding: 3px 10px; font-size: 13px; }
+/* weapon card: the alert sits above ROUNDS, the show-on-overview box above Item, the loaded ammo under ROUNDS.
+   They are grid items of .ic-main placed by row; the zero-width wrapper keeps a wide label from stretching the column. */
+.ranger-sheet .ic-main > .ic-name { grid-row: 2; grid-column: 1; }
+.ranger-sheet .ic-main > .ic-fields { grid-row: 2; grid-column: 2; }
+.ranger-sheet .ic-main > .ic-actions { grid-row: 2; grid-column: 3; }
+.ranger-sheet .ic-main > .ic-menu { grid-row: 2; grid-column: 4; }
+.ranger-sheet .ic-over { width: 0; overflow: visible; white-space: nowrap; }
+.ranger-sheet .ic-pin { grid-row: 1; grid-column: 1; width: auto; margin-bottom: 6px; justify-self: start; }
+.ranger-sheet .ic-alert { grid-row: 1; grid-column: 2; margin-bottom: 6px; }
+.ranger-sheet .ic-ammo { grid-row: 3; grid-column: 2; margin-top: 6px; }
+.ranger-sheet .ic-alert .ammo-warn { display: inline-block; max-width: none; margin: 0; padding: 3px 10px; font-size: 13px; }
+.ranger-sheet .ic-ammo .loaded-ammo { display: inline-block; max-width: none; margin: 0; }
 .ranger-sheet .pin-box { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; padding: 3px 10px; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--pine, #2f4f3e); background: color-mix(in srgb, var(--pine, #2f4f3e) 12%, #fff); border: 1.5px solid var(--pine, #2f4f3e); border-radius: 6px; cursor: pointer; white-space: nowrap; }
 .ranger-sheet .pin-box:has(input:checked) { color: #fff; background: var(--pine, #2f4f3e); }
 .ranger-sheet .pin-box input { margin: 0; }
