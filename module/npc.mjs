@@ -33,7 +33,7 @@ export const npcSkills = (keys, mod) => Object.fromEntries(keys.map(k => [k, n0(
 
 export const blankAttack = id => ({ id, name: "New attack", hit: 0, damage: "1d6", pen: 0, auto: 1, range: 0, recoil: 0, tags: "", melee: false, ammo: 0, ammoMax: 0, note: "" });
 export const blankLoadout = (id, attackId, name = "Default") => ({
-  id, name, attacks: [blankAttack(attackId)], armorMax: 0, rating: 0, resist: 0, deflect: 0, ablative: 0, shieldMax: 0, mitigation: 0, suit: false, note: ""
+  id, name, attacks: [blankAttack(attackId)], armorMax: 0, rating: 0, resist: 0, deflect: 0, ablative: 0, shieldMax: 0, mitigation: 0, shieldAblative: 0, suit: false, note: ""
 });
 
 /** An empty set to build from scratch: no attacks, no gear, no armor. Marked so the sheet can tell it apart from the presets. */
@@ -55,6 +55,7 @@ export function loadoutUpdate(loadout) {
     "system.health.ablative.value": pos(L.ablative), "system.health.ablative.max": pos(L.ablative),
     "system.health.shieldHp.value": pos(L.shieldMax), "system.health.shieldHp.max": pos(L.shieldMax),
     "system.health.shieldHp.mitigation": pos(L.mitigation),
+    "system.health.shieldAblative.value": pos(L.shieldAblative), "system.health.shieldAblative.max": pos(L.shieldAblative),
     "system.suit": !!L.suit
   };
 }

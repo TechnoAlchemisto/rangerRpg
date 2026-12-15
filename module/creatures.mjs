@@ -25,7 +25,7 @@ export function creatureFromFields(f, existing = null) {
     id: existing?.id ?? foundry.utils.randomID(),
     name: f.name?.trim() || existing?.name || nextName(),
     defeated: false,
-    shield: { value: num(f.shield), max: prior?.shield.max ?? 0, mitigation: num(f.mitigation) },
+    shield: { value: num(f.shield), max: prior?.shield.max ?? 0, mitigation: num(f.mitigation), ablative: { value: num(f.shieldAblative), max: Math.max(prior?.shield.ablative?.max ?? 0, num(f.shieldAblative)) } },
     armor: { value: num(f.armor), max: prior?.armor.max ?? 0, rating: num(f.rating), resist: num(f.resist), deflect: num(f.deflect), suit: !!f.suit, ablative: { value: num(f.ablative), max: Math.max(prior?.armor.ablative.max ?? 0, num(f.ablative)) } },
     hp: { value: hpValue, max: prior?.hp.max ?? 0, resist: num(f.hpResist) }
   };

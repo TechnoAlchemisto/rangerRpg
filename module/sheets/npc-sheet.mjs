@@ -23,7 +23,7 @@ const id = () => foundry.utils.randomID();
 /** A loadout number and the sheet field it controls while that loadout is the one in use. */
 const LIVE = {
   armorMax: "system.health.armorHp", rating: "system.health.armorRating", resist: "system.health.resist", deflect: "system.health.deflect",
-  ablative: "system.health.ablative", shieldMax: "system.health.shieldHp", mitigation: "system.health.shieldHp.mitigation", suit: "system.suit"
+  ablative: "system.health.ablative", shieldAblative: "system.health.shieldAblative", shieldMax: "system.health.shieldHp", mitigation: "system.health.shieldHp.mitigation", suit: "system.suit"
 };
 
 /** The light NPC sheet: a compact play view with attack buttons, and an edit view for the stat block, loadouts and abilities. */
@@ -69,6 +69,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // in the order damage gets through: shield, ablative plating, armor, then HP
     const bars = [
       ...(h.shieldHp.max > 0 || h.shieldHp.value > 0 ? [bar("shield", "Shield", h.shieldHp.value, h.shieldHp.max, "system.health.shieldHp.value", "system.health.shieldHp.max")] : []),
+      ...(h.shieldAblative?.max > 0 ? [bar("ablative", "Shield ablative", h.shieldAblative.value, h.shieldAblative.max, "system.health.shieldAblative.value", "system.health.shieldAblative.max")] : []),
       ...(h.ablative.max > 0 ? [bar("ablative", "Ablative", h.ablative.value, h.ablative.max, "system.health.ablative.value", "system.health.ablative.max")] : []),
       ...(h.armorHp.max > 0 || h.armorHp.value > 0 ? [bar("armor", "Armor", h.armorHp.value, h.armorHp.max, "system.health.armorHp.value", "system.health.armorHp.max")] : []),
       bar("hp", "HP", h.hp.value, h.hp.max, "system.health.hp.value", "system.health.hp.max")
@@ -159,8 +160,8 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   #live(key, value, old) {
     const base = LIVE[key], h = this.document.system.health;
-    if (["armorMax", "ablative", "shieldMax"].includes(key)) {
-      const pool = key === "armorMax" ? h.armorHp : key === "ablative" ? h.ablative : h.shieldHp;
+    if (["armorMax", "ablative", "shieldMax", "shieldAblative"].includes(key)) {
+      const pool = key === "armorMax" ? h.armorHp : key === "ablative" ? h.ablative : key === "shieldAblative" ? h.shieldAblative : h.shieldHp;
       const full = pool.value >= pool.max; // a pool that was full stays full
       return { [`${base}.max`]: Math.max(0, Number(value) || 0), ...(full || pool.value > value ? { [`${base}.value`]: Math.max(0, Number(value) || 0) } : {}) };
     }
@@ -253,7 +254,7 @@ export class NpcSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     await restoreGear(this.document);
     await this.document.update({
       "system.health.hp.value": h.hp.max, "system.health.armorHp.value": h.armorHp.max, "system.health.shieldHp.value": h.shieldHp.max,
-      "system.health.ablative.value": h.ablative.max, "system.loadouts": loadouts
+      "system.health.ablative.value": h.ablative.max, "system.health.shieldAblative.value": h.shieldAblative?.max ?? 0, "system.loadouts": loadouts
     });
   }
 

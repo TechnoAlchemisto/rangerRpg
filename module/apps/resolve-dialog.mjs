@@ -37,7 +37,7 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
     <fieldset><legend>Shield</legend>
       <div class="cols">${num("shield", "Amount", 'min="0"')}
         <label class="check"><input type="checkbox" name="advShield"> Advanced</label></div>
-      <div class="cols adv" data-adv="shield" hidden>${num("mitigation", "Mitigation (reduces each hit)", 'min="0"')}</div>
+      <div class="cols adv" data-adv="shield" hidden><div class="cols two">${num("mitigation", "Mitigation (reduces each hit)", 'min="0"')}${num("shieldAblative", "Ablative uses", 'min="0"')}</div></div>
     </fieldset>
 
     <fieldset><legend>Armor</legend>
@@ -67,7 +67,7 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
           const shots = [...button.form.querySelectorAll("[name=shot]")].filter(e => e.type === "hidden" || e.checked).map(e => Number(e.value));
           return {
             creatureId: f.creature.value && !f.creature.value.startsWith("npc:") ? f.creature.value : null, npcUuid: f.creature.value.startsWith("npc:") ? f.creature.value.slice(4) : null, name: f.name.value,
-            shield: f.shield.value, mitigation: f.advShield.checked ? f.mitigation.value : "",
+            shield: f.shield.value, mitigation: f.advShield.checked ? f.mitigation.value : "", shieldAblative: f.advShield.checked ? f.shieldAblative.value : "",
             armor: f.armor.value, rating: f.rating.value, resist: f.resist.value, deflect: f.deflect.value, ablative: f.ablative.value, suit: f.suit.checked,
             hp: f.hp.value, hpResist: f.advHp.checked ? f.hpResist.value : "",
             shots
@@ -88,10 +88,10 @@ export async function promptResolve({ title, weaponName, hits, creatures, defaul
       };
       const fill = c => {
         f.name.value = c?.name ?? "";
-        f.shield.value = val(c?.shield.value); f.mitigation.value = val(c?.shield.mitigation);
+        f.shield.value = val(c?.shield.value); f.mitigation.value = val(c?.shield.mitigation); f.shieldAblative.value = val(c?.shield.ablative?.value);
         f.armor.value = val(c?.armor.value); f.rating.value = val(c?.armor.rating); f.resist.value = val(c?.armor.resist); f.deflect.value = val(c?.armor.deflect); f.ablative.value = val(c?.armor.ablative?.value); f.suit.checked = !!c?.armor.suit;
         f.hp.value = val(c?.hp.value); f.hpResist.value = val(c?.hp.resist);
-        f.advShield.checked = !!c?.shield.mitigation;
+        f.advShield.checked = !!(c?.shield.mitigation || c?.shield.ablative?.value);
         f.advHp.checked = !!c?.hp.resist;
         defeatBtn.hidden = !c;
         showAdv();
