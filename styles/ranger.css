@@ -106,9 +106,9 @@
 .ranger-roll .adv-toggle button { height: 36px; }
 .ranger-roll .adv-toggle button[aria-pressed="true"] { background: #246a8a; color: #fff; border-color: #246a8a; font-weight: 700; }
 
-/* ---- vitals now has 7 cells ---- */
-.ranger-sheet .vitals { grid-template-columns: repeat(7, 1fr); }
-@media (max-width: 560px) { .ranger-sheet .vitals { grid-template-columns: repeat(4, 1fr); } }
+/* ---- vitals: 6 cells (Cash lives under the name) ---- */
+.ranger-sheet .vitals { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 560px) { .ranger-sheet .vitals { grid-template-columns: repeat(3, 1fr); } }
 
 /* ---- inventory ---- */
 .ranger-sheet .scroll { overflow-x: auto; }
@@ -554,3 +554,60 @@
 /* "No ammo" alert is a button now */
 .ranger-sheet button.ammo-warn { border: 0; cursor: pointer; font-family: inherit; }
 .ranger-sheet button.ammo-warn:hover { filter: brightness(1.15); }
+
+/* ---- Item cards: weapons, armor, shields, gear (one layout for all) ---- */
+.ranger-sheet .metabar .cash-btn { font-size: 17px; padding: 4px 14px; font-weight: 600; }
+.ranger-sheet .metabar .cash-btn b { font-size: 20px; }
+
+.ranger-sheet .item-list { display: flex; flex-direction: column; gap: 8px; }
+.ranger-sheet .item-card { border: 1px solid var(--line); border-radius: 4px; background: #eceee3; padding: 8px 10px 6px; }
+.ranger-sheet .item-card.sub { margin-left: 16px; border-left: 3px solid var(--flag); }
+.ranger-sheet .item-card.jammed, .ranger-sheet .item-card.broken-row { background: #f0d3cc; outline: 2px solid var(--alert); outline-offset: -2px; }
+
+/* the top line: every field is a labelled box, bottoms aligned, so the inputs sit on one line */
+.ranger-sheet .ic-main { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.ranger-sheet .fld { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.ranger-sheet .fld > span { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
+.ranger-sheet .fld input[type=text], .ranger-sheet .fld input[type=number] { height: 28px; box-sizing: border-box; }
+.ranger-sheet .fld-row { display: flex; align-items: center; gap: 4px; height: 28px; }
+.ranger-sheet .fld .same { height: 28px; display: flex; align-items: center; font-size: 12px; color: var(--ink-soft); font-style: normal; }
+.ranger-sheet .ic-name { flex: 1 1 200px; min-width: 160px; }
+.ranger-sheet .ic-fields { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.ranger-sheet .ic-fields input.mod { width: 58px; }
+.ranger-sheet .ic-fields input.wide-num { width: 72px; }
+
+/* buttons in two columns */
+.ranger-sheet .ic-actions { display: grid; grid-template-columns: repeat(2, minmax(78px, auto)); gap: 4px; align-self: flex-start; margin-left: auto; }
+.ranger-sheet .ic-actions button { width: 100%; margin: 0; white-space: normal; line-height: 1.2; padding: 4px 8px; }
+.ranger-sheet .ic-actions button.equip, .ranger-sheet .ic-actions button.resolve-jam, .ranger-sheet .ic-actions button.dual,
+.ranger-sheet .ic-actions button[data-action=markRepaired], .ranger-sheet .ic-actions button[data-action=fitLoose] { grid-column: 1 / -1; }
+
+/* menu and open buttons: their own column, away from the action buttons */
+.ranger-sheet .ic-menu { display: flex; flex-direction: column; gap: 2px; align-self: flex-start; padding-left: 8px; border-left: 1px solid var(--line); }
+.ranger-sheet .ic-menu button.icon { font-size: 18px; line-height: 1; padding: 2px 6px; }
+
+/* chips, checkboxes, ammo status */
+.ranger-sheet .ic-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 6px; }
+.ranger-sheet .ic-meta .chip, .ranger-sheet .ic-meta .loaded-ammo, .ranger-sheet .ic-meta .ammo-warn, .ranger-sheet .ic-meta .attach-chips { margin: 0; }
+.ranger-sheet .ic-meta .loaded-ammo, .ranger-sheet .ic-meta .ammo-warn { display: inline-block; max-width: none; margin-top: 0; }
+.ranger-sheet .ic-meta .reloadbar { margin-top: 0; min-width: 160px; }
+.ranger-sheet .ic-meta .dual-check { margin: 0; }
+.ranger-sheet .ic-meta .status-line { margin: 0; }
+
+/* stats: big, boxed, easy to scan */
+.ranger-sheet .ic-detail { margin-top: 6px; padding: 8px 10px; background: #dde0d1; border-radius: 3px; }
+.ranger-sheet dl.statstrip { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.ranger-sheet dl.statstrip > div { display: flex; flex-direction: column; min-width: 62px; padding: 3px 10px 4px; background: #f6f7f0; border: 1px solid var(--line); border-left: 3px solid var(--pine); border-radius: 3px; }
+.ranger-sheet dl.statstrip dt { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); }
+.ranger-sheet dl.statstrip dd { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); white-space: pre-line; }
+.ranger-sheet dl.statstrip > div.minor { background: transparent; border-color: transparent; border-left-color: var(--line); }
+.ranger-sheet dl.statstrip > div.minor dd { font-size: 13px; font-weight: 600; }
+.ranger-sheet dl.statstrip > div.wide { flex: 1 0 100%; flex-direction: row; align-items: baseline; gap: 8px; }
+.ranger-sheet dl.statstrip > div.wide dd { font-size: 14px; }
+.ranger-sheet .ic-detail .tagrow { margin: 2px 0; }
+.ranger-sheet .ic-detail p.itemdesc { margin: 4px 0 0; }
+
+/* note: at the bottom of the card, with the stats */
+.ranger-sheet .ic-note { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.ranger-sheet .ic-note > span { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); }
+.ranger-sheet .ic-note input { flex: 1; height: 26px; box-sizing: border-box; }

@@ -514,7 +514,8 @@ export class RangerSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       ...(item.type === "weapon" ? [{ label: "Show in chat", run: () => RangerSheet.#onShowWeapon.call(this, event, target) }] : []),
       { label: "Sell…", run: () => sellItem(this.document, item) },
       ...(item.type === "weapon" && item.system.attachments?.length ? [{ label: "Sell attachments…", run: () => sellAttachments(this.document, item) }] : []),
-      { label: ignored ? "Count toward Load" : "Ignore Load", run: () => item.update({ "system.ignoreLoad": !ignored }) }
+      { label: ignored ? "Count toward Load" : "Ignore Load", run: () => item.update({ "system.ignoreLoad": !ignored }) },
+      { label: item.system.profile ? "Remove weapon and all profiles…" : "Remove…", run: () => RangerSheet.#onDeleteGear.call(this, event, target) }
     ]);
   }
 
