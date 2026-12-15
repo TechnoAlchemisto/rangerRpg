@@ -63,7 +63,7 @@ async function resolveOnEnemy(message, { r, data, chosen, applied }) {
   const current = targetFromActor(target);
   const result = resolveShots(current, chosen, data.weapon);
   const c = result.creature;
-  const snap = t => ({ hp: t.hp.value, armor: t.armor.value, shield: t.shield.value, ablative: t.armor.ablative.value });
+  const snap = t => ({ hp: t.hp.value, armor: t.armor.value, shield: t.shield.value, shieldAb: t.shield.ablative.value, ablative: t.armor.ablative.value });
   await target.update(damageUpdate(current, c));
   const marks = Object.fromEntries(chosen.map(h => [h.n, target.name]));
   await message.setFlag("ranger", "applied", { ...applied, ...marks });
@@ -108,10 +108,10 @@ async function undoOnEnemy(message, r, button) {
   const target = fromUuidSync(r.npcUuid);
   if (!target) return ui.notifications.warn("That enemy can't be found any more.");
   const h = target.system.health;
-  if (h.hp.value !== r.after.hp || h.armorHp.value !== r.after.armor || h.shieldHp.value !== r.after.shield || (h.ablative?.value ?? 0) !== r.after.ablative) {
+  if (h.hp.value !== r.after.hp || h.armorHp.value !== r.after.armor || h.shieldHp.value !== r.after.shield || (h.shieldAblative?.value ?? 0) !== (r.after.shieldAb ?? h.shieldAblative?.value ?? 0) || (h.ablative?.value ?? 0) !== r.after.ablative) {
     return ui.notifications.warn(`${target.name} has changed since this resolve (another attack or edit), so it can't be undone automatically.`);
   }
-  await target.update({ "system.health.hp.value": r.before.hp, "system.health.armorHp.value": r.before.armor, "system.health.shieldHp.value": r.before.shield, ...(h.ablative?.max > 0 ? { "system.health.ablative.value": r.before.ablative } : {}) });
+  await target.update({ "system.health.hp.value": r.before.hp, "system.health.armorHp.value": r.before.armor, "system.health.shieldHp.value": r.before.shield, ...(r.before.shieldAb != null && h.shieldAblative?.max > 0 ? { "system.health.shieldAblative.value": r.before.shieldAb } : {}), ...(h.ablative?.max > 0 ? { "system.health.ablative.value": r.before.ablative } : {}) });
   const attackMsg = game.messages.get(r.attack);
   if (attackMsg) {
     const applied = { ...(attackMsg.getFlag("ranger", "applied") ?? {}) };
@@ -127,7 +127,7 @@ async function undoOnEnemy(message, r, button) {
 function reportHtml({ data, saved, result, chosen }) {
   const c = result.creature;
   const rows = result.hits.map(h => `
-    <tr><td>${h.n}</td><td>${damageNumber(h.damage, [...(chosen.find(c => c.n === h.n)?.source ?? []), ...h.steps])}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>`).join("");
+    <tr><td>${h.n}</td><td>${damageNumber(h.damage, [...(chosen.find(c => c.n === h.n)?.source ?? []), ...h.steps])}</td><td>${h.shield ? `−${h.shield}` : h.shieldAblative ? `−${h.shieldAblative} ablative` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>`).join("");
   const flags = [];
   if (result.staggered) flags.push("Staggered: took HP damage, so it can't Advance on its next turn.");
   if (result.lostHalfAction) flags.push("Lost a half action to penetration (doesn't stack).");
@@ -141,7 +141,7 @@ function reportHtml({ data, saved, result, chosen }) {
   <div class="ranger-resolve-card">
     <header><strong>${esc(saved.name)}</strong><span>${esc(data.weapon.name)} (${esc(data.actor)}), ${chosen.length} hit${chosen.length === 1 ? "" : "s"}</span></header>
     <table><thead><tr><th>Shot</th><th>Dmg</th><th>Shield</th><th>Armor</th><th>HP</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)}${c.armor.ablative?.max > 0 ? ` · Ablative ${pool(c.armor.ablative.value, c.armor.ablative.max)}` : ""} · Armor ${pool(c.armor.value, c.armor.max)} · HP ${pool(c.hp.value, c.hp.max)}</p>
+    <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)}${c.shield.ablative?.max > 0 ? ` (ablative ${pool(c.shield.ablative.value, c.shield.ablative.max)})` : ""}${c.armor.ablative?.max > 0 ? ` · Ablative ${pool(c.armor.ablative.value, c.armor.ablative.max)}` : ""} · Armor ${pool(c.armor.value, c.armor.max)} · HP ${pool(c.hp.value, c.hp.max)}</p>
     ${flags.map(f => `<p class="flag">${esc(f)}</p>`).join("")}
     ${check}
     <div class="report-buttons">

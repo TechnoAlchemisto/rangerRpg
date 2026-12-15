@@ -515,3 +515,14 @@
 .ranger-library tr.poor button[data-action=addItem] { color: #b3412e; border-color: #b3412e; background: #b3412e1f; }
 .ranger-library .buy-cost { font-size: 11px; text-align: center; margin-top: 2px; opacity: .85; }
 .ranger-library tr.poor .buy-cost { color: #b3412e; font-weight: 700; opacity: 1; }
+
+/* Overview: pinned weapons */
+.ranger-sheet details.overview-weapons { border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px 8px; margin-bottom: 8px; }
+.ranger-sheet details.overview-weapons > summary { cursor: pointer; font-weight: 700; padding: 2px 0; }
+.ranger-sheet .ow-list { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.ranger-sheet .ow-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+.ranger-sheet .ow-row:first-child { border-top: 0; }
+.ranger-sheet .ow-row.sub .ow-name { padding-left: 14px; }
+.ranger-sheet .ow-name { flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.ranger-sheet .ow-rounds input.mod { width: 4em; }
+.ranger-sheet .ow-row .actions { display: flex; gap: 4px; }

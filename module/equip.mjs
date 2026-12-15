@@ -18,7 +18,7 @@ export function wornNumbers(item) {
   const st = item.system.stats ?? {};
   const tags = String(field(st, /tags/i) ?? "");
   const tagVal = name => { const m = tags.match(new RegExp(`\\b${name}\\s*(\\d+)`, "i")); return m ? Number(m[1]) : 0; };
-  if (item.type === "shield") return { hp: Math.max(0, num(field(st, /^shield health/i))), mitigation: tagVal("mitigation") };
+  if (item.type === "shield") return { hp: Math.max(0, num(field(st, /^shield health/i))), mitigation: tagVal("mitigation"), ablative: tagVal("ablative") };
   const out = {
     hp: Math.max(0, num(field(st, /^armor health/i))), rating: num(field(st, /^armor rating/i)),
     resist: tagVal("resist"), deflect: tagVal("deflect"), ablative: tagVal("ablative"), suit: /\bsuit\b/i.test(tags)
@@ -51,9 +51,12 @@ export function armorUpdate(actor, { keep = {}, exclude = [] } = {}) {
 }
 
 /** The actor update for the worn shield (or none). */
-export function shieldUpdate(actor, { keep, exclude = [] } = {}) {
-  const s = wornShield(actor, exclude), w = s ? wornNumbers(s) : { hp: 0, mitigation: 0 };
-  return { "system.health.shieldHp.max": w.hp, "system.health.shieldHp.value": Math.min(keep ?? w.hp, w.hp), "system.health.shieldHp.mitigation": w.mitigation };
+export function shieldUpdate(actor, { keep, keepUses, exclude = [] } = {}) {
+  const s = wornShield(actor, exclude), w = s ? wornNumbers(s) : { hp: 0, mitigation: 0, ablative: 0 };
+  return {
+    "system.health.shieldHp.max": w.hp, "system.health.shieldHp.value": Math.min(keep ?? w.hp, w.hp), "system.health.shieldHp.mitigation": w.mitigation,
+    "system.health.shieldAblative.max": w.ablative, "system.health.shieldAblative.value": Math.min(keepUses ?? w.ablative, w.ablative)
+  };
 }
 
 /** Gear and MTs with modifiers: equipping one takes off another in the same slot (one backpack, one frame). */
@@ -73,13 +76,13 @@ export async function toggleEquipped(actor, item) {
   const h = actor.system.health;
   if (item.type === "shield") {
     if (item.system.equipped) {
-      await item.update({ "system.equipped": false, "system.hpLeft": h.shieldHp.value });
+      await item.update({ "system.equipped": false, "system.hpLeft": h.shieldHp.value, "system.usesLeft": h.shieldAblative?.value ?? 0 });
       await actor.update(shieldUpdate(actor));
       return true;
     }
-    for (const o of actor.items.filter(i => i.id !== item.id && i.type === "shield" && i.system.equipped)) await o.update({ "system.equipped": false, "system.hpLeft": h.shieldHp.value });
+    for (const o of actor.items.filter(i => i.id !== item.id && i.type === "shield" && i.system.equipped)) await o.update({ "system.equipped": false, "system.hpLeft": h.shieldHp.value, "system.usesLeft": h.shieldAblative?.value ?? 0 });
     await item.update({ "system.equipped": true });
-    await actor.update(shieldUpdate(actor, { keep: item.system.hpLeft ?? undefined }));
+    await actor.update(shieldUpdate(actor, { keep: item.system.hpLeft ?? undefined, keepUses: item.system.usesLeft ?? undefined }));
     return true;
   }
   const w = wornNumbers(item), cur = { hp: h.armorHp.value, uses: h.ablative?.value ?? 0 };
@@ -101,7 +104,7 @@ export async function toggleEquipped(actor, item) {
 export async function syncEquipped(actor, item) {
   if (!isWearable(item) || !item.system.equipped) return;
   const h = actor.system.health;
-  if (item.type === "shield") return actor.update(shieldUpdate(actor, { keep: h.shieldHp.value }));
+  if (item.type === "shield") return actor.update(shieldUpdate(actor, { keep: h.shieldHp.value, keepUses: h.shieldAblative?.value ?? 0 }));
   await actor.update(armorUpdate(actor, { keep: { hp: h.armorHp.value, uses: h.ablative?.value ?? 0 } }));
 }
 
@@ -111,7 +114,7 @@ export async function unequipForDelete(actor, items) {
   if (!gone.length) return;
   const ids = gone.map(i => i.id), h = actor.system.health;
   if (gone.some(i => i.type === "armor")) await actor.update(armorUpdate(actor, { exclude: ids, keep: { hp: h.armorHp.value, uses: h.ablative?.value ?? 0 } }));
-  if (gone.some(i => i.type === "shield")) await actor.update(shieldUpdate(actor, { exclude: ids, keep: h.shieldHp.value }));
+  if (gone.some(i => i.type === "shield")) await actor.update(shieldUpdate(actor, { exclude: ids, keep: h.shieldHp.value, keepUses: h.shieldAblative?.value ?? 0 }));
 }
 
 /** Names of the armor worn right now that has this tag (for example "Clumsy"). */

@@ -1,5 +1,5 @@
 import { computeModifiers, resolveAttack, isTracked } from "./attack.mjs";
-import { resolveShots } from "./damage.mjs";
+import { resolveShots, damageUpdate } from "./damage.mjs";
 import { damageRoller, hitEffectLines } from "./attack-roll.mjs";
 import { targetFromActor } from "./take-damage.mjs";
 import { spendBlastPoncho, BLAST_PONCHO_NOTE } from "./poncho.mjs";
@@ -70,13 +70,7 @@ function targetPicker(actor, info) {
   };
 }
 
-/** What changes on a target's sheet when `c` (the engine's result) replaces `current`. */
-export function damageUpdate(current, c) {
-  return {
-    "system.health.hp.value": c.hp.value, "system.health.armorHp.value": c.armor.value, "system.health.shieldHp.value": c.shield.value,
-    ...(current.armor.ablative.max > 0 ? { "system.health.ablative.value": c.armor.ablative.value } : {})
-  };
-}
+export { damageUpdate };
 
 /**
  * Make one of an NPC's attacks. It is either a weapon item the NPC carries (catalog stats, attachments, loaded ammo, its own skill
@@ -204,9 +198,9 @@ export async function applyNpcHit(message, button) {
   await target.update(damageUpdate(current, result.creature));
   const poncho = await spendBlastPoncho(target, result);
   const c = result.creature, maxHP = current.hp.max;
-  const before = { hp: current.hp.value, armor: current.armor.value, shield: current.shield.value, ablative: current.armor.ablative.value };
-  const after = { hp: c.hp.value, armor: c.armor.value, shield: c.shield.value, ablative: c.armor.ablative.value };
-  const rows = result.hits.map(h => `<tr><td>${h.n}</td><td>${damageNumber(h.damage, h.steps)}</td><td>${h.shield ? `−${h.shield}` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>`).join("");
+  const before = { hp: current.hp.value, armor: current.armor.value, shield: current.shield.value, shieldAb: current.shield.ablative.value, ablative: current.armor.ablative.value };
+  const after = { hp: c.hp.value, armor: c.armor.value, shield: c.shield.value, shieldAb: c.shield.ablative.value, ablative: c.armor.ablative.value };
+  const rows = result.hits.map(h => `<tr><td>${h.n}</td><td>${damageNumber(h.damage, h.steps)}</td><td>${h.shield ? `−${h.shield}` : h.shieldAblative ? `−${h.shieldAblative} ablative` : "–"}</td><td>${h.armor ? `−${h.armor}` : h.ablative ? `−${h.ablative} ablative` : "–"}</td><td>${h.hp ? `<strong>−${h.hp}</strong>` : "–"}</td></tr>`).join("");
   const flags = [];
   if (poncho) flags.push(BLAST_PONCHO_NOTE(poncho.name));
   if (result.staggered) flags.push("Staggered: took HP damage, can't Advance on its next turn.");
@@ -216,7 +210,7 @@ export async function applyNpcHit(message, button) {
   await ChatMessage.create({
     content: `<div class="ranger-resolve-card take-damage"><header><strong>${esc(target.name)} takes damage</strong><span>${esc(hit.attacker)}: ${esc(hit.attack)}</span></header>
       <table><thead><tr><th>Hit</th><th>Dmg</th><th>Shield</th><th>Armor</th><th>HP</th></tr></thead><tbody>${rows}</tbody></table>
-      <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)}${c.armor.ablative.max > 0 ? ` · Ablative ${pool(c.armor.ablative.value, c.armor.ablative.max)}` : ""} · Armor ${pool(c.armor.value, c.armor.max)} · HP ${pool(c.hp.value, maxHP)}</p>
+      <p class="now">Now: Shield ${pool(c.shield.value, c.shield.max)}${c.shield.ablative.max > 0 ? ` (ablative ${pool(c.shield.ablative.value, c.shield.ablative.max)})` : ""}${c.armor.ablative.max > 0 ? ` · Ablative ${pool(c.armor.ablative.value, c.armor.ablative.max)}` : ""} · Armor ${pool(c.armor.value, c.armor.max)} · HP ${pool(c.hp.value, maxHP)}</p>
       ${flags.map(f => `<p class="flag">${esc(f)}</p>`).join("")}<button type="button" data-ranger-undo>Undo</button></div>`,
     flags: { ranger: { damage: { actor: target.id, uuid: target.uuid, before, after, undone: false, from: message.id } } }
   });
