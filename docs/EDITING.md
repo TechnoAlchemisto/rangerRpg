@@ -314,3 +314,5 @@ The enemies in the Compendium sidebar ("Enemies") come from plain JSON files in 
 **Weapon card placement fix (0.52.3):** the "No ammo" alert (`.ic-alert`) sits above the Rounds field, the Show on overview box (`.ic-pin`) above Item, and the loaded ammo name (`.ic-ammo`) under Rounds. They are grid items of `.ic-main` placed by row (row 1 above, row 2 the main line, row 3 below) inside zero-width wrappers (`.ic-over`), so a long label never stretches the column. This replaces the 0.52.1 `.ic-top` strips.
 
 (0.52.4: the loaded-ammo chip was accidentally placed just outside `.ic-main` in 0.52.3; it is now inside the grid, under Rounds. A test checks the three elements sit inside `.ic-main`.)
+
+**Weapon card, chips row (0.52.5):** the cards are now one 4-column grid and `.ic-main` / `.ic-meta` use `subgrid`, so their columns line up. The "No ammo" alert and the loaded-ammo chip live in `.ic-meta-right` (column 2 onward, under the Rounds field) on the same row as Well maintained / Dual wield (`.ic-meta-left`), instead of rows of their own. The Show on overview box (`.ic-pin`) stays above Item. Browsers without subgrid fall back to the flex layout.
