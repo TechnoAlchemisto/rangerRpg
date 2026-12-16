@@ -657,4 +657,4 @@
 .ranger-sheet .pin-box input { margin: 0; }
 
 /* the "no ammo" warning on a weapon card is a small round "!" (details in the tooltip, click to shop) */
-.ranger-sheet .ic-meta-right .ammo-warn.ammo-bang { width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: 14px; font-weight: 800; line-height: 22px; text-align: center; flex: none; }
+.ranger-sheet .ammo-warn.ammo-bang { display: inline-block; margin-top: 0; max-width: none; width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: 14px; font-weight: 800; line-height: 22px; text-align: center; flex: none; }
