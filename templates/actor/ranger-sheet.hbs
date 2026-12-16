@@ -101,7 +101,7 @@
         <div class="ow-row {{#if isSub}}sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}" data-item-id="{{id}}">
           <div class="ow-name"><b>{{name}}</b>{{#if profile}} <span class="hint">profile {{profile.index}} of {{profile.count}}</span>{{/if}}
             {{#if loadedAmmo}}<span class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</span>{{/if}}
-            {{#if noAmmo}}<button type="button" class="ammo-warn" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" data-tooltip="You have no {{ammoClass}} ammo with rounds left. Click to shop for it.">⚠ No {{ammoClass}} ammo</button>{{/if}}
+            {{#if noAmmo}}<button type="button" class="ammo-warn ammo-bang" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" aria-label="No {{ammoClass}} ammo" data-tooltip="Warning: you have no {{ammoClass}} ammo with rounds left. Click to shop for it.">!</button>{{/if}}
             {{#if jam}}<span class="status-line">⚠ {{jamLabel}} malfunction: jammed</span>{{/if}}
             {{#if broken}}<span class="status-line">⚠ Broken (needs repair)</span>{{/if}}
             {{#if reloading}}<span class="hint">Reloading {{reloadProgress}} / {{reloadNeed}}</span>{{/if}}
