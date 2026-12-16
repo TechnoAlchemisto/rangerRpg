@@ -319,7 +319,7 @@
                 </div>
                 {{/if}}
             </div>
-            {{#if noAmmo}}<div class="ic-meta-right"><button type="button" class="ammo-warn" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" data-tooltip="You have no {{ammoClass}} ammo with rounds left. Click to shop for it.">⚠ No {{ammoClass}} ammo</button><div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div></div>{{else}}{{#if loadedAmmo}}<div class="ic-meta-right"><div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div></div>{{/if}}{{/if}}
+            {{#if noAmmo}}<div class="ic-meta-right">{{#if loadedAmmo}}<div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div>{{/if}}<button type="button" class="ammo-warn ammo-bang" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" aria-label="No {{ammoClass}} ammo" data-tooltip="Warning: you have no {{ammoClass}} ammo with rounds left. Click to shop for it.">!</button></div>{{else}}{{#if loadedAmmo}}<div class="ic-meta-right"><div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div></div>{{/if}}{{/if}}
             </div>
             {{#if @root.showStats}}{{#if hasDetail}}
             <div class="ic-detail">
