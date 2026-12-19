@@ -641,12 +641,6 @@
 .ranger-sheet .item-card { display: grid; grid-template-columns: minmax(170px, 1fr) auto auto auto; column-gap: 14px; }
 .ranger-sheet .item-card > * { grid-column: 1 / -1; }
 .ranger-sheet .ic-main, .ranger-sheet .ic-meta { grid-template-columns: minmax(170px, 1fr) auto auto auto; grid-template-columns: subgrid; }
-.ranger-sheet .ic-meta.has-right { display: grid; align-items: center; }
-.ranger-sheet .ic-meta.has-right > .ic-meta-left { grid-column: 1; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-width: 0; }
-.ranger-sheet .ic-meta:not(.has-right) > .ic-meta-left { display: contents; }
-.ranger-sheet .ic-meta-right { grid-column: 2 / -1; display: flex; flex-wrap: nowrap; gap: 6px 10px; align-items: center; white-space: nowrap; }
-.ranger-sheet .ic-meta-right .ammo-warn, .ranger-sheet .ic-meta-right .loaded-ammo { display: inline-block; margin: 0; max-width: none; white-space: nowrap; }
-.ranger-sheet .ic-meta-right .ammo-warn { padding: 3px 10px; font-size: 13px; }
 .ranger-sheet .ic-pin { grid-row: 1; grid-column: 1; margin-bottom: 2px; justify-self: start; }
 .ranger-sheet .ic-main > .ic-name { grid-row: 2; grid-column: 1; }
 .ranger-sheet .ic-main > .ic-fields { grid-row: 2; grid-column: 2; }
@@ -690,3 +684,13 @@
 .ranger-sheet .rounds-ammo .ammo-bang { position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); }
 .ranger-sheet .rounds-ammo > .ammo-bang:only-child { position: static; transform: none; }
 .ranger-sheet .ammo-warn.ammo-bang { min-height: 0; min-width: 0; box-sizing: border-box; aspect-ratio: 1; }
+
+/* v0.53.2: armor / gear cards close up (no empty chips row), certification cells are centred */
+.ranger-sheet .gear-card .ic-meta-left:not(:has(*)) { display: none; }
+.ranger-sheet .gear-card > .ic-detail { grid-row: 4; }
+.ranger-sheet .gear-card > .ic-note { grid-row: 5; }
+.ranger-sheet .gear-card .ic-menu { gap: 0; justify-content: flex-start; }
+.ranger-sheet .gear-card .ic-menu button.icon { --button-size: 22px; flex: none; width: 30px; font-size: 16px; line-height: 22px; padding: 0 6px; }
+.ranger-sheet .certs-table th.c-center, .ranger-sheet .certs-table td.c-center { text-align: center; }
+.ranger-sheet .certs-table td.c-mid { vertical-align: middle; }
+.ranger-sheet .certs-table td.c-btns > div { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
