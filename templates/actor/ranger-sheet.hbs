@@ -299,7 +299,7 @@
             </div>
             <div class="ic-meta">
             <div class="ic-meta-left">
-              <span class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</span>
+              {{#if isWeapon}}<span class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</span>{{/if}}
               {{#each modChips}}<span class="chip mod" data-tooltip="{{../name}} changes this stat while equipped">{{text}}</span>{{/each}}
                 {{#if spent}}<span class="chip mod" data-tooltip="Single use: it has done its job. Repair it from the ⋮ menu.">Spent</span>{{/if}}
                 {{#if modSlotLabel}}<span class="chip" data-tooltip="Only one item in this slot can be equipped">{{modSlotLabel}}</span>{{/if}}
@@ -454,7 +454,7 @@
       <label class="inline">Total points <input class="mod" type="number" name="{{sec.pointsField}}" value="{{sec.total}}"></label>
       {{#if sec.rows.length}}
       <table class="certs-table">
-        <thead><tr><th>Certification</th><th>Cost</th><th>Action and limit</th><th>Used</th><th></th></tr></thead>
+        <thead><tr><th>Certification</th><th class="c-center">Cost</th><th>Action and limit</th><th class="c-center">Used</th><th></th></tr></thead>
         <tbody>
           {{#each sec.rows}}
           <tr data-item-id="{{id}}" class="{{#if used}}used{{/if}}">
@@ -463,13 +463,13 @@
               {{#if requires}}<div class="hint">Requires:{{#each reqLines}} <div>{{this}}</div>{{/each}}</div>{{/if}}
               {{#if description}}<p class="hint itemdesc">{{description}}</p>{{/if}}
             </td>
-            <td>{{cost}}</td>
-            <td>{{#if action}}<div>{{action}}</div>{{/if}}{{#if limit}}<div class="hint">{{limit}}</div>{{/if}}</td>
-            <td>{{#if hasLimit}}<input type="checkbox" data-action="toggleCertUsed" {{checked used}} aria-label="Used" data-tooltip="Tick when used. Untick (or use Reset uses) on a new combat, day or operation.">{{/if}}</td>
-            <td class="nowrap">
+            <td class="c-center c-mid">{{cost}}</td>
+            <td class="c-mid">{{#if action}}<div>{{action}}</div>{{/if}}{{#if limit}}<div class="hint">{{limit}}</div>{{/if}}</td>
+            <td class="c-center c-mid">{{#if hasLimit}}<input type="checkbox" data-action="toggleCertUsed" {{checked used}} aria-label="Used" data-tooltip="Tick when used. Untick (or use Reset uses) on a new combat, day or operation.">{{/if}}</td>
+            <td class="c-mid c-btns"><div>
               <button type="button" data-action="showCert" data-tooltip="Post this certification's text in chat">Show</button>
               <button type="button" class="icon meatball" data-action="certMenu" aria-label="More actions" aria-haspopup="menu" data-tooltip="More actions">⋮</button>
-            </td>
+            </div></td>
           </tr>
           {{/each}}
         </tbody>
