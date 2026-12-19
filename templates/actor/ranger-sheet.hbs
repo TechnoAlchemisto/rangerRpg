@@ -254,13 +254,13 @@
       <div class="scroll">
         <div class="item-list">
           {{#each sec.rows}}
-          <div class="item-card{{#if isSub}} sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}" data-item-id="{{id}}">
+          <div class="item-card gear-card{{#if isSub}} sub{{/if}}{{#if jam}} jammed{{/if}}{{#if broken}} broken-row{{/if}}" data-item-id="{{id}}">
             <div class="ic-main">
             {{#if isWeapon}}{{#unless isSub}}<div class="ic-over ic-pin"><label class="pin-box" data-tooltip="Pin this weapon to the top of the Overview tab so it can be rolled, reloaded and shown from there"><input type="checkbox" data-item-field="system.onOverview" {{checked onOverview}}> Show on overview</label></div>{{/unless}}{{/if}}
               <label class="fld ic-name"><span>{{#if isSub}}Profile{{else}}Item{{/if}}</span><input type="text" data-item-field="name" value="{{name}}" aria-label="Item name"></label>
               <div class="ic-fields">
                 {{#if sec.isWeapons}}
-                <div class="fld"><span>Rounds</span>
+                <div class="fld rounds-fld"><span>Rounds</span>
                   <div class="fld-row">
                   {{#if hasRounds}}
                   <input class="mod" type="number" min="0" data-item-field="system.rounds" value="{{rounds}}" aria-label="Rounds loaded">
@@ -269,6 +269,7 @@
                   {{#if capType}}<span class="hint">{{capType}}</span>{{/if}}
                   {{else}}{{#if isGrenade}}<input class="mod" type="number" min="0" step="1" data-item-field="system.qty" value="{{qty}}" aria-label="Grenades carried">{{else}}<span class="hint">–</span>{{/if}}{{/if}}
                   </div>
+                  {{#if loadedAmmo}}<div class="rounds-ammo"><div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div>{{#if noAmmo}}<button type="button" class="ammo-warn ammo-bang" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" aria-label="No {{ammoClass}} ammo" data-tooltip="Warning: you have no {{ammoClass}} ammo with rounds left. Click to shop for it.">!</button>{{/if}}</div>{{else}}{{#if noAmmo}}<div class="rounds-ammo"><button type="button" class="ammo-warn ammo-bang" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" aria-label="No {{ammoClass}} ammo" data-tooltip="Warning: you have no {{ammoClass}} ammo with rounds left. Click to shop for it.">!</button></div>{{/if}}{{/if}}
                 </div>
                 {{/if}}
                 {{#if sec.showQty}}<label class="fld"><span>Qty</span>{{#if isSub}}<em class="same">{{qty}}</em>{{else}}<input class="mod" type="number" min="0" data-item-field="system.qty" value="{{qty}}" aria-label="Quantity">{{/if}}</label>{{/if}}
@@ -296,7 +297,7 @@
                 <button type="button" class="icon open" data-action="openItem" aria-label="Open item sheet" data-tooltip="Open item sheet">↗</button>
               </div>
             </div>
-            <div class="ic-meta{{#if noAmmo}} has-right{{else}}{{#if loadedAmmo}} has-right{{/if}}{{/if}}">
+            <div class="ic-meta">
             <div class="ic-meta-left">
               <span class="hint">{{tableLabel}}{{#if profile}} · profile {{profile.index}} of {{profile.count}}{{/if}}</span>
               {{#each modChips}}<span class="chip mod" data-tooltip="{{../name}} changes this stat while equipped">{{text}}</span>{{/each}}
@@ -319,7 +320,6 @@
                 </div>
                 {{/if}}
             </div>
-            {{#if noAmmo}}<div class="ic-meta-right">{{#if loadedAmmo}}<div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div>{{/if}}<button type="button" class="ammo-warn ammo-bang" data-action="openAmmoShop" data-ammo-class="{{ammoClass}}" aria-label="No {{ammoClass}} ammo" data-tooltip="Warning: you have no {{ammoClass}} ammo with rounds left. Click to shop for it.">!</button></div>{{else}}{{#if loadedAmmo}}<div class="ic-meta-right"><div class="loaded-ammo {{#if loadedAmmo.changes}}special{{/if}}" data-tooltip="{{#if loadedAmmo.changes}}{{loadedAmmo.effects}}{{else}}Standard ammo: no changes to the weapon{{/if}}">{{loadedAmmo.name}}</div></div>{{/if}}{{/if}}
             </div>
             {{#if @root.showStats}}{{#if hasDetail}}
             <div class="ic-detail">
