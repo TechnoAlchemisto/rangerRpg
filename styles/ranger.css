@@ -658,3 +658,18 @@
 
 /* the "no ammo" warning on a weapon card is a small round "!" (details in the tooltip, click to shop) */
 .ranger-sheet .ammo-warn.ammo-bang { display: inline-block; margin-top: 0; max-width: none; width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: 14px; font-weight: 800; line-height: 22px; text-align: center; flex: none; }
+
+/* v0.53.0 polish, tried live in Foundry first:
+   - no hard black shadow on the small stat labels (it looked like a line through the letters)
+   - native light checkboxes and selects (the dark theme drew unchecked boxes as solid dark squares)
+   - the main item line sits right under the Show on overview box
+   - the vehicle Tags box is wider, and the tab strip wraps instead of cutting off in a narrow window */
+.ranger-sheet { color-scheme: light; }
+.ranger-sheet dl.statstrip dt, .ranger-sheet .ic-detail dt { text-shadow: none; }
+.ranger-sheet input[type=checkbox] { appearance: auto; -webkit-appearance: checkbox; accent-color: var(--pine, #2f4f3e); width: 16px; height: 16px; background: #fff; border: 1px solid #6f7a70; }
+.ranger-sheet input[type=checkbox]::before, .ranger-sheet input[type=checkbox]::after { content: none; }
+.ranger-sheet select { background: #f3f4ec; color: var(--ink); border: 1px solid var(--line); }
+.ranger-sheet .item-card.vehicle input.wide-text { width: 220px; }
+.ranger-sheet .tabs { flex-wrap: wrap; }
+.ranger-sheet .tabs a { white-space: nowrap; }
+.ranger-sheet .ic-main { align-items: start; }
